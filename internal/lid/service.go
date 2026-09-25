@@ -115,7 +115,9 @@ func (s *Service) Enable(ctx context.Context, until time.Time) (State, error) {
 		Rollback:   "/usr/bin/pmset -a disablesleep 0；若盖子仍合着则再 /usr/bin/pmset sleepnow",
 	}
 
-	cfg.Lid = config.Switch{Enabled: true, Until: until, KeepDisplay: cfg.Lid.KeepDisplay}
+	// 存下来的到期时间必须是守卫按下限收过的那一个：root 半边按 d 归零，
+	// 若这里存的是原始请求，窗口一过对账就永远停在"未生效，需要重新开启"。
+	cfg.Lid = config.Switch{Enabled: true, Until: now.Add(d), KeepDisplay: cfg.Lid.KeepDisplay}
 	if err := config.Save(s.deps.ConfigPath, cfg); err != nil {
 		return StateUnknown, err
 	}

@@ -52,6 +52,53 @@ func newSvc(t *testing.T, flag int, lidClosed bool) *svcFixture {
 	return f
 }
 
+// 存下来的到期时间必须是"按下限之后"的那一个。
+// 存原始请求会造出一个永不自愈的假状态：root 半边按上限到点归零，
+// 而开关还以为自己几小时后才到期 —— 对账从此一直显示"未生效，需要重新开启"，
+// 用户看到的是一句永远不许点成"保护中"、又永远等不到保护的话。
+func TestEnableStoresClampedDeadline(t *testing.T) {
+	cases := []struct {
+		name     string
+		readable bool
+		request  time.Duration
+		wantCap  time.Duration
+	}{
+		{"读得到热压力，压到 MaxDuration", true, 30 * time.Hour, 8 * time.Hour},
+		{"读不到热压力，压到 MaxDurationBlind", false, 4 * time.Hour, 2 * time.Hour},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newSvc(t, 0, false)
+			f.read.readable = tc.readable
+			requested := time.Now().Add(tc.request)
+			if _, err := f.s.Enable(context.Background(), requested); err != nil {
+				t.Fatal(err)
+			}
+			c, err := config.Load(f.cfgP)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !c.Lid.Enabled {
+				t.Fatal("开关意图该是开的")
+			}
+			if c.Lid.Until.After(requested) {
+				t.Fatalf("存的比请求的还晚？until=%v requested=%v", c.Lid.Until, requested)
+			}
+			if d := time.Until(c.Lid.Until); d > tc.wantCap+time.Minute || d < tc.wantCap-time.Minute {
+				t.Fatalf("到期时间没按上限 %v 收：距 now %v", tc.wantCap, d)
+			}
+			// 交给 root 半边的时长和存下来的窗口必须是同一件事，否则一边到点另一边以为没到。
+			if !strings.Contains(f.script, "'--duration' '"+tc.wantCap.String()+"'") {
+				t.Fatalf("脚本里的时长和存的到期时间不一致：%s", f.script)
+			}
+			// 窗口一过、值也被 root 半边归零，对账就该落回 Off。
+			if st := Reconcile(config.Switch{Enabled: true, Until: time.Now().Add(-time.Minute)}, 0); st != StateOff {
+				t.Fatalf("过期后该是 Off，got %s", st)
+			}
+		})
+	}
+}
+
 // 授权没给（用户点了取消）：意图必须回滚成关，不许留下"开着而值是 0"的状态。
 func TestEnableRollsBackIntentWhenAuthRefused(t *testing.T) {
 	f := newSvc(t, 0, false)
