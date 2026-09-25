@@ -111,15 +111,7 @@ func TestInjectedArgDoesNotExecuteUnderSh(t *testing.T) {
 	t.Logf("sh: stdout=%q stderr=%q err=%v", stdout, stderr, err)
 
 	// 反证：假二进制没跑起来的话，下面那条"没造出 marker"就是假绿
-	seen := false
-	for i := 0; i < 200; i++ {
-		if _, e := os.Stat(ran); e == nil {
-			seen = true
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if !seen {
+	if !waitFor(ran, 10*time.Second) {
 		t.Fatalf("假二进制压根没被执行，这条测试是空跑的（marker 检查因此不算证据）\nscript=%s", script)
 	}
 	if _, e := os.Stat(marker); e == nil {
@@ -141,16 +133,24 @@ func TestInjectionProofDetectsUnquotedSplice(t *testing.T) {
 	defer cancel()
 	_, stderr, err := execx.Real{}.Run(ctx, "/bin/sh", "-c", unquoted)
 	t.Logf("未转义拼法 stderr=%q err=%v", stderr, err)
-	seen := false
-	for i := 0; i < 200; i++ {
-		if _, e := os.Stat(marker); e == nil {
-			seen = true
-			break
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	if !seen {
+	if !waitFor(marker, 10*time.Second) {
 		t.Skip("本机 sh 没按预期执行这段拼接，反证不成立（不能据此说引号有效）")
+	}
+}
+
+// waitFor 是给 fork+exec 留的时间窗，不是"多试几次就一定能成"。
+// 原来这里写死 200×10ms：单包跑没事，`go test -race ./...` 全包并发时被压红过一次
+// —— 判据窗口贴着调度噪声的边界，测出来的红是假的，绿也证明不了什么。
+func waitFor(path string, within time.Duration) bool {
+	deadline := time.Now().Add(within)
+	for {
+		if _, err := os.Stat(path); err == nil {
+			return true
+		}
+		if !time.Now().Before(deadline) {
+			return false
+		}
+		time.Sleep(20 * time.Millisecond)
 	}
 }
 
