@@ -1,0 +1,121 @@
+// Package config 存的是「用户想要什么」，不是「机器现在是什么」。
+//
+// 这条线是产品红线：开关意图（Enabled/Until）与系统瞬时值（SleepDisabled）分开存、
+// 每次实时对账，绝不缓存"我开过"。所以这个包里没有任何 pmset 读数。
+package config
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+const BundleID = "com.yuhox.steward"
+
+type Paths struct {
+	Dir     string
+	Config  string
+	Actions string
+	Run     string
+}
+
+// DataDir：~/Library/Application Support/com.yuhox.steward
+// run/ 是给 root 半边写的唯一子目录——目录属用户，root 写出来的文件用户才读得到、删得掉。
+func DataDir() Paths {
+	base, err := os.UserConfigDir()
+	if err != nil || base == "" {
+		base = filepath.Join(os.Getenv("HOME"), "Library", "Application Support")
+	}
+	dir := filepath.Join(base, BundleID)
+	return Paths{
+		Dir:     dir,
+		Config:  filepath.Join(dir, "config.json"),
+		Actions: filepath.Join(dir, "actions.jsonl"),
+		Run:     filepath.Join(dir, "run"),
+	}
+}
+
+type Switch struct {
+	Enabled     bool      `json:"enabled"`
+	Until       time.Time `json:"until,omitempty"`
+	KeepDisplay bool      `json:"keepDisplay,omitempty"`
+}
+
+// WantOn 只回答"用户还想不想开着"。到期算关，且不改系统值——还原是 root 半边的活。
+func (s Switch) WantOn(now time.Time) bool {
+	if !s.Enabled {
+		return false
+	}
+	if s.Until.IsZero() {
+		return true
+	}
+	return now.Before(s.Until)
+}
+
+// Thresholds 是 §2.2 三重守卫的取值。
+// LowBatteryPct：未接电且低于此值就无条件还原。
+// MaxDuration：一次授权的最长持有。
+// MaxDurationBlind：读不到热压力（本机 pmset -g therm 就是读不到）时压到的上限。
+type Thresholds struct {
+	LowBatteryPct    int           `json:"lowBatteryPct"`
+	MaxDuration      time.Duration `json:"maxDuration"`
+	MaxDurationBlind time.Duration `json:"maxDurationBlind"`
+}
+
+func (g Thresholds) Valid() bool {
+	return g.LowBatteryPct > 0 && g.LowBatteryPct < 100 &&
+		g.MaxDuration > 0 && g.MaxDurationBlind > 0 &&
+		g.MaxDurationBlind <= g.MaxDuration
+}
+
+type Config struct {
+	Lid       Switch     `json:"lid"`
+	KeepAwake Switch     `json:"keepAwake"`
+	Guards    Thresholds `json:"guards"`
+}
+
+// Default 保守：合盖保护最长 8 小时；读不到热压力压到 2 小时；20% 电量还原。
+func Default() Config {
+	return Config{Guards: Thresholds{
+		LowBatteryPct:    20,
+		MaxDuration:      8 * time.Hour,
+		MaxDurationBlind: 2 * time.Hour,
+	}}
+}
+
+func Load(path string) (Config, error) {
+	c := Default()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return c, nil
+		}
+		return c, err
+	}
+	var onDisk Config
+	if json.Unmarshal(b, &onDisk) != nil {
+		return c, nil // 坏文件：退回默认，不让守护进程起不来
+	}
+	c = onDisk
+	if !c.Guards.Valid() {
+		c.Guards = Default().Guards
+	}
+	return c, nil
+}
+
+// Save 走 tmp + rename：宁可留一个 .tmp 也不留一份半写的 config.json。
+func Save(path string, c Config) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(c, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := path + ".tmp"
+	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, path)
+}
