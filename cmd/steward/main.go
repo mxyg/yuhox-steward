@@ -1,0 +1,446 @@
+// Command steward 是设备管家的本体：一个进程，用户级 LaunchAgent 起它，
+// 它自己不起 root 服务，root 那半边只在一次授权里短暂存在。
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/yuhox/steward/internal/action"
+	"github.com/yuhox/steward/internal/cli"
+	"github.com/yuhox/steward/internal/config"
+	"github.com/yuhox/steward/internal/daemon"
+	"github.com/yuhox/steward/internal/elevate"
+	"github.com/yuhox/steward/internal/execx"
+	"github.com/yuhox/steward/internal/keepawake"
+	"github.com/yuhox/steward/internal/launchd"
+	"github.com/yuhox/steward/internal/lid"
+	"github.com/yuhox/steward/internal/sysinfo"
+)
+
+const tickEvery = 5 * time.Second
+
+func main() {
+	if err := run(os.Args[1:]); err != nil {
+		log.Fatal("steward: ", err)
+	}
+}
+
+// core 把这一批包装配成"一次命令能用的一切"。这里没有判断逻辑，只有接线。
+type core struct {
+	paths config.Paths
+	store *action.Store
+	probe sysinfo.Probe
+	read  lid.ProbeReader
+	cmd   lid.SysCommander
+	hold  keepawake.Holder
+	svc   *lid.Service
+	d     *daemon.Daemon
+	mgr   launchd.Mgr
+	home  string
+	uid   int
+}
+
+func wire() (*core, error) {
+	paths := config.DataDir()
+	for _, d := range []string{paths.Dir, paths.Run} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			return nil, err
+		}
+	}
+	r := execx.Real{}
+	probe := sysinfo.Probe{R: r}
+	store, err := action.Open(paths.Actions)
+	if err != nil {
+		return nil, err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, err
+	}
+	uid := os.Getuid()
+	hold, err := keepawake.New()
+	if err != nil {
+		return nil, err
+	}
+	c := &core{
+		paths: paths, store: store, probe: probe,
+		read: lid.ProbeReader{P: probe}, cmd: lid.SysCommander{R: r}, hold: hold,
+		home: home, uid: uid, mgr: launchd.Mgr{R: r, Home: home, UID: uid},
+	}
+	c.svc = lid.NewService(lid.ServiceDeps{
+		Store: store, ConfigPath: paths.Config, Read: c.read, Paths: paths,
+		Elevate: func(ctx context.Context, script string) error {
+			_, e := elevate.Run(ctx, r, script)
+			return e
+		},
+		BinPath: func() string { p, _ := os.Executable(); return p },
+	})
+	c.d = daemon.New(daemon.Deps{
+		Store: store, ConfigPath: paths.Config, Read: c.read,
+		Set: c.cmd.Set, Hold: hold, Paths: paths,
+		Log: log.New(os.Stderr, "steward ", log.LstdFlags),
+	})
+	return c, nil
+}
+
+func run(argv []string) error {
+	if len(argv) == 0 {
+		usage()
+		return errors.New("没给命令")
+	}
+	c, err := wire()
+	if err != nil {
+		return err
+	}
+	defer c.store.Close()
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	switch argv[0] {
+	case "run":
+		return c.runCore(ctx)
+	case "status":
+		return c.status(ctx, argv[1:])
+	case "lid":
+		return c.lid(ctx, argv[1:])
+	case "keepawake":
+		return c.keepawakeCmd(ctx, argv[1:])
+	case "install-agent":
+		return c.installAgent(ctx)
+	case "uninstall-agent":
+		return c.mgr.Uninstall(ctx)
+	case "lid-root":
+		return c.lidRoot(ctx, argv[1:])
+	case "restore-root":
+		return c.restoreRoot(ctx)
+	case "elevate-probe":
+		_, err := elevate.Run(ctx, execx.Real{}, "true")
+		return err
+	case "help", "-h", "--help":
+		usage()
+		return nil
+	default:
+		usage()
+		return fmt.Errorf("不认识的命令：%s", argv[0])
+	}
+}
+
+func usage() {
+	os.Stdout.WriteString(`用法：steward <命令>
+
+  run                      常驻核心（由用户级 LaunchAgent 起，不建议在终端里长跑）
+  status [--json]          读系统实测状态：合盖保护三态 + 常亮断言
+  lid on --minutes N       开启合盖保护（弹一次系统授权，授权内自带到期还原）
+  lid off                  请求还原：只写取消标记，由 root 半边去归零
+  keepawake on [--display] 常亮（--display 连屏幕一起保）
+  keepawake off            撤常亮
+  install-agent            把本体装成用户级 LaunchAgent（登录即起）
+  uninstall-agent          卸载 LaunchAgent
+
+数据目录：~/Library/Application Support/com.yuhox.steward（config.json、actions.jsonl）
+`)
+}
+
+func (c *core) runCore(ctx context.Context) error {
+	if isTerminal(os.Stdin) {
+		fmt.Fprintln(os.Stderr, "提示：在终端里跑的核心一退出断言就没了；正式使用请 `steward install-agent`。")
+	}
+	if err := c.d.Startup(ctx); err != nil {
+		return err
+	}
+	s := c.d.Status
+	if s.LidRecoveryPending || s.LidRecoveryRolledBack {
+		fmt.Fprintln(os.Stderr, cli.Human(s.Lid, recoveryResult(s)))
+	}
+	c.d.Loop(ctx, tickEvery)
+	return nil
+}
+
+// recoveryResult 把核心的对账结果搬到 CLI 的出口。
+// 常亮那一路不查系统：核心自己就是持有断言的进程，它说有没有就是有没有。
+func recoveryResult(s daemon.Status) cli.Result {
+	return cli.Result{
+		State: s.Lid, Flag: s.Flag, Resets: s.Resets, Until: s.Until,
+		Reason: s.Reason, LidClosed: s.LidClosed,
+		LidRecoveryRolledBack: s.LidRecoveryRolledBack, LidRecoveryPending: s.LidRecoveryPending,
+		KeepAwake: s.KeepAwake, KeepAwakeActive: s.KeepAwakeActive,
+	}
+}
+
+func (c *core) status(ctx context.Context, args []string) error {
+	asJSON := len(args) > 0 && args[0] == "--json"
+	st, v := c.svc.Status(ctx)
+	cfg, _ := config.Load(c.paths.Config)
+	out, err := c.probe.PMSetGAssertions(ctx)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "常亮断言读不出：", err)
+	}
+	mine := sysinfo.HeldBy(sysinfo.Assertions(out), keepawake.ReasonPrefix)
+	res := cli.Result{
+		State: st, Flag: v.Flag, Resets: v.Resets, Until: v.Until, Reason: v.Reason,
+		KeepAwake:   cfg.KeepAwake.WantOn(time.Now()),
+		KeepDisplay: cfg.KeepAwake.KeepDisplay,
+		Assertions:  mine,
+		AgentLoaded: c.mgr.Loaded(ctx),
+	}
+	if v.LidClosed != nil {
+		res.LidClosed = *v.LidClosed
+	}
+	res.KeepAwakeActive = len(mine) > 0
+	if asJSON {
+		s, err := cli.JSON(res)
+		if err != nil {
+			return err
+		}
+		fmt.Println(s)
+		return nil
+	}
+	fmt.Println(cli.Human(st, res))
+	fmt.Println(cli.HumanKeepAwake(res))
+	fmt.Println(agentLine(res.AgentLoaded, c.uid))
+	if res.LidClosed {
+		fmt.Println("盖子：现在是合着的")
+	}
+	return nil
+}
+
+// agentLine 把"常驻核心到底归谁管"说清楚：规格不允许本体从终端里长命，
+// 所以没装代理时"未安装"必须写成一句人话，而不是省略。
+func agentLine(loaded bool, uid int) string {
+	if loaded {
+		return "常驻核心：已由 LaunchAgent 加载（gui/" + strconv.Itoa(uid) + "/com.yuhox.steward）"
+	}
+	return "常驻核心：LaunchAgent 未加载 —— 执行 `steward install-agent`"
+}
+
+func (c *core) lid(ctx context.Context, argv []string) error {
+	switch arg(argv, 0) {
+	case "on":
+		mins := intFlag(argv, "--minutes", 240)
+		if mins <= 0 {
+			return fmt.Errorf("--minutes 得是正数，给了 %d", mins)
+		}
+		until := time.Now().Add(time.Duration(mins) * time.Minute)
+		st, err := c.svc.Enable(ctx, until)
+		_, v := c.svc.Status(ctx)
+		res := c.result(ctx, st, v)
+		if v.Until.Before(until) {
+			fmt.Println("已按守卫上限收起：请求到 " + until.Format("15:04") + "，本次窗口只到 " +
+				v.Until.Format("15:04") + "（上限是硬约束，不是设置项；读不到热压力时更短）")
+		}
+		fmt.Println(cli.Human(st, res))
+		if err != nil {
+			if elevate.IsCanceled(err) {
+				return errors.New("授权没给，什么都没改")
+			}
+			return err
+		}
+		return nil
+	case "off":
+		if err := c.svc.Disable(ctx); err != nil {
+			return err
+		}
+		fmt.Println("已写取消标记，等 root 半边自己归零……")
+		if c.waitFlag(ctx, 0, 15*time.Second) {
+			fmt.Println("合盖保护：已还原（系统实测 SleepDisabled=0）")
+			return nil
+		}
+		// 等不到归零说明 root 半边已经不在了。这是唯一允许出现第二次授权的情形：
+		// 正常到期还原必须留在第一次授权里（否则人合盖走开就没人点），而这里是故障补救，人在机器前。
+		fmt.Println("（15 秒内标志没回到 0：盯梢的那半边不在了，归零需要一次授权）")
+		exe, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		if _, err := elevate.Run(ctx, execx.Real{}, elevate.Script(filepath.Clean(exe), []string{"restore-root"})); err != nil {
+			if elevate.IsCanceled(err) {
+				return errors.New("授权没给，SleepDisabled 仍为 1：这台机器现在合盖不会睡")
+			}
+			return err
+		}
+		if !c.waitFlag(ctx, 0, 20*time.Second) {
+			return errors.New("授权给了但回读仍为 1，请手动执行 sudo /usr/bin/pmset -a disablesleep 0")
+		}
+		fmt.Println("合盖保护：已还原（系统实测 SleepDisabled=0）")
+		return nil
+	default:
+		usage()
+		return fmt.Errorf("lid 只认 on/off，给了 %q", arg(argv, 0))
+	}
+}
+
+// restoreRoot 只在 root 侧做一件事：把标志写回 0。
+// 它不读 config、不写登记（root 写出来的那些文件用户改不动），凭据仍然只有回读。
+func (c *core) restoreRoot(ctx context.Context) error {
+	if os.Getuid() != 0 {
+		return fmt.Errorf("restore-root 必须由提权通道拉起（当前 uid=%d）", os.Getuid())
+	}
+	if err := c.cmd.Set(ctx, 0); err != nil {
+		fmt.Fprintln(os.Stderr, "还原命令没跑起来：", err)
+	}
+	if v := c.read.SleepDisabled(ctx); v != 0 {
+		return fmt.Errorf("%w（实测 %d）", lid.ErrRestoreNotConfirmed, v)
+	}
+	return nil
+}
+
+// waitFlag 只认回读，不认任何返回码。
+func (c *core) waitFlag(ctx context.Context, want int, within time.Duration) bool {
+	deadline := time.Now().Add(within)
+	for time.Now().Before(deadline) {
+		if c.read.SleepDisabled(ctx) == want {
+			return true
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	return c.read.SleepDisabled(ctx) == want
+}
+
+func (c *core) result(ctx context.Context, st lid.State, v lid.View) cli.Result {
+	out, _ := c.probe.PMSetGAssertions(ctx)
+	mine := sysinfo.HeldBy(sysinfo.Assertions(out), keepawake.ReasonPrefix)
+	r := cli.Result{
+		State: st, Flag: v.Flag, Resets: v.Resets, Until: v.Until, Reason: v.Reason,
+		Assertions: mine, KeepAwakeActive: len(mine) > 0,
+	}
+	if v.LidClosed != nil {
+		r.LidClosed = *v.LidClosed
+	}
+	return r
+}
+
+func (c *core) keepawakeCmd(ctx context.Context, argv []string) error {
+	cfg, _ := config.Load(c.paths.Config)
+	switch arg(argv, 0) {
+	case "on":
+		cfg.KeepAwake.Enabled = true
+		cfg.KeepAwake.KeepDisplay = hasFlag(argv, "--display")
+	case "off":
+		cfg.KeepAwake = config.Switch{}
+	case "status", "":
+	default:
+		usage()
+		return fmt.Errorf("keepawake 只认 on/off/status，给了 %q", arg(argv, 0))
+	}
+	if arg(argv, 0) == "on" || arg(argv, 0) == "off" {
+		if err := config.Save(c.paths.Config, cfg); err != nil {
+			return err
+		}
+	}
+	res, err := c.keepAwakeResult(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	fmt.Println(cli.HumanKeepAwake(res))
+	if !res.KeepAwakeActive && res.KeepAwake {
+		fmt.Println("（开关已写入，生效要等常驻核心下一次巡检；没装代理就先 `steward install-agent`）")
+	}
+	return nil
+}
+
+func (c *core) keepAwakeResult(ctx context.Context, cfg config.Config) (cli.Result, error) {
+	out, err := c.probe.PMSetGAssertions(ctx)
+	if err != nil {
+		return cli.Result{}, err
+	}
+	mine := sysinfo.HeldBy(sysinfo.Assertions(out), keepawake.ReasonPrefix)
+	return cli.Result{
+		KeepAwake: cfg.KeepAwake.WantOn(time.Now()), KeepDisplay: cfg.KeepAwake.KeepDisplay,
+		Assertions: mine, KeepAwakeActive: len(mine) > 0,
+	}, nil
+}
+
+func (c *core) installAgent(ctx context.Context) error {
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	exe = filepath.Clean(exe)
+	if tmp := filepath.Clean(os.TempDir()); strings.HasPrefix(exe, tmp) {
+		return fmt.Errorf("本体在临时目录里（%s），那样装出来的代理一重启就指空气：先把二进制放到稳定路径再安装", exe)
+	}
+	if err := c.mgr.Install(ctx, exe); err != nil {
+		return err
+	}
+	fmt.Println("已安装并回读确认：" + c.mgr.PlistPath())
+	fmt.Println("日志：" + filepath.Join(c.mgr.LogDir(), "agent.log"))
+	return nil
+}
+
+// lidRoot 是提权那半边的入口，由 elevate 用绝对路径拉起来。
+// 它不写 config.json、不写 actions.jsonl —— root 写出来的那些文件用户改不动。
+func (c *core) lidRoot(ctx context.Context, argv []string) error {
+	fs := flag.NewFlagSet("lid-root", flag.ContinueOnError)
+	duration := fs.Duration("duration", 0, "这一次授权愿意持有的时长")
+	cancelFile := fs.String("cancel", "", "取消标记文件")
+	statusFile := fs.String("status", "", "状态文件")
+	lowBattery := fs.Int("low-battery", 20, "低于该电量就还原")
+	maxDur := fs.Duration("max", 8*time.Hour, "单次最长持有")
+	maxBlind := fs.Duration("max-blind", 2*time.Hour, "读不到热压力时的最长持有")
+	if err := fs.Parse(argv); err != nil {
+		return err
+	}
+	if *duration <= 0 || *cancelFile == "" || *statusFile == "" {
+		return fmt.Errorf("lid-root 参数不全：--duration/--cancel/--status 都得给")
+	}
+	rc := lid.NewRootChild(lid.RootDeps{
+		Cmd: c.cmd, Read: c.read,
+		CancelFile: *cancelFile, StatusFile: *statusFile,
+		Duration:   *duration,
+		Thresholds: config.Thresholds{LowBatteryPct: *lowBattery, MaxDuration: *maxDur, MaxDurationBlind: *maxBlind},
+		Sleep:      2 * time.Second,
+	})
+	return rc.Run(ctx)
+}
+
+func isTerminal(f *os.File) bool {
+	st, err := f.Stat()
+	if err != nil {
+		return false
+	}
+	return st.Mode()&os.ModeCharDevice != 0
+}
+
+func arg(argv []string, i int) string {
+	if len(argv) > i {
+		return argv[i]
+	}
+	return ""
+}
+
+func hasFlag(argv []string, name string) bool {
+	for _, a := range argv {
+		if a == name {
+			return true
+		}
+	}
+	return false
+}
+
+func intFlag(argv []string, name string, def int) int {
+	for i, a := range argv {
+		if a == name && i+1 < len(argv) {
+			n, err := strconv.Atoi(argv[i+1])
+			if err == nil {
+				return n
+			}
+		}
+	}
+	return def
+}

@@ -8,6 +8,11 @@ import "fmt"
 
 type Mode int
 
+// ReasonPrefix 是断言在系统侧（`pmset -g assertions`）的可辨识前缀。
+// 别的进程要判定"常亮到底生效没有"，只能拿这个名字去系统里认——所以它是产品字，
+// 也必须和 darwin.go 里那两条 reason 同源，不许两处各写一份。
+const ReasonPrefix = "Yuhox Steward"
+
 const (
 	ModeNone Mode = iota
 	ModeSystemIdle

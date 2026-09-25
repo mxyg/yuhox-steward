@@ -44,8 +44,8 @@ import (
 // CFString 是建成功了的（长度按字符数算得对），断言也确实挂在我们 pid 上 ——
 // 只是名字在系统里变成匿名，跟别的 App 的断言分不开。中文文案留给自己的界面。
 const (
-	reasonSystem  = "Yuhox Steward - prevent idle sleep"
-	reasonDisplay = "Yuhox Steward - keep display on"
+	reasonSystem  = ReasonPrefix + " - prevent idle sleep"
+	reasonDisplay = ReasonPrefix + " - keep display on"
 )
 
 // New 返回 macOS 的断言持有者。不需要提权，也不会装任何东西。

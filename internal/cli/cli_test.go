@@ -1,0 +1,152 @@
+package cli
+
+import (
+	"encoding/json"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/yuhox/steward/internal/lid"
+	"github.com/yuhox/steward/internal/sysinfo"
+)
+
+// needs-action 的人读文案必须写"未生效，需要重新开启"，
+// 最禁止的是显示"保护中"——这条测试盯的就是那一次误判。
+func TestHumanCopyForNeedsAction(t *testing.T) {
+	s := Human(lid.StateNeedsAction, Result{Flag: 0, Until: time.Now().Add(time.Minute)})
+	for _, bad := range []string{"保护中", "已开启", "正在保护"} {
+		if strings.Contains(s, bad) {
+			t.Fatalf("needs-action 不许出现 %q：%s", bad, s)
+		}
+	}
+	if !strings.Contains(s, "未生效") || !strings.Contains(s, "重新开启") {
+		t.Fatalf("文案不对：%s", s)
+	}
+}
+
+func TestHumanCopyForProtecting(t *testing.T) {
+	s := Human(lid.StateProtecting, Result{Flag: 1, Resets: 2})
+	if !strings.Contains(s, "保护中") {
+		t.Fatalf("%s", s)
+	}
+	// 被系统重置过要如实报出来，不许悄悄替用户重设
+	if !strings.Contains(s, "重置 2 次") {
+		t.Fatalf("%s", s)
+	}
+	if !strings.Contains(s, "SleepDisabled=1") {
+		t.Fatalf("保护中必须带上实测凭据：%s", s)
+	}
+}
+
+func TestUnknownMeansSomeoneElseLeftItOn(t *testing.T) {
+	s := Human(lid.StateUnknown, Result{Flag: 1})
+	if !strings.Contains(s, "不是我们开的") {
+		t.Fatalf("开关说没开而实时为 1，必须直说：%s", s)
+	}
+	if strings.Contains(s, "保护中") {
+		t.Fatalf("不是我们开的不许说保护中：%s", s)
+	}
+}
+
+func TestHumanCopyForOff(t *testing.T) {
+	s := Human(lid.StateOff, Result{Flag: 0})
+	if s != "合盖保护：未开启（系统实测 SleepDisabled=0）" {
+		t.Fatalf("%q", s)
+	}
+}
+
+// 老板定的那条硬口径：只要实时值是 0，任何态的文案都不许出现"保护中"。
+// StateProtecting 不在这张表里——它成立的前提就是值为 1，由 lid.Reconcile 保证。
+func TestNeverClaimsProtectingWhenFlagIsZero(t *testing.T) {
+	for _, st := range []lid.State{lid.StateOff, lid.StateNeedsAction, lid.StateUnknown} {
+		s := Human(st, Result{Flag: 0})
+		if strings.Contains(s, "保护中") {
+			t.Fatalf("%s 在实测 0 的情况下说了保护中：%s", st, s)
+		}
+	}
+	if s := HumanKeepAwake(Result{Flag: 0}); strings.Contains(s, "保护中") {
+		t.Fatalf("常亮那行不许替合盖下判断：%s", s)
+	}
+}
+
+// 还原没落实是"此刻这台机器真的不会休眠"，文案必须比别的原因更靠前、更直白。
+func TestHumanRecoveryPending(t *testing.T) {
+	s := Human(lid.StateUnknown, Result{Flag: 1, LidRecoveryPending: true})
+	if !strings.Contains(s, "仍为 1") || !strings.Contains(s, "授权") {
+		t.Fatalf("要说清没归零、且需要一次授权：%s", s)
+	}
+	if strings.Contains(s, "保护中") {
+		t.Fatalf("欠账没还不该说保护中：%s", s)
+	}
+	if !strings.Contains(s, "0") {
+		t.Fatalf("得给出用户能照着做的归零办法：%s", s)
+	}
+}
+
+func TestHumanRecoveryRolledBack(t *testing.T) {
+	s := Human(lid.StateOff, Result{Flag: 0, LidRecoveryRolledBack: true})
+	if !strings.Contains(s, "上次") || !strings.Contains(s, "已还原") {
+		t.Fatalf("%s", s)
+	}
+}
+
+// 常亮的口径同理：开关意图和系统里真有无断言是两回事，必须分开说。
+func TestHumanKeepAwake(t *testing.T) {
+	on := Result{KeepAwake: true, KeepAwakeActive: true,
+		Assertions: []sysinfo.Assertion{{PID: 4321, Process: "steward",
+			Type: "PreventUserIdleSystemSleep", Named: "Yuhox Steward - prevent idle sleep"}}}
+	s := HumanKeepAwake(on)
+	if !strings.Contains(s, "已生效") || !strings.Contains(s, "4321") {
+		t.Fatalf("生效里要带归属 pid：%s", s)
+	}
+	// 开着但系统里认不到断言 = 核心没在跑，这句必须说"未生效"
+	off := HumanKeepAwake(Result{KeepAwake: true})
+	if !strings.Contains(off, "未生效") {
+		t.Fatalf("开关开着而断言不在，必须直说未生效：%s", off)
+	}
+	none := HumanKeepAwake(Result{})
+	if strings.Contains(none, "已生效") {
+		t.Fatalf("开关没开不许说生效：%s", none)
+	}
+	// 显示档单独认：勾了屏幕常亮就得两条断言都在，否则界面不能一句"已生效"糊过去
+	mixed := HumanKeepAwake(Result{KeepAwake: true, KeepAwakeActive: true, KeepDisplay: true,
+		Assertions: []sysinfo.Assertion{{PID: 1, Type: "PreventUserIdleSystemSleep",
+			Named: "Yuhox Steward - prevent idle sleep"}}})
+	if strings.Contains(mixed, "已生效") && !strings.Contains(mixed, "屏幕") {
+		t.Fatalf("勾了屏幕常亮而系统里没有显示断言，不能只报已生效：%s", mixed)
+	}
+}
+
+func TestJSONCarriesBothSides(t *testing.T) {
+	r := Result{State: lid.StateProtecting, Flag: 1, Resets: 1, KeepAwake: true,
+		KeepAwakeActive: true, Until: time.Date(2026, 9, 26, 12, 0, 0, 0, time.Local),
+		Assertions: []sysinfo.Assertion{{PID: 7, Type: "PreventUserIdleDisplaySleep"}}}
+	s, err := JSON(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{`"state": "protecting"`, `"sleepDisabled": 1`, `"keepAwake": true`,
+		`"keepAwakeActive": true`, `"assertions"`} {
+		if !strings.Contains(s, k) {
+			t.Fatalf("json 缺 %s：%s", k, s)
+		}
+	}
+	var back Result
+	if err := json.Unmarshal([]byte(s), &back); err != nil {
+		t.Fatal(err)
+	}
+	if back.State != r.State || back.Flag != r.Flag || len(back.Assertions) != 1 {
+		t.Fatalf("读回来不是同一个东西：%+v", back)
+	}
+}
+
+// 没有窗口时不许出现 "0001-01-01T00:00:00Z"：界面拿到它会当成一个真实存在的到期时间。
+func TestJSONOmitsZeroDeadline(t *testing.T) {
+	s, err := JSON(Result{State: lid.StateOff, Flag: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(s, "0001-01-01") || strings.Contains(s, `"until"`) {
+		t.Fatalf("零值时间漏进 JSON 了：%s", s)
+	}
+}
