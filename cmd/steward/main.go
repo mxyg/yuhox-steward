@@ -149,6 +149,8 @@ func usage() {
   lid off                  请求还原：只写取消标记，由 root 半边去归零
   keepawake on [--display] 常亮（--display 连屏幕一起保）
   keepawake off            撤常亮
+  stats [--json]           机器实采一次：CPU、内存、交换、网速、磁盘、前 5 名进程（只读）
+  stats --watch [--every 1] 连续实采：先一行 hello，之后一行一份 JSON（界面用它）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）
   uninstall-agent          卸载 LaunchAgent
 
@@ -375,13 +377,20 @@ func (c *core) keepAwakeResult(ctx context.Context, cfg config.Config) (cli.Resu
 }
 
 // stats 只读、无副作用、不提权。一次命令 = 采两个点（间隔 --interval，默认 1.5 秒），
-// 因为 CPU 与网速都是差值量；界面要连续流自己起两个点，不在界面里攒基线。
+// 因为 CPU 与网速都是差值量。界面要连续流走 `stats --watch`，不在界面里自己攒基线。
 func (c *core) stats(ctx context.Context, args []string) error {
 	sec := floatFlag(args, "--interval", 1.5)
 	if sec <= 0 {
 		return fmt.Errorf("--interval 得是正数秒，给了 %v", sec)
 	}
 	col := stats.New(execx.Real{})
+	if hasFlag(args, "--watch") {
+		every := floatFlag(args, "--every", 1.0)
+		if every <= 0 {
+			return fmt.Errorf("--every 得是正数秒，给了 %v", every)
+		}
+		return cli.Watch(ctx, col, time.Duration(every*float64(time.Second)), os.Stdout)
+	}
 	s, err := col.SampleWithin(ctx, time.Duration(sec*float64(time.Second)))
 	if err != nil {
 		return err
