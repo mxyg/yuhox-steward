@@ -1,0 +1,837 @@
+  PID  %CPU %MEM COMM
+67408  61.5  0.3 Google Chrome Helper (Renderer)
+98983  50.8  0.1 Google Chrome Helper
+  165  49.8  0.3 WindowServer
+75377  46.1  0.2 Electron Helper (GPU)
+93049  35.2  1.3 Qoder CN Helper (Renderer)
+  923  27.9  0.8 Electron Helper (Renderer)
+88028  22.0  2.6 Qoder CN
+88106  14.4  0.2 Qoder CN Helper
+80386  10.3  0.3 Google Chrome
+ 7482   7.6  1.9 com.apple.Virtualization.VirtualMachine
+  192   7.0  0.1 coreaudiod
+75403   6.0  0.3 Electron Helper (Renderer)
+59676   5.7  0.2 Google Chrome Helper
+94963   4.6  0.2 Google Chrome Helper
+75374   4.5  0.2 Electron
+11467   4.1  0.3 ToDesk
+  383   4.1  0.1 com.apple.DriverKit-AppleBCMWLAN
+80392   4.1  0.2 Google Chrome Helper (GPU)
+95806   3.5  0.9 Google Chrome Helper (Renderer)
+87798   3.2  0.3 Google Chrome Helper (Renderer)
+  369   2.1  0.1 pass
+48775   2.0  0.0 VTDecoderXPCService
+80398   1.8  0.4 Google Chrome Helper (Renderer)
+  587   1.5  0.7 WeChat
+  158   1.5  0.0 bluetoothd
+35811   1.3  0.5 node
+  100   1.2  0.0 fseventsd
+80384   1.2  0.4 node
+  625   1.2  0.2 DingTalk
+93310   0.9  1.8 AutoCAD
+93331   0.9  0.1 Autodesk Identity Manager
+  372   0.9  0.1 ToDesk_Service
+ 5237   0.8  0.3 com.docker.backend
+80412   0.7  0.0 VTDecoderXPCService
+88123   0.6  0.1 Qoder CN Helper
+94959   0.6  0.4 Google Chrome
+12371   0.4  0.1 node
+75378   0.4  0.0 Electron Helper
+  124   0.2  0.1 mds
+ 8882   0.1  0.0 wxplayer
+    1   0.1  0.0 launchd
+90482   0.1  0.1 pass
+61641   0.1  0.0 PerfPowerServices
+80418   0.1  0.3 Google Chrome Helper (GPU)
+63329   0.1  0.0 com.apple.AmbientDisplayAgent
+  593   0.1  0.1 Activity Monitor
+ 6405   0.1  0.2 node
+  161   0.1  0.0 corebrightnessd
+  219   0.1  0.0 mDNSResponder
+   96   0.1  0.1 logd
+25665   0.1  0.0 IsExtensionEnabled
+93380   0.0  0.0 QuickLookUIService
+93379   0.0  0.2 com.apple.appkit.xpc.openAndSavePanelService
+93337   0.0  0.0 webprivacyd
+93338   0.0  0.0 com.apple.WebKit.GPU
+93336   0.0  0.0 PlugInLibraryService
+93313   0.0  0.0 XprotectService
+93309   0.0  0.0 PlugInLibraryService
+92255   0.0  0.0 amsengagementd
+92254   0.0  0.0 mobiletimerd
+91933   0.0  0.0 AudioComponentRegistrar
+90478   0.0  0.1 go
+90476   0.0  0.0 zsh
+89728   0.0  0.0 trustd
+85554   0.0  0.1 MTLCompilerService
+85440   0.0  0.0 PowerUIAgent
+84769   0.0  0.0 ModelCatalogAgent
+84753   0.0  0.0 followupd
+84752   0.0  0.0 generativeexperiencesd
+82868   0.0  0.1 MTLCompilerService
+82809   0.0  0.0 com.apple.SiriTTSService.TrialProxy
+82808   0.0  0.1 MTLCompilerService
+82807   0.0  0.1 Google Chrome Helper (Renderer)
+82708   0.0  0.3 Google Chrome Helper (Renderer)
+80449   0.0  0.1 MTLCompilerService
+80439   0.0  0.1 MTLCompilerService
+80438   0.0  0.1 Google Chrome Helper (Renderer)
+80436   0.0  0.3 Google Chrome Helper (Renderer)
+80435   0.0  0.2 Google Chrome Helper (Renderer)
+80432   0.0  0.1 Google Chrome Helper
+80431   0.0  0.1 Google Chrome Helper
+80430   0.0  0.2 Google Chrome Helper (GPU)
+80428   0.0  0.0 chrome_crashpad_handler
+80425   0.0  0.3 Google Chrome
+80424   0.0  0.4 Google Chrome Helper (Renderer)
+80423   0.0  0.1 Google Chrome Helper (Renderer)
+80422   0.0  0.2 Google Chrome Helper (Renderer)
+80420   0.0  0.1 Google Chrome Helper
+80419   0.0  0.1 Google Chrome Helper
+80416   0.0  0.0 chrome_crashpad_handler
+80414   0.0  0.3 Google Chrome
+80411   0.0  0.3 Google Chrome Helper (Renderer)
+80410   0.0  0.1 Google Chrome Helper (Renderer)
+80409   0.0  0.2 Google Chrome Helper (Renderer)
+80407   0.0  0.1 Google Chrome Helper
+80406   0.0  0.0 VTEncoderXPCService
+80405   0.0  0.1 Google Chrome Helper
+80404   0.0  0.1 Google Chrome Helper
+80403   0.0  0.2 Google Chrome Helper (GPU)
+80401   0.0  0.0 chrome_crashpad_handler
+80399   0.0  0.3 Google Chrome
+80397   0.0  0.1 Google Chrome Helper (Renderer)
+80396   0.0  0.2 Google Chrome Helper (Renderer)
+80394   0.0  0.1 Google Chrome Helper
+80393   0.0  0.1 Google Chrome Helper
+80388   0.0  0.0 chrome_crashpad_handler
+79422   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(52736) idle
+79327   0.0  0.6 node
+78936   0.0  0.1 npm exec vite --port 5299 --strictPort --host 127.0.0.1
+78884   0.0  0.0 amfid
+78721   0.0  0.0 cloudd
+78703   0.0  0.0 ContainerMetadataExtractor
+78702   0.0  0.1 siriactionsd
+78411   0.0  0.0 keybagd
+77880   0.0  0.0 osanalyticshelper
+77496   0.0  0.0 peopled
+76950   0.0  0.0 XProtectBridgeService
+76949   0.0  0.0 CloudTelemetryService
+74561   0.0  0.0 dirhelper
+73825   0.0  0.0 postgres: postgres jl_serve 127.0.0.1(51766) idle
+72914   0.0  0.0 idleassetsd
+72581   0.0  0.0 feedbackd
+72580   0.0  0.0 ospredictiond
+72578   0.0  0.0 MessagesBlastDoorService
+72575   0.0  0.0 managedcorespotlightd
+72566   0.0  0.0 businessservicesd
+72550   0.0  0.0 ndoagent
+72530   0.0  0.0 gamecontrolleragentd
+72529   0.0  0.0 gamecontrollerd
+71905   0.0  0.3 Google Chrome Helper (Renderer)
+70450   0.0  0.0 cfprefsd
+70316   0.0  0.0 com.apple.hiservices-xpcservice
+70186   0.0  0.0 trustd
+70142   0.0  0.0 netbiosd
+70090   0.0  0.0 AppSSODaemon
+70089   0.0  0.0 GSSCred
+70088   0.0  0.1 AppSSOAgent
+70087   0.0  0.0 findmybeaconingd
+63491   0.0  0.1 DockHelper
+56799   0.0  0.0 naturallanguaged
+56791   0.0  0.0 csnameddatad
+56708   0.0  0.0 spindump_agent
+56707   0.0  0.0 spindump
+55612   0.0  0.0 parsecd
+55250   0.0  0.0 iconservicesd
+53352   0.0  0.0 postgres: postgres yuhox ::1(63644) idle
+51470   0.0  0.0 postgres: postgres yuhox ::1(63381) idle
+48287   0.0  0.2 Google Chrome Helper (Renderer)
+28883   0.0  0.0 linkd
+28821   0.0  0.0 AppPredictionIntentsHelperService
+28771   0.0  0.0 mapssyncd
+10093   0.0  0.0 aned
+ 7307   0.0  0.0 keyboardservicesd
+ 5742   0.0  0.1 WeChatAppEx Helper (Renderer)
+ 5384   0.0  0.0 IMDPersistenceAgent
+ 4823   0.0  0.0 ProtectedCloudKeySyncing
+ 4801   0.0  0.0 transparencyd
+ 2571   0.0  0.0 trustdFileHelper
+ 2570   0.0  0.0 trustd
+ 2567   0.0  0.0 com.apple.geod
+ 2566   0.0  0.0 com.apple.geod
+ 2421   0.0  0.0 contactsd
+ 2418   0.0  0.0 mediaanalysisd
+ 2416   0.0  0.0 PlugInLibraryService
+ 2415   0.0  0.0 ScopedBookmarkAgent
+ 2340   0.0  0.0 photolibraryd
+ 2339   0.0  0.0 photoanalysisd
+  266   0.0  0.0 CommCenter
+99461   0.0  0.0 mlhostd
+98750   0.0  0.0 postgres: postgres yuhox ::1(56408) idle
+80077   0.0  0.0 postgres: postgres yuhox ::1(54708) idle
+68468   0.0  0.0 logd_helper
+63978   0.0  0.1 nsattributedstringagent
+60950   0.0  0.1 XprotectService
+59649   0.0  0.4 Google Chrome Helper (Renderer)
+59648   0.0  0.6 Google Chrome Helper (Renderer)
+59645   0.0  0.1 Google Chrome Helper
+59640   0.0  0.1 Google Chrome Helper
+59639   0.0  0.2 Google Chrome Helper
+59633   0.0  0.0 chrome_crashpad_handler
+59631   0.0  0.3 Google Chrome
+56684   0.0  0.2 Google Chrome Helper (Renderer)
+56512   0.0  0.2 Google Chrome Helper (Renderer)
+55143   0.0  0.0 nesessionmanager
+43955   0.0  0.0 SidecarRelay
+43896   0.0  0.0 UniversalControl
+41326   0.0  0.2 WeChatAppEx Helper (Renderer)
+60496   0.0  0.0 com.apple.WebKit.WebContent
+58565   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55709) idle
+58564   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55708) idle
+58562   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55706) idle
+58561   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55704) idle
+58560   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55705) idle
+57475   0.0  0.0 AudiovisualThumbnailExtension
+52641   0.0  0.0 AppleSpell
+51276   0.0  0.0 QuickLookUIService
+51275   0.0  0.1 com.apple.appkit.xpc.openAndSavePanelService
+50231   0.0  0.0 com.apple.WebKit.GPU
+50230   0.0  0.1 WebThumbnailExtension
+50229   0.0  0.0 OfficeThumbnailExtension
+42893   0.0  0.0 TextThumbnailExtension
+42892   0.0  0.0 ImageThumbnailExtension
+33264   0.0  0.0 ThemeWidgetControlViewService
+26065   0.0  0.0 AuthenticationServicesAgent
+26057   0.0  0.0 coreautha
+25658   0.0  0.0 WPSFinderMenu
+25646   0.0  0.1 QuickLookUIService
+24092   0.0  0.0 MIDIServer
+17958   0.0  0.2 Qoder CN
+16946   0.0  0.1 node
+16945   0.0  0.3 chrome-devtools-mcp
+16919   0.0  0.1 npm exec chrome-devtools-mcp@1.9.0
+16910   0.0  0.1 Qoder CN
+16909   0.0  0.1 Qoder CN
+16840   0.0  0.0 QoderComputerUseBridge
+16841   0.0  0.1 Qoder CN
+16680   0.0  0.3 Google Chrome Helper (Renderer)
+62248   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(65529) idle
+62246   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(65527) idle
+62245   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(65526) idle
+62244   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(65525) idle
+91061   0.0  0.0 passd
+85707   0.0  0.0 postgres: postgres yuhox ::1(50371) idle
+85167   0.0  0.0 postgres: postgres yuhox ::1(50308) idle
+28296   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(63121) idle
+28293   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(63119) idle
+25700   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(62711) idle
+25698   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(62709) idle
+25697   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(62708) idle
+25610   0.0  0.1 node
+23228   0.0  0.1 nsattributedstringagent
+23156   0.0  0.1 SoftwareUpdateNotificationManager
+19702   0.0  0.0 CloudTelemetryService
+19701   0.0  0.0 swtransparencyd
+16468   0.0  0.0 UsageTrackingAgent
+14096   0.0  0.0 esbuild
+14085   0.0  0.1 node
+14054   0.0  0.1 node
+14008   0.0  0.1 node
+13978   0.0  0.1 node
+13961   0.0  0.0 esbuild
+13960   0.0  0.1 node
+13954   0.0  0.1 node
+13928   0.0  0.1 node
+ 7248   0.0  0.0 iCloudNotificationAgent
+ 6621   0.0  0.1 com.apple.quicklook.ThumbnailsAgent
+ 5720   0.0  0.0 amsaccountsd
+ 3436   0.0  0.0 mobileactivationd
+ 3371   0.0  0.0 ecosystemanalyticsd
+ 3364   0.0  0.0 pkd
+ 3311   0.0  0.0 iconservicesagent
+ 3144   0.0  0.0 SetStoreUpdateService
+ 3137   0.0  0.0 networkserviceproxy
+ 3140   0.0  0.0 BackgroundTaskManagementAgent
+ 1744   0.0  0.0 contentlinkingd
+86893   0.0  0.0 ManagedSettingsAgent
+86892   0.0  0.0 dmd
+86891   0.0  0.0 ScreenTimeAgent
+86625   0.0  0.0 backupd-helper
+83981   0.0  0.0 IntelligencePlatformComputeService
+83883   0.0  0.0 bluetoothuserd
+81881   0.0  0.0 com.apple.geod
+80709   0.0  0.0 securityd_system
+80708   0.0  0.0 calaccessd
+80707   0.0  0.0 knowledge-agent
+80702   0.0  0.0 spotlightknowledged
+80700   0.0  0.0 coreduetd
+80696   0.0  0.0 tipsd
+80695   0.0  0.0 AssetCacheLocatorService
+80620   0.0  0.0 secinitd
+79817   0.0  0.0 extensionkitservice
+79683   0.0  0.0 neagent
+79645   0.0  0.0 donotdisturbd
+79068   0.0  0.0 CloudTelemetryService
+79066   0.0  0.0 adid
+79057   0.0  0.0 cloudd
+79056   0.0  0.0 usermanagerd
+79055   0.0  0.0 syncdefaultsd
+79054   0.0  0.0 nehelper
+79047   0.0  0.0 biomed
+78695   0.0  0.0 online-auth-agent
+78683   0.0  0.1 mobileassetd
+78640   0.0  0.0 replayd
+69640   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(49984) idle
+69034   0.0  0.0 postgres: postgres pms ::1(49577) idle
+66867   0.0  0.0 searchpartyuseragent
+66809   0.0  0.1 node
+65813   0.0  0.1 deleted
+64187   0.0  0.0 siriknowledged
+64185   0.0  0.0 SiriNCService
+63870   0.0  0.0 wifip2pd
+63869   0.0  0.0 sandboxd
+63848   0.0  0.0 routined
+63849   0.0  0.0 systemstatusd
+63777   0.0  0.1 CoreServicesUIAgent
+63774   0.0  0.0 AudioComponentRegistrar
+63767   0.0  0.0 SafariLaunchAgent
+63766   0.0  0.0 pbs
+63763   0.0  0.0 bird
+63760   0.0  0.0 smd
+63759   0.0  0.0 ctkd
+63719   0.0  0.0 Siri
+63713   0.0  0.0 Keychain Circle Notification
+63681   0.0  0.0 audioaccessoryd
+63672   0.0  0.0 rtcreportingd
+63671   0.0  0.0 audioanalyticsd
+63319   0.0  0.0 triald
+62828   0.0  0.0 WorldClockWidget
+62826   0.0  0.0 CalendarWidgetExtension
+62821   0.0  0.1 StocksWidget
+62820   0.0  0.1 WeatherWidget
+62484   0.0  0.0 tccd
+62468   0.0  0.0 StatusKitAgent
+62429   0.0  0.1 chronod
+46316   0.0  0.1 node
+25407   0.0  0.0 com.apple.hiservices-xpcservice
+19925   0.0  0.0 esbuild
+19919   0.0  0.1 node
+19888   0.0  0.1 npm run dev
+86900   0.0  0.0 suggestd
+58323   0.0  0.0 proactived
+29486   0.0  0.1 CoreLocationAgent
+74401   0.0  0.1 node
+ 6079   0.0  0.1 node
+62865   0.0  0.0 esbuild
+62863   0.0  0.1 node
+77915   0.0  0.0 netkitd
+64681   0.0  0.1 node
+89980   0.0  0.1 Qoder CN Helper
+89606   0.0  0.1 Qoder CN Helper
+88591   0.0  0.0 Qoder CN Helper
+88588   0.0  0.0 Qoder CN Helper
+88057   0.0  0.0 chrome_crashpad_handler
+31063   0.0  0.1 cagent
+28788   0.0  0.1 cagent
+26158   0.0  0.0 postgres: postgres jl_serve 127.0.0.1(57569) idle
+26135   0.0  0.1 cagent
+25996   0.0  0.1 node
+25135   0.0  0.1 cagent
+23456   0.0  0.1 cagent
+22064   0.0  0.1 cagent
+20852   0.0  0.1 cagent
+20327   0.0  0.1 cagent
+16461   0.0  0.1 cagent
+13046   0.0  0.1 cagent
+11022   0.0  0.1 cagent
+ 9715   0.0  0.1 cagent
+ 7626   0.0  0.1 cagent
+ 7559   0.0  0.2 Docker Desktop Helper (Renderer)
+ 7513   0.0  0.1 Docker Desktop Helper
+ 7509   0.0  0.1 Docker Desktop Helper (GPU)
+ 7421   0.0  0.0 com.docker.virtualization
+ 7420   0.0  0.2 Docker Desktop
+ 7419   0.0  0.0 docker-sandbox
+ 7416   0.0  0.1 com.docker.build
+ 5238   0.0  0.1 com.docker.backend
+ 5219   0.0  0.1 com.docker.backend
+56839   0.0  0.0 -zsh
+56838   0.0  0.0 login
+97180   0.0  0.2 Google Chrome Helper (Renderer)
+29749   0.0  0.0 node
+ 2757   0.0  0.0 netkitd-v14
+85569   0.0  0.0 cat
+99886   0.0  0.0 speedtarget
+87011   0.0  0.4 Google Chrome Helper (Renderer)
+53567   0.0  0.2 Google Chrome Helper (Renderer)
+50155   0.0  0.1 Google Chrome Helper (Renderer)
+58615   0.0  0.0 node
+58013   0.0  0.1 node
+56777   0.0  0.0 node
+98989   0.0  0.1 Google Chrome Helper (Renderer)
+98987   0.0  0.1 Google Chrome Helper (Renderer)
+98985   0.0  0.1 Google Chrome Helper
+98984   0.0  0.1 Google Chrome Helper
+98980   0.0  0.0 chrome_crashpad_handler
+98977   0.0  0.2 Google Chrome
+74012   0.0  0.0 mdsync
+72776   0.0  0.0 ThemeWidgetControlViewService
+71804   0.0  0.0 com.apple.SafariPlatformSupport.Helper
+71684   0.0  0.1 Microsoft Remote Desktop
+10947   0.0  0.0 chrome_crashpad_handler
+80568   0.0  0.0 netkitd-v13
+80213   0.0  0.0 diskimages-helper
+38099   0.0  0.1 Google Chrome Helper
+38098   0.0  0.1 Google Chrome Helper
+38097   0.0  0.1 Google Chrome Helper
+38093   0.0  0.0 chrome_crashpad_handler
+38091   0.0  0.2 Google Chrome
+38088   0.0  0.0 zsh
+37829   0.0  0.0 node
+99543   0.0  0.2 Google Chrome Helper (Renderer)
+98765   0.0  0.1 esbuild
+98531   0.0  0.1 node
+97696   0.0  0.0 npm exec vite --port 5177 --strictPort
+83329   0.0  0.1 node
+83289   0.0  0.0 npm run dev
+75687   0.0  0.0 Electron Helper (Plugin)
+75686   0.0  0.0 Electron Helper
+75381   0.0  0.0 stage-core
+75376   0.0  0.0 chrome_crashpad_handler
+75368   0.0  0.0 node
+75356   0.0  0.1 node
+75344   0.0  0.0 esbuild
+75343   0.0  0.0 esbuild
+75342   0.0  0.0 esbuild
+75341   0.0  0.0 esbuild
+75328   0.0  0.1 node
+75267   0.0  0.1 node
+75240   0.0  0.1 node
+75272   0.0  0.6 node
+75268   0.0  0.2 node
+75298   0.0  0.0 sh
+75253   0.0  0.0 sh
+75116   0.0  0.0 node
+75144   0.0  0.0 node
+75102   0.0  0.0 node
+75088   0.0  0.0 node
+75130   0.0  0.0 node
+74971   0.0  0.1 node
+44319   0.0  0.0 python3
+29084   0.0  0.3 Google Chrome Helper (Renderer)
+65040   0.0  0.0 cat
+65039   0.0  0.0 cat
+32483   0.0  0.0 zsh
+31677   0.0  0.0 zsh
+82548   0.0  0.0 com.apple.fskit.msdos
+82538   0.0  0.0 com.apple.fskit.msdos
+82537   0.0  0.0 com.apple.fskit.exfat
+82534   0.0  0.0 fskit_agent
+82533   0.0  0.0 fskitd
+82523   0.0  0.0 diskimages-helper
+ 4887   0.0  0.0 esbuild
+ 4880   0.0  0.1 node
+ 3522   0.0  0.0 esbuild
+ 3401   0.0  0.1 node
+ 3309   0.0  0.0 node
+99073   0.0  0.0 diskimages-helper
+99012   0.0  0.0 hdiejectd
+95095   0.0  0.0 zsh
+87917   0.0  0.0 sleep
+87916   0.0  0.0 sleep
+87914   0.0  0.0 bash
+87912   0.0  0.0 bash
+45596   0.0  0.1 node
+45569   0.0  0.0 node
+15270   0.0  0.0 chrome_crashpad_handler
+42600   0.0  0.0 python3
+40159   0.0  0.2 Google Chrome Helper (Renderer)
+18152   0.0  0.1 node
+94300   0.0  0.0 chrome_crashpad_handler
+87506   0.0  0.0 esbuild
+87500   0.0  0.1 node
+87468   0.0  0.0 npm exec vite --port 5181 --strictPort
+87466   0.0  0.0 zsh
+59716   0.0  0.1 Google Chrome Helper
+59715   0.0  0.1 Google Chrome Helper
+59703   0.0  0.0 chrome-native-host
+59700   0.0  0.2 Google Chrome Helper (Renderer)
+59696   0.0  0.0 ChatGPT for Chrome
+59691   0.0  0.2 Google Chrome Helper (Renderer)
+59690   0.0  0.1 Google Chrome Helper (Renderer)
+59689   0.0  0.1 Google Chrome Helper (Renderer)
+59678   0.0  0.1 Google Chrome Helper
+59677   0.0  0.1 Google Chrome Helper
+59642   0.0  0.0 chrome_crashpad_handler
+59488   0.0  0.5 Google Chrome
+13594   0.0  0.0 chrome_crashpad_handler
+44265   0.0  0.0 esbuild
+44255   0.0  0.1 node
+44229   0.0  0.0 node
+36820   0.0  0.0 esbuild
+36814   0.0  0.1 node
+36788   0.0  0.0 node
+19184   0.0  0.0 chrome_crashpad_handler
+  696   0.0  0.1 node
+86757   0.0  0.0 esbuild
+86680   0.0  0.1 node
+86611   0.0  0.0 node
+86044   0.0  0.0 node
+86042   0.0  0.0 zsh
+46061   0.0  0.0 esbuild
+46060   0.0  0.1 node
+46028   0.0  0.0 npm exec vite --port 5180 --strictPort --host 127.0.0.1
+46026   0.0  0.0 zsh
+34112   0.0  0.0 fakessh
+95099   0.0  0.0 node
+24688   0.0  0.0 python3
+52749   0.0  0.0 python3
+51216   0.0  0.0 python3
+51217   0.0  0.0 python3
+51213   0.0  0.0 python3
+51214   0.0  0.0 python3
+51215   0.0  0.0 python3
+78499   0.0  0.0 node
+19649   0.0  0.0 node
+92246   0.0  0.0 mbuseragent
+26465   0.0  0.0 netkitd-new
+50679   0.0  0.0 python3
+24075   0.0  0.1 WeChatAppEx Helper (Renderer)
+28648   0.0  0.0 netkitd
+27125   0.0  0.0 netkitd
+27118   0.0  0.0 head
+27117   0.0  0.0 go
+27115   0.0  0.0 zsh
+16404   0.0  0.0 com.apple.SafariPlatformSupport.Helper
+16403   0.0  0.0 ControlCenterHelper
+ 2863   0.0  0.0 cmd_sig2
+ 2854   0.0  0.0 go
+ 2850   0.0  0.0 zsh
+89159   0.0  0.0 python3
+74487   0.0  0.2 python3
+33169   0.0  0.0 netkitd-test
+63652   0.0  0.1 AirDrop
+63648   0.0  0.0 ShareSheetUI
+72979   0.0  0.0 esbuild
+72967   0.0  0.1 node
+72942   0.0  1.4 node
+72860   0.0  0.1 node
+72883   0.0  0.1 node
+72890   0.0  0.1 node
+72863   0.0  0.1 node
+72791   0.0  0.1 node
+72783   0.0  0.1 node
+72733   0.0  0.1 node
+72693   0.0  0.1 node
+72664   0.0  0.1 node
+72630   0.0  0.1 node
+72632   0.0  0.2 node
+72576   0.0  0.1 node
+72548   0.0  0.0 node
+72534   0.0  0.0 node
+72520   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72506   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72492   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72478   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72464   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72450   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72436   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72422   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72408   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72394   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72380   0.0  0.0 tsconfig.build.json --watch --preserveWatchOutput
+72366   0.0  0.0 node
+72223   0.0  0.1 node
+72217   0.0  0.0 node
+72194   0.0  0.0 node
+37004   0.0  0.0 netkitd-test
+76285   0.0  0.0 python3
+63477   0.0  0.0 postgres: logical replication launcher 
+63476   0.0  0.0 postgres: autovacuum launcher 
+63475   0.0  0.0 postgres: walwriter 
+63469   0.0  0.0 postgres: background writer 
+63468   0.0  0.0 postgres: checkpointer 
+63467   0.0  0.0 postgres
+53766   0.0  0.1 duetexpertd
+81649   0.0  0.0 IMAutomaticHistoryDeletionAgent
+71652   0.0  0.0 LocalAuthenticationRemoteService
+63328   0.0  0.0 corercd
+63107   0.0  0.0 USBAgent
+57612   0.0  0.0 PowerChime
+48879   0.0  0.1 UserNotificationCenter
+22095   0.0  0.0 node
+22070   0.0  0.0 bash
+21644   0.0  0.0 -zsh
+21643   0.0  0.0 login
+20658   0.0  0.0 mdwrite
+17370   0.0  0.0 distnoted
+ 8886   0.0  0.1 WeChatAppEx Helper (Renderer)
+ 8885   0.0  0.1 WeChatAppEx Helper (Renderer)
+ 8883   0.0  0.0 WeChatHelper
+ 8881   0.0  0.1 WeChatAppEx Helper
+ 8880   0.0  0.7 WeChatHelper
+ 8849   0.0  0.0 QLPreviewGenerationExtension
+ 8613   0.0  0.0 DiskUnmountWatcher
+ 8593   0.0  0.0 wifivelocityd
+ 8381   0.0  0.0 Updater
+ 8380   0.0  0.0 Autoupdate
+ 8114   0.0  0.0 spotlightknowledged
+ 6706   0.0  0.0 distnoted
+ 6541   0.0  0.0 diagnosticd
+ 6519   0.0  0.0 LemonDaemon
+ 6477   0.0  0.0 CrashReporterSupportHelper
+ 6455   0.0  0.0 AdobeIPCBroker
+ 6421   0.0  0.0 diagnostics_agent
+ 6439   0.0  0.1 Adobe_CCXProcess.node
+ 6433   0.0  0.0 PostgresMenuHelper
+ 6423   0.0  0.1 LemonMonitor
+ 6425   0.0  0.0 ctkahp
+ 6401   0.0  0.1 cn.wps.wpslaunchhelper
+ 6410   0.0  0.0 icdd
+ 6412   0.0  0.0 com.apple.Passwords.MenuBarExtra
+ 6418   0.0  0.0 AirPlayUIAgent
+ 6422   0.0  0.1 TextInputMenuAgent
+ 6400   0.0  0.0 taskgated
+ 6191   0.0  0.0 corespeechd
+ 5157   0.0  0.0 com.apple.WebKit.WebContent
+ 5154   0.0  0.0 com.apple.WebKit.GPU
+ 5001   0.0  0.0 com.apple.WebKit.Networking
+ 4440   0.0  0.0 ssh-agent
+ 3456   0.0  0.0 audiomxd
+ 3374   0.0  0.0 mdbulkimport
+ 2660   0.0  0.0 com.apple.Safari.SafeBrowsing.Service
+ 2636   0.0  0.0 webinspectord
+ 2363   0.0  0.0 voicebankingd
+  676   0.0  0.0 SubmitDiagInfo
+ 1338   0.0  0.0 printtool
+ 1321   0.0  0.0 com.apple.WebKit.Networking
+ 1310   0.0  0.0 com.apple.WebKit.WebContent
+ 1303   0.0  0.0 com.apple.WebKit.GPU
+  878   0.0  0.0 distnoted
+  855   0.0  0.0 chrome_crashpad_handler
+  766   0.0  0.0 distnoted
+  763   0.0  0.0 fairplayd
+  747   0.0  0.1 WeChatAppEx Helper
+  746   0.0  0.1 WeChatAppEx Helper
+  740   0.0  0.0 com.apple.dock.external.extra.arm64
+  741   0.0  0.0 com.apple.dock.external.extra.arm64
+  739   0.0  0.1 com.apple.dock.extra
+  737   0.0  0.1 WeChatAppEx
+  729   0.0  0.0 WallpaperVideoExtension
+  710   0.0  0.0 crashpad_handler
+  708   0.0  0.0 CursorUIViewService
+  701   0.0  0.0 avconferenced
+  699   0.0  0.0 useractivityd
+  697   0.0  0.0 mediaremoteagent
+  693   0.0  0.0 UIKitSystem
+  691   0.0  0.0 nearbyd
+  686   0.0  0.0 imagent
+  685   0.0  0.0 commerce
+  674   0.0  0.0 com.apple.CloudDocs.iCloudDriveFileProvider
+  647   0.0  0.0 AMPDeviceDiscoveryAgent
+  645   0.0  0.0 ContinuityCaptureAgent
+  646   0.0  0.0 automountd
+  638   0.0  0.0 WallpaperAgent
+  635   0.0  0.1 Spotlight
+  634   0.0  0.0 oahd
+  631   0.0  0.3 Finder
+  630   0.0  0.1 SystemUIServer
+  627   0.0  0.2 ControlCenter
+  626   0.0  0.1 Dock
+  623   0.0  0.1 Notes
+  622   0.0  0.0 Calculator
+  530   0.0  0.1 WiFiAgent
+  513   0.0  0.0 ContextStoreAgent
+  613   0.0  0.1 sharingd
+  611   0.0  0.1 Terminal
+  606   0.0  0.1 cc-switch
+  605   0.0  0.0 familycircled
+  595   0.0  0.1 akd
+  592   0.0  0.0 ToDesk_Session_Proxy
+  584   0.0  0.0 PAH_Extension
+  580   0.0  0.1 universalAccessAuthWarn
+  577   0.0  0.1 NotificationCenter
+  576   0.0  0.0 awdd
+  574   0.0  0.0 fontworker
+  571   0.0  0.0 coreauthd
+  566   0.0  0.0 fontd
+  563   0.0  0.0 homed
+  559   0.0  0.1 BaiduIM
+  554   0.0  0.0 callservicesd
+  556   0.0  0.1 identityservicesd
+  553   0.0  0.0 BiomeAgent
+  551   0.0  0.0 imklaunchagent
+  550   0.0  0.1 accountsd
+  547   0.0  0.0 sharedfilelistd
+  534   0.0  0.0 usernotificationsd
+  540   0.0  0.0 containermanagerd
+  538   0.0  0.0 fileproviderd
+  532   0.0  0.0 trustd
+  527   0.0  0.0 talagentd
+  529   0.0  0.0 ViewBridgeAuxiliary
+  528   0.0  0.1 WindowManager
+  515   0.0  0.1 corespotlightd
+  508   0.0  0.0 secd
+  509   0.0  0.1 assistantd
+  506   0.0  0.0 usernoted
+  504   0.0  0.0 nsurlsessiond
+  505   0.0  0.0 rapportd
+  497   0.0  0.0 pboard
+  489   0.0  0.0 UserEventAgent
+  496   0.0  0.0 lsd
+  495   0.0  0.0 universalaccessd
+  486   0.0  0.0 cfprefsd
+  485   0.0  0.0 distnoted
+  473   0.0  0.1 cloudflared
+  457   0.0  0.0 IOUserBluetoothSerialDriver
+  456   0.0  0.0 IOUserBluetoothSerialDriver
+  444   0.0  0.0 wifianalyticsd
+  429   0.0  0.0 filecoordinationd
+  427   0.0  0.0 distnoted
+  423   0.0  0.0 distnoted
+  422   0.0  0.0 CVMServer
+  417   0.0  0.0 gamepolicyd
+  416   0.0  0.0 sharedfilelistd
+  384   0.0  0.0 com.apple.AppleUserHIDDrivers
+  382   0.0  0.0 com.apple.DriverKit-IOUserDockChannelSerial
+  368   0.0  0.0 AweSun_Helper
+  380   0.0  0.0 Core Audio Driver (ToDeskOutputDriver.driver)
+  379   0.0  0.0 Core Audio Driver (SteamStreamingSpeakers.driver)
+  378   0.0  0.0 Core Audio Driver (SteamStreamingMicrophone.driver)
+  376   0.0  0.0 Core Audio Driver (OrayVirtualAudioDevice.driver)
+  367   0.0  0.0 distnoted
+  374   0.0  0.0 cupsd
+  365   0.0  0.0 systemstats
+  364   0.0  0.0 sysmond
+  357   0.0  0.0 BTLEServer
+  354   0.0  0.0 distnoted
+  345   0.0  0.0 ctkd
+  341   0.0  0.0 ctkahp
+  339   0.0  0.0 coreauthd
+  334   0.0  0.0 distnoted
+  335   0.0  0.5 mds_stores
+  331   0.0  0.0 distnoted
+  329   0.0  0.0 searchpartyd
+  327   0.0  0.0 softwareupdated
+  320   0.0  0.0 suhelperd
+  313   0.0  0.0 modelmanagerd
+  310   0.0  0.0 audioclocksyncd
+  309   0.0  0.0 storagekitd
+  303   0.0  0.0 distnoted
+  307   0.0  0.0 appleeventsd
+  298   0.0  0.0 backupd
+  296   0.0  0.0 Core Audio Driver (FilmageAudioDevice.driver)
+  295   0.0  0.1 syspolicyd
+  292   0.0  0.0 WirelessRadioManagerd
+  289   0.0  0.0 UVCAssistant
+  288   0.0  0.0 cameracaptured
+  286   0.0  0.0 com.vzan.sinsam.camera-extension
+  265   0.0  0.0 distnoted
+  252   0.0  0.0 mDNSResponderHelper
+  246   0.0  0.0 com.apple.CodeSigningHelper
+  215   0.0  0.0 distnoted
+  206   0.0  0.0 distnoted
+  212   0.0  0.0 eligibilityd
+  183   0.0  0.0 analyticsd
+  196   0.0  0.0 distnoted
+  207   0.0  0.0 socketfilterfw
+  203   0.0  0.0 authd
+  198   0.0  0.0 biometrickitd
+  195   0.0  0.0 nsurlsessiond
+  194   0.0  0.0 apfsd
+  143   0.0  0.1 locationd
+  188   0.0  0.0 symptomsd
+  177   0.0  0.0 trustd
+  139   0.0  0.0 timed
+  118   0.0  0.0 corespeechd_system
+  149   0.0  0.0 distnoted
+  140   0.0  0.0 usbmuxd
+  181   0.0  0.1 airportd
+  173   0.0  0.0 lsd
+  171   0.0  0.0 coreservicesd
+  170   0.0  0.0 contextstored
+  169   0.0  0.0 runningboardd
+  168   0.0  0.1 loginwindow
+  167   0.0  0.0 cfprefsd
+  166   0.0  0.1 tccd
+  110   0.0  0.0 IOMFB_bics_daemon
+  104   0.0  0.0 systemstats
+  101   0.0  0.0 mediaremoted
+  154   0.0  0.0 revisiond
+  163   0.0  0.0 com.apple.cmio.registerassistantservice
+  147   0.0  0.0 dasd
+  138   0.0  0.0 launchservicesd
+  131   0.0  0.0 syslogd
+  114   0.0  0.0 remoted
+  107   0.0  0.0 configd
+  109   0.0  0.0 powerd
+  162   0.0  0.0 AirPlayXPCHelper
+  126   0.0  0.0 kernelmanagerd
+  155   0.0  0.0 KernelEventAgent
+  146   0.0  0.0 autofsd
+  141   0.0  0.0 securityd
+  137   0.0  0.0 apsd
+  127   0.0  0.0 diskarbitrationd
+  134   0.0  0.0 thermalmonitord
+  159   0.0  0.0 notifyd
+  120   0.0  0.0 watchdogd
+  153   0.0  0.0 logind
+   98   0.0  0.0 UserEventAgent
+  135   0.0  0.0 opendirectoryd
+90492   0.0  0.0 <defunct>
+53124   0.0  0.0 <defunct>
+23263   0.0  0.0 <defunct>
+89588   0.0  0.0 <defunct>
+97632   0.0  0.0 ps
+  413   0.0  0.0 <defunct>
+97626   0.0  0.0 zsh
+97620   0.0  0.0 docker
+97571   0.0  0.1 AXVisualSupportAgent
+97560   0.0  0.0 mdworker_shared
+97079   0.0  0.2 Google Chrome Helper (Renderer)
+97075   0.0  0.0 mdworker_shared
+97067   0.0  0.1 mdworker_shared
+97059   0.0  0.0 helpd
+97039   0.0  0.0 mdworker_shared
+97038   0.0  0.0 mdworker_shared
+96956   0.0  0.0 mdworker_shared
+96955   0.0  0.1 Google Chrome Helper (Renderer)
+96937   0.0  0.0 mdworker_shared
+96936   0.0  0.0 mdworker_shared
+96862   0.0  0.0 mdworker_shared
+96602   0.0  0.0 com.apple.audio.SandboxHelper
+96598   0.0  0.1 Google Chrome Helper
+96597   0.0  0.1 Google Chrome Helper
+96490   0.0  0.0 mdworker_shared
+96247   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55726) idle
+96246   0.0  0.0 postgres: yuhox yuhox_tongo 127.0.0.1(55725) idle
+96243   0.0  0.0 postgres: postgres yuhox ::1(55719) idle
+96242   0.0  0.0 postgres: postgres yuhox ::1(55718) idle
+95671   0.0  0.0 triald_system
+95659   0.0  0.0 AssetCacheTetheratorService
+95658   0.0  0.0 geodMachServiceBridge
+95656   0.0  0.0 installd
+95655   0.0  0.0 coresymbolicationd
+95650   0.0  0.0 aneuserd
+95652   0.0  0.0 system_installd
+95651   0.0  0.0 AssetCache
+95648   0.0  0.0 deleted_helper
+95621   0.0  0.0 postgres: postgres uni ::1(55536) idle
+95133   0.0  0.0 postgres: postgres uni ::1(55383) idle
+95132   0.0  0.0 postgres: postgres uni ::1(55382) idle
+95129   0.0  0.3 node
+95125   0.0  0.0 com.apple.SiriTTSService.TrialProxy
+94969   0.0  0.2 Google Chrome Helper (Renderer)
+94967   0.0  0.4 Google Chrome Helper (Renderer)
+94965   0.0  0.1 Google Chrome Helper
+94964   0.0  0.2 Google Chrome Helper
+94961   0.0  0.0 chrome_crashpad_handler
+94957   0.0  0.0 zsh
+94779   0.0  0.0 liquiddetectiond
+94226   0.0  0.0 appshot_bare_modifier_monitor
+93982   0.0  0.0 BTLEServerAgent
+93950   0.0  0.1 Google Chrome Helper (Renderer)
+93907   0.0  0.0 com.apple.audio.SandboxHelper
+93906   0.0  0.0 systemsoundserverd
+93873   0.0  0.0 inputanalyticsd
