@@ -83,11 +83,12 @@
 第一批代码（常驻核心 + 合盖守护 + 常亮 + 菜单栏界面）已经在这台 M4 Max / macOS 15.6 上跑得通：
 
 ```
-cmd/steward             命令行入口：status / lid on|off / keepawake on|off / install-agent
-internal/               电源实测、动作登记、配置、对账、提权通道、LaunchAgent、常亮断言
+cmd/steward             命令行入口：status / stats / lid on|off / keepawake on|off / install-agent
+internal/               电源实测、动作登记、配置、对账、提权通道、LaunchAgent、常亮断言、机器实采（stats）
 ui/macos/               菜单栏壳（Swift：NSStatusItem + NSPopover，不含业务判定）
 tools/verify/s1a.sh     核心那一批的真机验收
 tools/verify/s1b.sh     界面这一批的真机验收（文案、回读、渲染、菜单栏像素）
+tools/verify/s1c.sh     实采面这一批的真机验收（编译与三平台、JSON 契约、lo0 排除、--watch 流）
 tools/build/macos-app.sh 出包：不建 Xcode 工程，swiftc + go 手工拼 .app，ad-hoc 签名
 ```
 
@@ -97,6 +98,18 @@ tools/build/macos-app.sh 出包：不建 Xcode 工程，swiftc + go 手工拼 .a
 bash tools/build/macos-app.sh            # 出包 → 输出/Steward.app，打开后菜单栏出现"盾"图标，点它弹面板
 go run ./cmd/steward status --json       # 不出包，命令行读同一份实测值
 ```
+
+第三条是这次新加的实采：
+
+```
+steward stats                # 人读七行：CPU、内存、交换、网速、磁盘、最烧 CPU 的进程
+steward stats --json         # 界面的唯一数据契约；每一块自带"读不到"的原因
+steward stats --watch        # 一行一份 JSONL，先吐一行 hello
+```
+
+**这一批只到"采集到了"**：前 5 名进程是 `ps` 的实测排行，不是归因结论——
+按应用归组、热降频证据链那些在 S2，没做就不写。
+取不到的那块数值留 0 并带上 `error`，界面那一格印「读不到」，绝不印「占用 0%」。
 
 面板上四块：合盖保护（选时长后开或撤）、防自动休眠（可选连屏幕一起保）、谁在阻止休眠（只读列表）、
 登录常驻核心的装卸。每一块按下之后都再问一次系统，按实测值回话。
@@ -109,6 +122,9 @@ go run ./cmd/steward status --json       # 不出包，命令行读同一份实�
 - 防自动休眠、屏幕常亮 —— IOKit 断言归属我们这个 pid，进程一退苹果自己收（崩了也不会留下一台永不休眠的机器）
 - 合盖保护 —— 需要一次系统授权；同一次授权里自带到期还原、低电量还原、热压力还原
 - 不承诺跨重启：重启或待机之后，开关会显示"未生效，需要重新开启"，不会出现自动接着保护的样子
+- 实采面（CPU/内存/交换/网速/磁盘/每进程）—— 本机 M4 Max 上每块都出真数：页大小 16384 从 `vm_stat` 自己那行读、
+  网速只算 en0（loopback 本机累计 2.1 万亿字节，混进来就是荒谬数）、CPU 走 IOKit tick 差值而不是 `top`
+  （`top -l1 -n0` 实测 0.61 秒，1 秒一次的球扛不住）
 - 菜单栏界面：本机已跑通渲染与三态文案（M4 Max / macOS 15.6）——图标真画得出来（逐像素回读：
   先拍两张不开壳的基线，把这台机器菜单栏自己就在变的列扣掉，再看扣掉之后还剩多少新增变化）、
   面板由代码弹出并量到尺寸、按钮按下后按回读说话（命令退 0 但值没动那一档只能报"还是没生效"）

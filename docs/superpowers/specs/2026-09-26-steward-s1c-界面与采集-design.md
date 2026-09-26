@@ -55,10 +55,23 @@
 | CPU 占用/空闲 | `host_processor_info`（cgo，darwin；与已有 IOKit 同一 cgo 通道） | 亚毫秒 | 取两次 tick 差值。**不用 `top`**：本机 `top -l1 -n0` 实测 0.61 秒，1 秒一次的球扛不住 |
 | 内存 | `/usr/bin/vm_stat` | 0.00s | 页大小**从它自己第一行读**（本机 16384），不许硬编码 4096；口径分四档：active / inactive+speculative（可回收）/ wired / compressor |
 | 内存总量 | `/usr/sbin/sysctl -n hw.memsize hw.ncpu` | 毫秒级 | 只做分母与"这台机器多大"的说明，不做判断 |
-| 网速 | `/usr/sbin/netstat -ibn` 的 `Ibytes`/`Obytes` 差值 | 0.00s | **必须排除 `lo0`**：本机 loopback 累计 `2168G out`，算进去网速是荒谬的。只取活动物理接口（`en*`），且计数器回绕（升级/重启）时本轮报"读不到"而非负数 |
+| 网速 | `/usr/sbin/netstat -ibn` 的 `Ibytes`/`Obytes` 差值；**默认路由从同一件工具的 `-rn` 那份读** | 0.00s | **必须排除 `lo0`**：本机 loopback 累计 `2168G out`，算进去网速是荒谬的。只取活动物理接口（`en*`），且计数器回绕（升级/重启）时本轮报"读不到"而非负数 |
 | 每进程 CPU/内存排行 | `/bin/ps -Aceo pid,pcpu,pmem,comm -r` | 0.03s | `-c` 取可执行名（避免整条命令行里的路径泄漏到界面）；"谁在烧机器"= 本表前 5 名，**按应用归组**（同名多 pid 相加）留到 S2 与进程树一起做 |
-| 电池与电源 | `/usr/bin/pmset -g batt` | 0.00s | 只做"市电/电池 + 百分比"的说明位，健康度与循环数留 S1-d |
-| 磁盘剩余 | `/usr/sbin/diskutil` / `statfs` | 毫秒级 | 台面一格"盘还剩多少"，清理能力 S2 才有，所以本批它只是读数不是入口 |
+| 电池与电源 | `/usr/bin/pmset -g batt` | 0.00s | **本批不在 `stats` 里做**：`steward status --json` 已经把 `sysinfo.PowerReading` 那份实测值带出去了，同一个值留一个来源，免得两边说法不一致时没人裁判。健康度与循环数留 S1-d |
+| 磁盘剩余 | `syscall.Statfs`（不起进程） | 微秒级 | 台面一格"盘还剩多少"，清理能力 S2 才有，所以本批它只是读数不是入口。用 `Bavail` 不用 `Bfree`：文件系统留一块给 root，拿 `Bfree` 显示"还剩 800G"，用户写两个 G 就满了 |
+
+**2026-09-26 实现时的实测更正**（这几条是这台 M4 Max 上量出来的，不是从文档抄的；写回去免得下一批照着旧口径重做一遍）：
+
+- 默认路由：本机 **`/usr/sbin/route` 不存在**，`/sbin/route` 存在（`/sbin/route -n get default` 实测 0.002s 出 `interface: en0`）。
+  最终没用它，改用同一件 `netstat` 的 `-rn` 那份 —— 换工具一个进程都不省，反而把"网速"这件事拆到两个来源，
+  两边说法不一致时没有裁判。**先前"route 命令本机根本没有"那句话是半对，别再往文档里传。**
+- `/usr/sbin/iostat` **存在**（`/usr/bin/iostat` 不存在）。磁盘剩余不走它本来就不是因为找不到命令，
+  是因为它给的是 IO 速率不是剩余空间；`statfs` 不起进程，微秒级。
+- `netstat -ibn` 的行宽不固定（本机同一份输出里既有 10 列也有 11 列的行），必须**从尾部数列**：
+  `In = f[len-5]`、`Out = f[len-2]`，接口名尾部的 `*` 要剥掉，同接口多行取 max。
+- `vm_stat` 的页大小在它自己那行里（本机 16384）。硬编码 4096 会把任何一台 M 系机器的内存算成 4 倍。
+- CPU 走 `host_processor_info` 的 tick 差值，`busy = user+system+nice`（跟活动监视器一个口径：
+  只有 nice 在动也是满载，不是空闲）。tick 往回走或窗口内无增量 ⇒ 报"读不到"，取绝对值会得到一个假占用。
 
 采样历史落 `~/Library/Application Support/com.yuhox.steward/samples/`（append-only JSONL，沿 S1 的数据形状）。
 **球的频率**：1 秒一次只算 CPU/内存/网速（这三条实测都在亚毫秒～0.03s）；每进程排行 **5 秒一次**，且只在球展开或主窗口在前台时才跑 —— 不为一个没人看的球常驻烧 CPU。
