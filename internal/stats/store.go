@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strings"
 	"time"
 )
 
@@ -77,4 +79,54 @@ func (s *SampleStore) Prune(now time.Time, keepDays int) (int, error) {
 		}
 	}
 	return deleted, nil
+}
+
+// Recent 取窗口内的历史点，时间升序。读的是日文件不是内存：界面要答的是
+// "刚才那段时间的走势"，而那段时间里界面很可能根本没开着。
+// 只认 YYYY-MM-DD.jsonl 这种名字（目录里的别的文件一律不碰）；坏行跳过 ——
+// 少一个点是缺一段线，为一行坏字节把整条线抹掉是捡了芝麻。
+func (s *SampleStore) Recent(now time.Time, window time.Duration) ([]Stats, error) {
+	if window <= 0 {
+		return nil, fmt.Errorf("窗口时长得是正数，给了 %v", window)
+	}
+	ents, err := os.ReadDir(s.Dir)
+	if err != nil {
+		return nil, err
+	}
+	from := now.Add(-window)
+	var out []Stats
+	for _, e := range ents {
+		if e.IsDir() {
+			continue
+		}
+		m := reDayFile.FindStringSubmatch(e.Name())
+		if m == nil {
+			continue
+		}
+		day, err := time.ParseInLocation("2006-01-02", m[1], time.Local)
+		if err != nil {
+			continue
+		}
+		// 那一整天都在窗口开始之前才跳；00:05 看"过去 30 分钟"就靠这条把昨天读进来。
+		if day.AddDate(0, 0, 1).Before(from) {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(s.Dir, e.Name()))
+		if err != nil {
+			continue
+		}
+		for _, line := range strings.Split(string(b), "\n") {
+			var st Stats
+			if strings.TrimSpace(line) == "" || json.Unmarshal([]byte(line), &st) != nil {
+				continue
+			}
+			ts, err := time.Parse(time.RFC3339, st.GeneratedAt)
+			if err != nil || ts.Before(from) || ts.After(now) {
+				continue
+			}
+			out = append(out, st)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].GeneratedAt < out[j].GeneratedAt })
+	return out, nil
 }

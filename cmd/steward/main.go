@@ -48,8 +48,10 @@ type core struct {
 	svc   *lid.Service
 	d     *daemon.Daemon
 	mgr   launchd.Mgr
-	home  string
-	uid   int
+	// 采样历史与台账这两个只读出口给界面吃；写的那一半在 daemon 里。
+	samples *stats.SampleStore
+	home    string
+	uid     int
 }
 
 func wire() (*core, error) {
@@ -91,6 +93,7 @@ func wire() (*core, error) {
 	if err != nil {
 		return nil, err
 	}
+	c.samples = samples
 	c.d = daemon.New(daemon.Deps{
 		Store: store, ConfigPath: paths.Config, Read: c.read,
 		Set: c.cmd.Set, Hold: hold, Paths: paths,
@@ -125,6 +128,8 @@ func run(argv []string) error {
 		return c.keepawakeCmd(ctx, argv[1:])
 	case "stats":
 		return c.stats(ctx, argv[1:])
+	case "history":
+		return c.history(argv[1:])
 	case "install-agent":
 		return c.installAgent(ctx)
 	case "uninstall-agent":
@@ -156,10 +161,11 @@ func usage() {
   keepawake off            撤常亮
   stats [--json]           机器实采一次：CPU、内存、交换、网速、磁盘、前 5 名进程（只读）
   stats --watch [--every 1] 连续实采：先一行 hello，之后一行一份 JSON（界面用它）
+  history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）
   uninstall-agent          卸载 LaunchAgent
 
-数据目录：~/Library/Application Support/com.yuhox.steward（config.json、actions.jsonl）
+数据目录：~/Library/Application Support/com.yuhox.steward（config.json、actions.jsonl、samples/）
 `)
 }
 
@@ -409,6 +415,25 @@ func (c *core) stats(ctx context.Context, args []string) error {
 		return nil
 	}
 	fmt.Println(cli.StatsHuman(s))
+	return nil
+}
+
+// history 只读采样历史。界面自己不许攒基线、也不许直接去 open 那个 jsonl ——
+// 文件格式是核心的私产，走出去的唯一通道是这条命令。
+func (c *core) history(args []string) error {
+	minutes := intFlag(args, "--minutes", 30)
+	if minutes <= 0 {
+		return fmt.Errorf("--minutes 得是正数，给了 %d", minutes)
+	}
+	ps, err := c.samples.Recent(time.Now(), time.Duration(minutes)*time.Minute)
+	if err != nil {
+		return err
+	}
+	j, err := cli.HistoryJSON(ps, time.Duration(minutes)*time.Minute, time.Now())
+	if err != nil {
+		return err
+	}
+	fmt.Print(j)
 	return nil
 }
 
