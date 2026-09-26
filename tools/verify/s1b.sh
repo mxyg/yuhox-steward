@@ -35,7 +35,18 @@ note "2. --render-probe：面板由代码弹出并真渲染"
 PROBE="${WORK}/frame.txt"
 : > "${PROBE}"
 # 核心二进制现编一份给壳去 exec：判据要的是"面板按真读数渲染"，不是按 fixture。
-( cd "${ROOT}" && /usr/bin/go build -o "${WORK}/steward" ./cmd/steward ) >/dev/null 2>&1
+# （早先这里写死 /usr/bin/go，这台机器上根本没有 —— 编不出核心时面板会退化成
+#   一句"核心读不出"，尺寸判据照样绿。所以现在先验核心真产出了，再跑壳。）
+GO="$(command -v go || true)"
+if [ -z "${GO}" ]; then
+  bad "PATH 里找不到 go，核心编不出来"
+elif ! ( cd "${ROOT}" && "${GO}" build -o "${WORK}/steward" ./cmd/steward ) >"${WORK}/go.log" 2>&1; then
+  bad "核心编译没过："; /usr/bin/sed 's/^/    /' "${WORK}/go.log"
+elif [ ! -x "${WORK}/steward" ]; then
+  bad "核心编译报成功但二进制不在"
+else
+  ok "核心现编出来了：$(${WORK}/steward --version 2>&1 | /usr/bin/head -1)"
+fi
 STEWARD_CORE="${WORK}/steward" STEWARD_PROBE_OUT="${PROBE}" "${BIN}" --render-probe 6 >"${WORK}/probe.out" 2>&1 &
 PROBE_PID=$!
 sleep 4.5
@@ -49,6 +60,16 @@ else
   printf '    探针文件：%s\n    壳的输出：%s\n' "${FRAME:-（空）}" "$(/bin/cat "${WORK}/probe.out")"
 fi
 if /usr/bin/grep -q '^probe=shown' "${PROBE}"; then ok "面板是由代码弹出来的（不需要人点）"; else bad "探针没报 shown"; fi
+# 面板上必须真有三颗可按的按钮（合盖 / 常亮 / 常驻），只有一堆文字的界面不算交付。
+N="$(/usr/bin/sed -n 's/^buttons=\([0-9]*\)$/\1/p' "${PROBE}" | /usr/bin/head -1)"
+if [ -n "${N}" ] && [ "${N}" -ge 3 ]; then
+  ok "面板上有 ${N} 颗可按控件（≥3）"
+else
+  bad "面板上可按控件数=${N:-读不到}，少于 3 颗"
+fi
+if /usr/bin/grep -q '核心读不出' "${WORK}/probe.out" "${PROBE}" 2>/dev/null; then
+  bad "面板报的是「核心读不出」——这份渲染不算按真读数"
+fi
 wait "${PROBE_PID}" 2>/dev/null
 if /usr/bin/pgrep -x steward-ui >/dev/null 2>&1; then
   bad "探针到点没自己退出（留着个壳会挡住后面的判据）"; /usr/bin/pkill -x steward-ui 2>/dev/null

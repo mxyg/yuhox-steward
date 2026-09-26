@@ -1,9 +1,12 @@
 import SwiftUI
 
-// 主屏不是列表，是当前状态（规格 §6）。四块自上而下固定，每块自带操作（Task 4 接按钮）。
-// 这里一个字都不判：所有字都来自 panelCopy，视图里不许出现 `if flag == 1`。
+// 主屏不是列表，是当前状态（规格 §6）。四块自上而下固定，每块自带操作。
+// 这里一个字都不判：状态→文案/按钮在 panelCopy 里判完，视图只把字摆出来、
+// 把点下去的那颗按钮翻译成一个 Action 交出去。
 struct Panel: View {
     @ObservedObject var model: Model
+    let onAction: (Action) -> Void
+    @State private var minutes: Int = 60
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -11,12 +14,16 @@ struct Panel: View {
             if let e = model.error {
                 Text("核心读不出：\(e)").font(.system(size: 12)).foregroundColor(.red)
             } else if let c = model.copy {
-                section("合盖保护", c.lidLine)
-                section("常亮", c.awakeLine)
+                lidBlock(c)
+                awakeBlock(c)
                 assertionsBlock(c)
-                section("常驻核心", c.agentLine)
-                if let n = model.notice {
-                    Text(n).font(.system(size: 11)).foregroundColor(.secondary)
+                agentBlock(c)
+                if model.busy {
+                    Text("执行中，正在回读系统实测值…").font(.system(size: 11)).foregroundColor(.secondary)
+                } else if let n = model.notice {
+                    // 明说这是上一次操作的结果，不是当前状态（当前状态在上面那四块里）。
+                    Text("上一次操作的结果").font(.system(size: 11)).foregroundColor(.secondary)
+                    Text(n).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 Text("正在对账…").font(.system(size: 12)).foregroundColor(.secondary)
@@ -27,24 +34,88 @@ struct Panel: View {
         .frame(width: 380, alignment: .leading)
     }
 
-    private func section(_ title: String, _ body: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 11)).foregroundColor(.secondary)
-            Text(body).font(.system(size: 12))
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title).font(.system(size: 11)).foregroundColor(.secondary)
+    }
+
+    private func stateLine(_ body: String) -> some View {
+        Text(body).font(.system(size: 12))
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+    }
+
+    // 上限筛过的档位；用户没选或选的那档被上限挤掉了，就落在第一档。
+    private func chosen(_ c: PanelCopy) -> Int {
+        c.lidSlots.contains(minutes) ? minutes : (c.lidSlots.first ?? 60)
+    }
+
+    private func slotLabel(_ m: Int) -> String {
+        m % 60 == 0 ? "\(m / 60) 小时" : "\(m) 分钟"
+    }
+
+    @ViewBuilder private func lidBlock(_ c: PanelCopy) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            sectionTitle("合盖保护")
+            stateLine(c.lidLine)
+            Text(escalateNotice)
+                .font(.system(size: 11)).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+            if c.canEnable {
+                Picker("时长", selection: Binding(
+                    get: { self.chosen(c) },
+                    set: { minutes = $0 })) {
+                    ForEach(c.lidSlots, id: \.self) { m in
+                        Text(slotLabel(m)).tag(m)
+                    }
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+                Text(c.durationHint).font(.system(size: 11)).foregroundColor(.secondary)
+            }
+            Button(c.lidAction) {
+                onAction(c.canEnable ? .lidOn(minutes: self.chosen(c)) : .lidOff)
+            }
+            .disabled(model.busy || !(c.canEnable || c.canDisable))
+        }
+    }
+
+    @ViewBuilder private func awakeBlock(_ c: PanelCopy) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            sectionTitle("常亮")
+            stateLine(c.awakeLine)
+            // 勾选只在"要开"的时候有意义；已经在撤的状态下摆一颗勾不动的框是噪声。
+            if !c.awakeActive {
+                Toggle("连屏幕一起保", isOn: Binding(
+                    get: { model.keepDisplayWanted },
+                    set: { model.setKeepDisplay($0) }))
+                    .toggleStyle(.checkbox).font(.system(size: 11))
+            }
+            Button(c.awakeAction) {
+                onAction(c.awakeActive ? .keepAwakeOff : .keepAwakeOn(display: model.keepDisplayWanted))
+            }
+            .disabled(model.busy)
         }
     }
 
     @ViewBuilder private func assertionsBlock(_ c: PanelCopy) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text("谁在阻止休眠").font(.system(size: 11)).foregroundColor(.secondary)
-            Text(c.assertionsHeader).font(.system(size: 12))
+            sectionTitle("谁在阻止休眠")
+            stateLine(c.assertionsHeader)
             if let rows = model.assertionRows, !rows.isEmpty {
                 ForEach(rows, id: \.self) { r in
                     Text(r).font(.system(size: 11)).foregroundColor(.secondary)
                 }
             }
+        }
+    }
+
+    @ViewBuilder private func agentBlock(_ c: PanelCopy) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            sectionTitle("常驻核心")
+            stateLine(c.agentLine)
+            Button(c.agentAction) {
+                onAction(c.agentInstalled ? .uninstallAgent : .installAgent)
+            }
+            .disabled(model.busy)
         }
     }
 }

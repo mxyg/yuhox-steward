@@ -35,7 +35,7 @@ if ! /usr/bin/xcrun swiftc -O -target arm64-apple-macos13.0 -sdk "${SDK}" \
 fi
 ok "swiftc 编译过"
 
-for f in off protecting protecting-flag0 needs-action unknown pending; do
+for f in off protecting protecting-flag0 needs-action unknown pending ceiling ceiling-tiny ceiling-none awake-intent awake-orphan; do
   if [ ! -f "${SRC_DIR}/testdata/${f}.json" ]; then bad "缺 fixture：${f}.json"; continue; fi
   if ! "${BIN}" --probe-copy "${SRC_DIR}/testdata/${f}.json" > "${WORK}/${f}.out" 2>"${WORK}/${f}.err"; then
     bad "${f}：--probe-copy 没跑成（$(/bin/cat "${WORK}/${f}.err")）"
@@ -84,6 +84,41 @@ expect_has "${D}" '没闭合' "启动欠账要说出来"
 expect_has "${D}" '立刻归零' "并给一颗当场按得下去的归零"
 expect_no_match "${D}" '^lidLine=.*未开启' "欠账状态不许把合盖那行说成未开启"
 
+printf '\n=== 时长档位：按守卫上限筛过，读不到上限就直说 ===\n'
+C1="${WORK}/ceiling.out"
+expect_has "${C1}" 'lidSlots=60,120' "上限 150 分钟 → 只给到 2 小时那一档"
+expect_no_match "${C1}" '^lidSlots=.*240' "超过上限的档位不许出现在按钮上"
+C2="${WORK}/ceiling-tiny.out"
+expect_has "${C2}" 'lidSlots=20' "上限比最短一档还小 → 按上限给一档，不藏"
+expect_hasnt "${C2}" 'lidSlots=60' "这一档不许还是 60"
+C3="${WORK}/ceiling-none.out"
+expect_has "${C3}" '读不到守卫上限' "读不到上限要说出来"
+expect_has "${C3}" 'lidSlots=60' "并且只给最短的一档"
+expect_has "${O}" 'lidSlots=60,120,240' "上限宽（8 小时）时三档都在"
+
+printf '\n=== 按钮按实测定态：开关意图不算数 ===\n'
+AI="${WORK}/awake-intent.out"
+expect_has "${AI}" '开关是开的，但系统实测没有我们的断言' "意图与实测不一致要直说不一致"
+expect_has "${AI}" 'awakeAction=开启常亮' "实测没断言 → 按钮给的是重新挂上，不是撤下"
+expect_has "${AI}" 'awakeActive=false' "按实测报没挂上"
+AO="${WORK}/awake-orphan.out"
+expect_has "${AO}" '没撤干净' "开关没开而系统里挂着断言，要说出来"
+expect_has "${AO}" 'awakeAction=撤下常亮' "实测有断言 → 按钮给的是撤下"
+expect_has "${AO}" 'awakeActive=true' "按实测报挂上了"
+expect_has "${AO}" '系统里属于本产品的断言 1 条' "条数按实测读出来的算"
+expect_has "${AO}" 'agentAction=装成登录常驻' "常亮那颗的走向不许连带影响常驻那颗"
+expect_has "${O}" 'agentAction=装成登录常驻' "没加载 → 给装"
+expect_has "${P}" 'agentAction=卸载常驻核心' "已加载 → 给卸"
+expect_has "${P}" 'awakeAction=撤下常亮' "实测挂着 → 给撤"
+
+printf '\n=== 小节标题不许在正文里重复一遍（截图上看着像坏了一半） ===\n'
+for f in off protecting needs-action awake-orphan; do
+  for spec in "lidLine:合盖保护" "awakeLine:常亮：" "assertionsHeader:谁在阻止休眠" "agentLine:常驻核心"; do
+    key="${spec%%:*}"; word="${spec#*:}"
+    expect_no_match "${WORK}/${f}.out" "^${key}=.*${word}" "${f} 的 ${key} 不许自带「${word}」前缀"
+  done
+done
+
 printf '\n'
-if [ "${FAIL}" -eq 0 ]; then echo "probe_copy 全绿"; else echo "probe_copy 有 ${FAIL} 条没过"; fi
+if [ "${FAIL}" -eq 0 ]; then echo "probe_copy 全绿"; else echo "probe_copy 有没过的项目"; fi
 exit "${FAIL}"

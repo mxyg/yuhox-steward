@@ -8,6 +8,26 @@ final class Model: ObservableObject {
     @Published var assertionRows: [String]?
     @Published var error: String?
     @Published var notice: String?
+    @Published var busy = false
+    @Published var keepDisplayWanted = false
+    // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
+    private var keepDisplayEdited = false
+
+    func setKeepDisplay(_ v: Bool) {
+        keepDisplayEdited = true
+        keepDisplayWanted = v
+    }
+
+    func beginAction() {
+        busy = true
+        notice = nil
+    }
+
+    func endAction(_ text: String) {
+        busy = false
+        notice = text
+        refresh()
+    }
 
     func refresh(_ then: (() -> Void)? = nil) {
         DispatchQueue.global(qos: .userInitiated).async {
@@ -17,6 +37,7 @@ final class Model: ObservableObject {
                 case .ok(let st):
                     self.error = nil
                     self.copy = panelCopy(st)
+                    if !self.keepDisplayEdited { self.keepDisplayWanted = st.keepDisplay }
                     // 逐条列出来自核心的实测行，视图不参与拼判据。
                     self.assertionRows = st.assertions.map { a in
                         "pid \(a.pid) · \(a.process ?? "?") · \(a.type ?? "?") · 已挂 \(a.elapsed ?? "?")"
@@ -50,8 +71,19 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         pop.behavior = .transient
         pop.delegate = self
         // 高度不写死：写死就会在内容少的时候留一大块空白，看着像坏了一半。
-        pop.contentViewController = NSHostingController(rootView: Panel(model: model))
+        pop.contentViewController = NSHostingController(
+            rootView: Panel(model: model) { [weak self] a in self?.perform(a) })
         model.refresh()
+    }
+
+    /// 按钮的唯一出口：动作层跑完（在非主线程）再回主线程改界面。
+    func perform(_ a: Action) {
+        model.beginAction()
+        runAction(a) { outcome in
+            DispatchQueue.main.async { [weak self] in
+                self?.model.endAction(outcome.text)
+            }
+        }
     }
 
     @objc func toggle() {
@@ -77,6 +109,9 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func popoverDidClose(_ note: Notification) {
         timer?.invalidate()
         timer = nil
+        // 上一次操作的结果只在开着的那一回里有效：面板一关就清，
+        // 下次打开不许拿旧提示冒充当前状态。
+        model.notice = nil
     }
 
     /// 验收用：由代码把面板弹出来，量它自己的窗口，不依赖任何人去点。
@@ -90,15 +125,25 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                 self?.writeProbe("probe=no-window"); return
             }
             let f = w.frame
+            let n = Self.countButtons(w.contentView)
             self?.writeProbe("""
             probe=shown
             frame_x=\(f.origin.x)
             frame_y=\(f.origin.y)
             frame_w=\(f.size.width)
             frame_h=\(f.size.height)
+            buttons=\(n)
 
             """)
         }
+    }
+
+    /// 面板上真有几颗可按的东西 —— 验收不靠人眼盯截图。
+    static func countButtons(_ view: NSView?) -> Int {
+        guard let view else { return 0 }
+        var n = (view is NSButton) ? 1 : 0
+        for sub in view.subviews { n += countButtons(sub) }
+        return n
     }
 
     private func writeProbe(_ text: String) {

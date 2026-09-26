@@ -1,0 +1,21 @@
+{
+  "state": "off",
+  "sleepDisabled": 0,
+  "lidClosed": false,
+  "lidRecoveryRolledBack": false,
+  "lidRecoveryPending": false,
+  "keepAwake": false,
+  "keepAwakeActive": true,
+  "keepDisplay": false,
+  "assertions": [
+    {
+      "pid": 4242,
+      "process": "steward",
+      "type": "PreventSystemSleep",
+      "elapsed": "00:03:11",
+      "named": "steward-keepawake"
+    }
+  ],
+  "agentLoaded": false,
+  "maxMinutes": 480
+}

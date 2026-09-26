@@ -37,9 +37,16 @@ struct PanelCopy {
     var lidAction: String
     var canEnable: Bool
     var canDisable: Bool
+    /// 时长档位已经按守卫上限筛过：视图只管列，不许再判 `分钟 <= 上限`。
+    var lidSlots: [Int]
     var awakeLine: String
+    var awakeAction: String
+    /// 按钮走哪条命令，由**系统实测的断言**定，不由开关意图定。
+    var awakeActive: Bool
     var assertionsHeader: String
     var agentLine: String
+    var agentAction: String
+    var agentInstalled: Bool
     var durationHint: String
 }
 
@@ -133,15 +140,32 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
     }
 
     let agentLine = s.agentLoaded
-        ? "常驻核心：LaunchAgent 已加载（登录即起，不是从终端里起来的进程）"
-        : "常驻核心：LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了"
+        ? "LaunchAgent 已加载（登录即起，不是从终端里起来的进程）"
+        : "LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了"
+
+    let slots: [Int]
+    let allowed = [60, 120, 240].filter { $0 <= s.maxMinutes }
+    if !allowed.isEmpty {
+        slots = allowed
+    } else if s.maxMinutes > 0 {
+        // 上限比最短一档还小：不藏掉上限，直接按上限给一档（守卫不会放行更长的）。
+        slots = [s.maxMinutes]
+    } else {
+        slots = [60]
+    }
+
+    let awakeAction = s.keepAwakeActive ? "撤下常亮" : "开启常亮"
+    let agentAction = s.agentLoaded ? "卸载常驻核心" : "装成登录常驻"
 
     let hint = s.maxMinutes > 0
         ? "单次最长 \(s.maxMinutes) 分钟，超过会被守卫收起"
         : "读不到守卫上限，只给最短的一档"
 
     return PanelCopy(lidLine: lidLine, lidAction: lidAction, canEnable: canEnable, canDisable: canDisable,
-                     awakeLine: awakeLine, assertionsHeader: assertionsHeader, agentLine: agentLine,
+                     lidSlots: slots,
+                     awakeLine: awakeLine, awakeAction: awakeAction, awakeActive: s.keepAwakeActive,
+                     assertionsHeader: assertionsHeader,
+                     agentLine: agentLine, agentAction: agentAction, agentInstalled: s.agentLoaded,
                      durationHint: hint)
 }
 
@@ -152,9 +176,14 @@ func probeOutput(_ c: PanelCopy) -> String {
     lidAction=\(c.lidAction)
     canEnable=\(c.canEnable ? "true" : "false")
     canDisable=\(c.canDisable ? "true" : "false")
+    lidSlots=\(c.lidSlots.map(String.init).joined(separator: ","))
     awakeLine=\(c.awakeLine)
+    awakeAction=\(c.awakeAction)
+    awakeActive=\(c.awakeActive ? "true" : "false")
     assertionsHeader=\(c.assertionsHeader)
     agentLine=\(c.agentLine)
+    agentAction=\(c.agentAction)
+    agentInstalled=\(c.agentInstalled ? "true" : "false")
     durationHint=\(c.durationHint)
     notice=\(escalateNotice)
     """
