@@ -1,0 +1,13 @@
+{
+  "state": "off",
+  "sleepDisabled": 0,
+  "lidClosed": false,
+  "lidRecoveryRolledBack": false,
+  "lidRecoveryPending": false,
+  "keepAwake": false,
+  "keepAwakeActive": false,
+  "keepDisplay": false,
+  "assertions": [],
+  "agentLoaded": false,
+  "maxMinutes": 480
+}

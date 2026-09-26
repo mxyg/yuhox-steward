@@ -1,0 +1,14 @@
+{
+  "state": "unknown",
+  "sleepDisabled": 1,
+  "lidClosed": false,
+  "lidRecoveryRolledBack": false,
+  "lidRecoveryPending": false,
+  "keepAwake": false,
+  "keepAwakeActive": false,
+  "keepDisplay": false,
+  "assertions": [],
+  "assertionsError": "/usr/bin/pmset -g assertions 跑了 5 秒没回",
+  "agentLoaded": true,
+  "maxMinutes": 480
+}

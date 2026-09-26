@@ -1,0 +1,92 @@
+import Foundation
+
+// 界面层不抛异常：一条路要么成，要么带一句给人看的话回来。
+// （Swift 的 Result 要求 Failure  conform Error，套一层字符串类型没意义，直接用枚举。）
+enum Out<T> {
+    case ok(T)
+    case no(String)
+}
+
+// 界面唯一的对外出口：exec 核心，读它的 stdout。
+// 返回码一律不参与判定（S1-a 起就吃过"失败也退 0"的亏），但也不许反过来拿它当依据。
+enum Core {
+    static func binary() -> String? {
+        var cands: [String] = []
+        if let r = Bundle.main.resourceURL {
+            cands.append(r.appendingPathComponent("bin/steward").path)
+        }
+        if let e = ProcessInfo.processInfo.environment["STEWARD_CORE"], !e.isEmpty {
+            cands.append(e)
+        }
+        for dir in (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":") {
+            cands.append("\(dir)/steward")
+        }
+        return cands.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    /// 跑一次核心，把 stdout 原样带回来；错误信息是给人看的一句话。
+    static func run(_ args: [String]) -> Out<String> {
+        guard let path = binary() else {
+            return .no("找不到核心二进制（打包里应有 Resources/bin/steward，开发里设 STEWARD_CORE）")
+        }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: path)
+        p.arguments = args
+        let out = Pipe()
+        let err = Pipe()
+        p.standardOutput = out
+        p.standardError = err
+        do {
+            try p.run()
+        } catch {
+            return .no("起不动核心：\(error.localizedDescription)")
+        }
+        let oData = out.fileHandleForReading.readDataToEndOfFile()
+        let eData = err.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        let stdout = String(data: oData, encoding: .utf8) ?? ""
+        let stderr = String(data: eData, encoding: .utf8) ?? ""
+        return .ok(stdout + (stderr.isEmpty ? "" : "\n" + stderr))
+    }
+
+    static func status() -> Out<CoreStatus> {
+        switch run(["status", "--json"]) {
+        case .no(let e):
+            return .no(e)
+        case .ok(let text):
+            // --json 后面可能跟着人读的补充行（例如时长被守卫收起那句），取第一个完整对象。
+            guard let data = jsonObject(text) else {
+                return .no("核心输出解不出预期的 JSON（界面与核心版本不匹配？）")
+            }
+            guard let st = CoreStatus.decode(data) else {
+                return .no("核心 JSON 缺字段（版本不匹配），拒绝沿用旧状态显示")
+            }
+            return .ok(st)
+        }
+    }
+
+    private static func jsonObject(_ text: String) -> Data? {
+        guard let start = text.firstIndex(of: "{") else { return nil }
+        var depth = 0
+        var inString = false
+        var escaped = false
+        var i = start
+        while i < text.endIndex {
+            let ch = text[i]
+            if inString {
+                if escaped { escaped = false } else if ch == "\\" { escaped = true } else if ch == "\"" { inString = false }
+            } else if ch == "\"" {
+                inString = true
+            } else if ch == "{" {
+                depth += 1
+            } else if ch == "}" {
+                depth -= 1
+                if depth == 0 {
+                    return String(text[start...i]).data(using: .utf8)
+                }
+            }
+            i = text.index(after: i)
+        }
+        return nil
+    }
+}
