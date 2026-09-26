@@ -87,9 +87,14 @@ func wire() (*core, error) {
 		},
 		BinPath: func() string { p, _ := os.Executable(); return p },
 	})
+	samples, err := stats.OpenSamples(filepath.Join(paths.Dir, "samples"))
+	if err != nil {
+		return nil, err
+	}
 	c.d = daemon.New(daemon.Deps{
 		Store: store, ConfigPath: paths.Config, Read: c.read,
 		Set: c.cmd.Set, Hold: hold, Paths: paths,
+		Samples: samples, Col: stats.New(r),
 		Log: log.New(os.Stderr, "steward ", log.LstdFlags),
 	})
 	return c, nil

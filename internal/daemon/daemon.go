@@ -6,6 +6,7 @@ package daemon
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
 
@@ -13,6 +14,20 @@ import (
 	"github.com/yuhox/steward/internal/config"
 	"github.com/yuhox/steward/internal/keepawake"
 	"github.com/yuhox/steward/internal/lid"
+	"github.com/yuhox/steward/internal/stats"
+)
+
+// sampleer 是巡检需要的最小接口：反复调同一个实例出点（基线在它里面）。
+// *stats.Collector 天然满足；测试用它塞一个会失败的采集器。
+type sampleer interface {
+	Sample(context.Context) (stats.Stats, error)
+}
+
+const (
+	// defaultSampleEvery：5 秒一拍 ⇒ 30 秒一条 ⇒ 一天约 2880 条，7 天约 2 万条。
+	defaultSampleEvery = 6
+	// pruneEverySamples：清理不必每拍做，约一小时一次就够（保留期是 7 天这个量级）。
+	pruneEverySamples = 120
 )
 
 type Deps struct {
@@ -26,6 +41,11 @@ type Deps struct {
 	Paths config.Paths
 	Now   func() time.Time
 	Log   *log.Logger
+
+	// 实采历史：两者都给才采（只给一个就是接线接错了，宁可不采也不报假数）。
+	Samples     *stats.SampleStore
+	Col         sampleer
+	SampleEvery int
 }
 
 type Status struct {
@@ -58,6 +78,9 @@ func New(d Deps) *Daemon {
 	}
 	if d.Paths.Run == "" {
 		d.Paths = config.DataDir()
+	}
+	if d.SampleEvery <= 0 {
+		d.SampleEvery = defaultSampleEvery
 	}
 	return &Daemon{deps: d, svc: lid.NewService(lid.ServiceDeps{
 		Store: d.Store, ConfigPath: d.ConfigPath, Read: d.Read, Paths: d.Paths, Now: d.Now,
@@ -97,6 +120,12 @@ func (d *Daemon) Startup(ctx context.Context) error {
 		d.logf("上次登记未闭合（%s），SleepDisabled 已确认为 0", r.ID)
 	}
 	d.Tick(ctx)
+	// 先把采样的基线播下去：不播的话第一拍只是第二个点，第一条约要 60 秒后才落盘。
+	if d.deps.Samples != nil && d.deps.Col != nil {
+		if _, err := d.deps.Col.Sample(ctx); err != nil && !errors.Is(err, stats.ErrNoWindow) {
+			d.logf("采样基线没播种成功：%v", err)
+		}
+	}
 	return nil
 }
 
@@ -160,12 +189,42 @@ func (d *Daemon) applyKeepAwake(cfg config.Config) {
 func (d *Daemon) Loop(ctx context.Context, every time.Duration) {
 	t := time.NewTicker(every)
 	defer t.Stop()
+	ticks := 0
 	for {
 		select {
 		case <-ctx.Done():
 			return
 		case <-t.C:
 			d.Tick(ctx)
+			ticks++
+			d.sample(ctx, ticks)
+		}
+	}
+}
+
+// sample 每 sampleEvery 拍记一条实采历史。
+//
+// 写失败只记日志，绝不停巡检：合盖守护那口气是这台机器上最要紧的事，
+// 采样历史只是给它自己看的账本 —— 账本记不上要吭一声，但不能因此把守护撂下。
+func (d *Daemon) sample(ctx context.Context, ticks int) {
+	if d.deps.Samples == nil || d.deps.Col == nil || ticks%d.deps.SampleEvery != 0 {
+		return
+	}
+	st, err := d.deps.Col.Sample(ctx)
+	if errors.Is(err, stats.ErrNoWindow) {
+		return // 第一点只是基线，记进历史会变成一条 windowSec=0 的假记录
+	}
+	if err != nil {
+		d.logf("这一拍采样没成：%v", err)
+		return
+	}
+	now := d.deps.Now()
+	if e := d.deps.Samples.Write(st, now); e != nil {
+		d.logf("采样历史写失败：%v", e)
+	}
+	if (ticks/d.deps.SampleEvery)%pruneEverySamples == 0 {
+		if _, e := d.deps.Samples.Prune(now, d.deps.Samples.Keep); e != nil {
+			d.logf("清理采样历史失败：%v", e)
 		}
 	}
 }
