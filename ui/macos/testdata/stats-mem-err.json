@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-09-26T23:50:09+08:00",
+  "windowSec": 2,
+  "cpu": { "busyPct": 24.5, "cores": 16 },
+  "mem": {
+    "total": 0,
+    "used": 0,
+    "reclaimable": 0,
+    "wired": 0,
+    "compressed": 0,
+    "pageSize": 0,
+    "error": "vm_stat 超时没答"
+  },
+  "swap": { "total": 1073741824, "used": 268435456 },
+  "net": {
+    "iface": "en0",
+    "rxPerSec": 1250000,
+    "txPerSec": 4300000,
+    "totalIn": 42284564211,
+    "totalOut": 176350930938
+  },
+  "disk": { "total": 1995218165760, "free": 898054791168 },
+  "procs": [],
+  "host": { "goos": "darwin", "arch": "arm64", "memTotal": 68719476736, "pageSize": 16384 }
+}

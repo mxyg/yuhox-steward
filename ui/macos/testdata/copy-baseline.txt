@@ -1,0 +1,165 @@
+### off
+lidLine=未开启（系统实测 SleepDisabled=0）
+lidAction=开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60,120,240
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了
+agentAction=装成登录常驻
+agentInstalled=false
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### protecting
+lidLine=保护中（系统实测 SleepDisabled=1），期间被系统重置 2 次，已重新生效，本次窗口到 14:37（到点自动还原）
+lidAction=停止保护
+canEnable=false
+canDisable=true
+lidSlots=60,120,240
+awakeLine=已开启，系统实测断言在核心进程上
+awakeAction=撤下常亮
+awakeActive=true
+assertionsHeader=系统里属于本产品的断言 1 条
+agentLine=LaunchAgent 已加载（登录即起，不是从终端里起来的进程）
+agentAction=卸载常驻核心
+agentInstalled=true
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### protecting-flag0
+lidLine=状态自相矛盾（核心说要保护，系统实测 SleepDisabled=0）—— 按实测算未生效，需要重新开启
+lidAction=重新开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60,120,240
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 已加载（登录即起，不是从终端里起来的进程）
+agentAction=卸载常驻核心
+agentInstalled=true
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### needs-action
+lidLine=未生效，需要重新开启（开关是开着的，系统实测 SleepDisabled=0）
+lidAction=重新开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60,120,240
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 已加载（登录即起，不是从终端里起来的进程）
+agentAction=卸载常驻核心
+agentInstalled=true
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### unknown
+lidLine=系统实测 SleepDisabled=1，但不是我们开的 —— 可能来自别的工具或上次没还原干净
+lidAction=归零（要授权）
+canEnable=false
+canDisable=true
+lidSlots=60,120,240
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=读不出（/usr/bin/pmset -g assertions 跑了 5 秒没回）—— 这不代表没有断言，是没读到
+agentLine=LaunchAgent 已加载（登录即起，不是从终端里起来的进程）
+agentAction=卸载常驻核心
+agentInstalled=true
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### pending
+lidLine=上次退出有登记没闭合，系统实测 SleepDisabled 仍为 1 —— 机器现在合盖不会睡
+lidAction=立刻归零（要授权）
+canEnable=false
+canDisable=true
+lidSlots=60,120,240
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 已加载（登录即起，不是从终端里起来的进程）
+agentAction=卸载常驻核心
+agentInstalled=true
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### ceiling
+lidLine=未开启（系统实测 SleepDisabled=0）
+lidAction=开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60,120
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了
+agentAction=装成登录常驻
+agentInstalled=false
+durationHint=单次最长 150 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### ceiling-tiny
+lidLine=未开启（系统实测 SleepDisabled=0）
+lidAction=开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=20
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了
+agentAction=装成登录常驻
+agentInstalled=false
+durationHint=单次最长 20 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### ceiling-none
+lidLine=未开启（系统实测 SleepDisabled=0）
+lidAction=开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60
+awakeLine=未开启
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了
+agentAction=装成登录常驻
+agentInstalled=false
+durationHint=读不到守卫上限，只给最短的一档
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### awake-intent
+lidLine=未开启（系统实测 SleepDisabled=0）
+lidAction=开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60,120,240
+awakeLine=开关是开的，但系统实测没有我们的断言 —— 核心可能刚起来，也可能没起来
+awakeAction=开启常亮
+awakeActive=false
+assertionsHeader=系统里属于本产品的断言 0 条
+agentLine=LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了
+agentAction=装成登录常驻
+agentInstalled=false
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。
+### awake-orphan
+lidLine=未开启（系统实测 SleepDisabled=0）
+lidAction=开启（要授权）
+canEnable=true
+canDisable=false
+lidSlots=60,120,240
+awakeLine=开关没开，系统里却挂着我们的断言（上次没撤干净）
+awakeAction=撤下常亮
+awakeActive=true
+assertionsHeader=系统里属于本产品的断言 1 条
+agentLine=LaunchAgent 未加载 —— 现在这份是临时跑的，退出就没了
+agentAction=装成登录常驻
+agentInstalled=false
+durationHint=单次最长 480 分钟，超过会被守卫收起
+notice=要改的是系统项 SleepDisabled（0↔1）。一次授权负责到底：开启 → 盯到期/温度/电量 → 到点自己写回 0；仍合盖会补一次睡眠。

@@ -8,13 +8,47 @@ func die(_ msg: String, _ code: Int32) -> Never {
     exit(code)
 }
 
+func fixtureData(_ path: String) -> Data? {
+    try? Data(contentsOf: URL(fileURLWithPath: path))
+}
+
+/// 验收 fixture：读不到与解不出是两句话，都得带进格子给人看。
+/// "-"＝这一份还没取到（界面刚起来、那一趟还没跑完），跟"给了但解不出"是两档。
+func fixture<T>(_ path: String, _ decode: (Data) -> T?) -> Read<T> {
+    if path == "-" { return .none }
+    guard let data = fixtureData(path) else { return .broken("读不到 \(path)") }
+    guard let v = decode(data) else { return .broken("这份 JSON 解不出预期字段（\(path)）") }
+    return .value(v)
+}
+
 switch argv.first {
 case "--probe-copy":
-    guard argv.count == 2 else { die("--probe-copy 要接一份 status --json 落下来的文件", 2) }
-    let url = URL(fileURLWithPath: argv[1])
-    guard let data = try? Data(contentsOf: url) else { die("读不到 \(argv[1])", 1) }
+    // 只吃一份 status 时输出与 S1-b 的基线逐字节相同（copy_snapshot.sh 判）；
+    // 后面三份是台面/折线/台账的 fixture，多给一份才多印一段。
+    guard argv.count >= 2 && argv.count <= 5 else {
+        die("--probe-copy <status.json> [stats.json] [history.json] [actions.json]", 2)
+    }
+    guard let data = fixtureData(argv[1]) else { die("读不到 \(argv[1])", 1) }
     guard let st = CoreStatus.decode(data) else { die("这份 JSON 解不出预期字段（契约不匹配）", 1) }
     print(probeOutput(panelCopy(st)))
+    if argv.count > 2 {
+        print(metricsProbe(st,
+                           stats: fixture(argv[2], StatsSnapshot.decode),
+                           history: argv.count > 3 ? fixture(argv[3], History.decode) : .none,
+                           ledger: argv.count > 4 ? fixture(argv[4], Ledger.decode) : .none))
+    }
+case "--probe-live":
+    // 走真读路径（exec 核心 → 抽 JSON → 解契约），不读 fixture：
+    // 主窗口的每一格将来都是这条路上来的数，这条路今天就得有探针。
+    let st: CoreStatus
+    switch Core.status() {
+    case .no(let e): die("核心读不出：\(e)", 1)
+    case .ok(let v): st = v
+    }
+    print(probeOutput(panelCopy(st)))
+    print(metricsProbe(st, stats: Core.stats(),
+                       history: Core.history(minutes: 5),
+                       ledger: Core.actions(limit: 20)))
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)
@@ -46,6 +80,10 @@ default:
     if argv.isEmpty { runShell(probeSeconds: nil) }   // 无参数＝常驻菜单栏壳
     print("""
     用法：steward-ui
-          steward-ui --probe-copy <status.json>   把状态算成面板文案并打出来（验收脚本用）
+          steward-ui --probe-copy <status.json> [stats.json] [history.json] [actions.json]
+              把状态算成面板文案并打出来（验收脚本用）；后三份是台面/折线/台账的读数，
+              多给一份才多印那一段，只给 status 时输出与基线文件逐字节相同。
+          steward-ui --probe-live
+              同上，但四份读数都从核心现读（exec → 抽 JSON → 解契约），不碰 fixture。
     """)
 }

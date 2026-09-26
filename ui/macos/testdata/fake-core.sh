@@ -39,6 +39,13 @@ out() {
 
 case "${1:-} ${2:-}" in
   "status --json") out ;;
+  # 实采三份：内容从盘上指过来。stats 那份后面故意再印一行**人读的话** ——
+  # 界面必须从这种"JSON + 补充行"里把对象抠出来，不许整份丢给 JSONDecoder 然后判"读不到"。
+  "stats --json")
+    [ -f "${FAKE_STATS:-}" ] && /bin/cat "${FAKE_STATS}"
+    /usr/bin/printf '已按窗口 %.1fs 采完\n' 1.5 ;;
+  "history --json"*) [ -f "${FAKE_HIST:-}" ] && /bin/cat "${FAKE_HIST}" ;;
+  "actions --json"*) [ -f "${FAKE_LEDGER:-}" ] && /bin/cat "${FAKE_LEDGER}" ;;
   "lid on") no_change || echo protecting > "${STATE}" ;;
   "lid off") echo off > "${STATE}" ;;
   "keepawake on") no_change || echo true > "${STATE}.ka" ;;

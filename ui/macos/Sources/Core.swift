@@ -90,3 +90,30 @@ enum Core {
         return nil
     }
 }
+
+// 三份实采契约的读入口。解不出来一律 .broken 并带一句给人看的话 ——
+// 界面那一格就印"读不到（…）"，不许沿用上一轮的数、更不许印 0。
+extension Core {
+    static func read<T>(_ args: [String], _ into: (Data) -> T?) -> Read<T> {
+        switch run(args) {
+        case .no(let e):
+            return .broken(e)
+        case .ok(let text):
+            guard let data = jsonObject(text) else { return .broken("核心没答一个完整的 JSON 对象") }
+            guard let v = into(data) else { return .broken("核心 JSON 缺字段（界面与核心版本不匹配）") }
+            return .value(v)
+        }
+    }
+
+    static func stats() -> Read<StatsSnapshot> {
+        read(["stats", "--json"], StatsSnapshot.decode)
+    }
+
+    static func history(minutes: Int) -> Read<History> {
+        read(["history", "--json", "--minutes", String(minutes)], History.decode)
+    }
+
+    static func actions(limit: Int) -> Read<Ledger> {
+        read(["actions", "--json", "--limit", String(limit)], Ledger.decode)
+    }
+}

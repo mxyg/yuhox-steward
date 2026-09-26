@@ -1,0 +1,7 @@
+{
+  "generatedAt": "2026-09-26T23:52:00+08:00",
+  "windowMinutes": 5,
+  "intervalSec": 30,
+  "note": "这个窗口里还没有采样点（守护每 30 秒落一条，界面刚起来时是空的）",
+  "points": []
+}
