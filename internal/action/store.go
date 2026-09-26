@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"sort"
 	"sync"
 	"time"
 )
@@ -75,6 +76,21 @@ func (s *Store) Latest() map[string]Record {
 		out[r.ID] = r
 	}
 	return out
+}
+
+// Recent 给台账界面：每个 id 只剩权威那一条，按时间升序，最多 limit 条（留最近的）。
+// limit<=0 表示全给 —— 台账是要数得清的，界面不许自己截断成"看起来没那么多"。
+func (s *Store) Recent(limit int) ([]Record, error) {
+	all := s.Latest()
+	out := make([]Record, 0, len(all))
+	for _, r := range all {
+		out = append(out, r)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].TS.Before(out[j].TS) })
+	if limit > 0 && len(out) > limit {
+		out = out[len(out)-limit:]
+	}
+	return out, nil
 }
 
 // Unsettled 是下次启动的必读清单：还欠机器一次还原的动作。

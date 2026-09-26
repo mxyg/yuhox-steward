@@ -1,6 +1,7 @@
 package action
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -56,6 +57,99 @@ func TestUnsettledCoversIntentAndApplied(t *testing.T) {
 			t.Fatalf("不该闭合：%s", r.ID)
 		}
 	}
+}
+
+// 台账要的是「每个 id 现在算不算收干净了」，不是过程流水。
+// 权威态必须是同 id 的最后一条，且 b 停在 applied —— 它没闭合，界面上这行必须显示"未还原"。
+func TestRecentKeepsAuthoritativeRecordPerIDInTimeOrder(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "actions.jsonl")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Unix(1_700_000_000, 0)
+	rows := []Record{
+		{ID: "a", Capability: "lid.sleep-disabled", Intent: "set 1", State: Intent, TS: base},
+		{ID: "a", Capability: "lid.sleep-disabled", Intent: "收尾", State: RolledBack, TS: base.Add(time.Minute)},
+		{ID: "b", Capability: "lid.sleep-disabled", Intent: "set 1", State: Applied, TS: base.Add(2 * time.Minute)},
+	}
+	for _, r := range rows {
+		r.Cmd = "/usr/bin/pmset -a disablesleep 1"
+		r.Verify = "回读 pmset -g 取值为 1"
+		r.Rollback = "/usr/bin/pmset -a disablesleep 0"
+		if err := s.Append(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Close()
+
+	s2, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+	got, err := s2.Recent(10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("a 的两条要收成一条权威态：got %d %+v", len(got), got)
+	}
+	if got[0].ID != "a" || got[0].State != RolledBack {
+		t.Fatalf("a 的权威态必须是最后那条：%+v", got[0])
+	}
+	if got[1].State.Settled() {
+		t.Fatalf("b 停在 applied 就是没闭合：%+v", got[1])
+	}
+	// 收成一条不许把证据收成空壳：命令与回读口径得留着，台账才说得出"当时改了什么"。
+	if got[0].Cmd == "" || got[0].Verify == "" {
+		t.Fatalf("权威态洗掉了证据字段：%+v", got[0])
+	}
+}
+
+// limit 留的是最近的几条，不是最老的几条 —— 截反了台账就永远看不到当前问题。
+func TestRecentTruncatesFromTheNewEnd(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "actions.jsonl")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Unix(1_700_000_000, 0)
+	for i := 0; i < 30; i++ {
+		if err := s.Append(Record{ID: fmt.Sprintf("id%02d", i), Capability: "x", State: Verified, TS: base.Add(time.Duration(i) * time.Minute)}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s.Close()
+	s2, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s2.Close()
+
+	got, err := s2.Recent(5)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 5 || got[4].ID != "id29" || got[0].ID != "id25" {
+		t.Fatalf("限制条数要留最近的那几条：got %+v", ids(got))
+	}
+
+	all, err := s2.Recent(0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 30 {
+		t.Fatalf("limit<=0 表示全给，界面不许拿截断后的条数当总数：%d", len(all))
+	}
+}
+
+func ids(rs []Record) []string {
+	out := make([]string, 0, len(rs))
+	for _, r := range rs {
+		out = append(out, r.ID)
+	}
+	return out
 }
 
 func TestSettleAppendsInsteadOfRewriting(t *testing.T) {

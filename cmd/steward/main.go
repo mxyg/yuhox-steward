@@ -130,6 +130,8 @@ func run(argv []string) error {
 		return c.stats(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
+	case "actions":
+		return c.actions(argv[1:])
 	case "install-agent":
 		return c.installAgent(ctx)
 	case "uninstall-agent":
@@ -162,6 +164,7 @@ func usage() {
   stats [--json]           机器实采一次：CPU、内存、交换、网速、磁盘、前 5 名进程（只读）
   stats --watch [--every 1] 连续实采：先一行 hello，之后一行一份 JSON（界面用它）
   history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
+  actions [--json] [--limit 20] 动作台账：什么时候改过哪个系统项、还原了没有（只读）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）
   uninstall-agent          卸载 LaunchAgent
 
@@ -415,6 +418,26 @@ func (c *core) stats(ctx context.Context, args []string) error {
 		return nil
 	}
 	fmt.Println(cli.StatsHuman(s))
+	return nil
+}
+
+// actions 只读动作台账：什么时候改过哪个系统项、还原了没有。
+// "未还原"与否来自记录里的 settled，不来自界面的记忆。
+func (c *core) actions(args []string) error {
+	limit := intFlag(args, "--limit", 20)
+	rs, err := c.store.Recent(limit)
+	if err != nil {
+		return err
+	}
+	if !hasFlag(args, "--json") {
+		fmt.Println(cli.ActionsHuman(rs, c.store.Path()))
+		return nil
+	}
+	j, err := cli.ActionsJSON(rs, c.store.Path(), time.Now())
+	if err != nil {
+		return err
+	}
+	fmt.Print(j)
 	return nil
 }
 
