@@ -10,9 +10,9 @@ import (
 	"github.com/yuhox/steward/internal/execx"
 )
 
-// withFixtureRunner 把真机 fixture 按命令名喂给 Collector：测试跑的是同一套解析与算式，
-// 只有 IO 是假的。键与 execx.key 的形状一致（绝对路径 + 空格分隔的参数）。
-func withFixtureRunner() execx.Runner {
+// fixtureResults 是真机输出按命令键摊平的一份表（键与 execx.key 的形状一致：
+// 绝对路径 + 空格分隔的参数）。测试跑的是同一套解析与算式，只有 IO 是假的。
+func fixtureResults() map[string]execx.Result {
 	res := map[string]execx.Result{}
 	for k, f := range map[string]string{
 		CmdVmStat:                              "vm_stat.txt",
@@ -28,7 +28,11 @@ func withFixtureRunner() execx.Runner {
 		}
 		res[k] = execx.Result{Stdout: strings.TrimSpace(b)}
 	}
-	return &execx.Fake{Results: res}
+	return res
+}
+
+func withFixtureRunner() execx.Runner {
+	return &execx.Fake{Results: fixtureResults()}
 }
 
 func TestBusyPct(t *testing.T) {
@@ -96,6 +100,27 @@ func TestCPU取不到时报错不报零(t *testing.T) {
 	s2, _ := c.Sample(context.Background())
 	if s2.CPU.Error == "" || s2.CPU.BusyPct != 0 {
 		t.Fatalf("取不到时 BusyPct 必须是 0 且 Error 非空（界面按 Error 判断读不到）：%+v", s2.CPU)
+	}
+}
+
+// 每一块自己咽自己的失败，别的块照常出数：vm_stat/netstat/ps 集体读不到时，
+// 内存与网速这两格必须带话出去，不许留一串 0 让界面印成「占用 0%、网速 0 B/s」。
+func Test读不到的块各自带话出去(t *testing.T) {
+	r := fixtureResults()
+	for _, k := range []string{CmdVmStat, CmdNetstat + " -ibn"} {
+		r[k] = execx.Result{Stdout: "Mach kernel statistics:\n  lookups  sendups  hits"} // 认不出任何一项
+	}
+	c := New(&execx.Fake{Results: r})
+	_, _ = c.Sample(context.Background())
+	s, err := c.Sample(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Mem.Error == "" || s.Mem.Total != 0 || s.Mem.Used != 0 {
+		t.Fatalf("内存读不到时必须只留下话：%+v", s.Mem)
+	}
+	if s.Net.Error == "" || s.Net.TotalIn != 0 {
+		t.Fatalf("网速读不到时必须只留下话：%+v", s.Net)
 	}
 }
 

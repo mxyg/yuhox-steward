@@ -1,23 +1,23 @@
 Mach Virtual Memory Statistics: (page size of 16384 bytes)
-Pages free:                              519254.
-Pages active:                           1004827.
-Pages inactive:                          996393.
-Pages speculative:                         7844.
+Pages free:                              497145.
+Pages active:                            960123.
+Pages inactive:                         1169745.
+Pages speculative:                         4903.
 Pages throttled:                              0.
-Pages wired down:                        466563.
-Pages purgeable:                         133414.
-"Translation faults":               13214073042.
-Pages copy-on-write:                  525689443.
-Pages zero filled:                   9856927797.
-Pages reactivated:                     89291807.
-Pages purged:                          60037188.
-File-backed pages:                       576713.
-Anonymous pages:                        1432351.
-Pages stored in compressor:             2052896.
-Pages occupied by compressor:           1139348.
-Decompressions:                        53329818.
+Pages wired down:                        403270.
+Pages purgeable:                         146678.
+"Translation faults":               13367261287.
+Pages copy-on-write:                  530000618.
+Pages zero filled:                   9965279215.
+Pages reactivated:                     89310293.
+Pages purged:                          60206138.
+File-backed pages:                       780393.
+Anonymous pages:                        1354378.
+Pages stored in compressor:             1964858.
+Pages occupied by compressor:           1098643.
+Decompressions:                        53403836.
 Compressions:                          82974558.
-Pageins:                              150837838.
-Pageouts:                                327922.
-Swapins:                                    371.
+Pageins:                              153605831.
+Pageouts:                                329830.
+Swapins:                                    430.
 Swapouts:                                 16780.
