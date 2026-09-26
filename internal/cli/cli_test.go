@@ -150,3 +150,46 @@ func TestJSONOmitsZeroDeadline(t *testing.T) {
 		t.Fatalf("零值时间漏进 JSON 了：%s", s)
 	}
 }
+
+// 布尔一旦带 omitempty，false 就整个消失，界面分不出"没加载"和"没读到"。
+// 这条盯契约本身：关着的开关必须显式写 false，空断言列表必须是 []。
+func TestJSONBooleansAreAlwaysPresent(t *testing.T) {
+	s, err := JSON(Result{State: lid.StateOff, Flag: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{
+		`"lidClosed": false`, `"lidRecoveryRolledBack": false`, `"lidRecoveryPending": false`,
+		`"keepAwake": false`, `"keepAwakeActive": false`, `"keepDisplay": false`, `"agentLoaded": false`,
+		`"assertions": []`,
+		// 上限读不出时它是 0，而这个 0 必须照样写出来：键缺席和"核心没读到上限"
+		// 是两样东西，界面在后者那里只能给最短档并说明原因。
+		`"maxMinutes": 0`,
+	} {
+		if !strings.Contains(s, key) {
+			t.Fatalf("契约要求它恒在，缺 %s：\n%s", key, s)
+		}
+	}
+}
+
+// 界面给"开多久"的档位必须按守卫的上限置灰，所以上限得由核心说，不许界面自己编一个。
+func TestJSONCarriesGuardCeiling(t *testing.T) {
+	s, err := JSON(Result{State: lid.StateOff, MaxMinutes: 120})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(s, `"maxMinutes": 120`) {
+		t.Fatalf("缺 maxMinutes：%s", s)
+	}
+}
+
+// 断言读不出跟"读到了、确实一条没有"是两样东西，前者必须有地方说。
+func TestJSONCarriesAssertionsError(t *testing.T) {
+	s, err := JSON(Result{State: lid.StateOff, AssertionsError: "pmset -g assertions 超时"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(s, `"assertionsError": "pmset -g assertions 超时"`) {
+		t.Fatalf("读不出的原因没地方说：%s", s)
+	}
+}

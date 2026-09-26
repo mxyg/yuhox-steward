@@ -194,6 +194,11 @@ func (c *core) status(ctx context.Context, args []string) error {
 		KeepDisplay: cfg.KeepAwake.KeepDisplay,
 		Assertions:  mine,
 		AgentLoaded: c.mgr.Loaded(ctx),
+		MaxMinutes:  int(cfg.Guards.MaxDuration.Minutes()),
+	}
+	if err != nil {
+		// 界面上"一条都没有"必须只表示真的一条都没有，读不出得单说。
+		res.AssertionsError = err.Error()
 	}
 	if v.LidClosed != nil {
 		res.LidClosed = *v.LidClosed

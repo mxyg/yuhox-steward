@@ -18,20 +18,24 @@ type Result struct {
 	Resets    int       `json:"resets,omitempty"`
 	Until     time.Time `json:"until,omitempty"`
 	Reason    string    `json:"reason,omitempty"`
-	LidClosed bool      `json:"lidClosed,omitempty"`
+	LidClosed bool      `json:"lidClosed"`
 
 	// 启动欠账的两面：还上了 / 没还上。没还上比任何运行中原因都优先。
-	LidRecoveryRolledBack bool `json:"lidRecoveryRolledBack,omitempty"`
-	LidRecoveryPending    bool `json:"lidRecoveryPending,omitempty"`
+	LidRecoveryRolledBack bool `json:"lidRecoveryRolledBack"`
+	LidRecoveryPending    bool `json:"lidRecoveryPending"`
 
 	KeepAwake       bool `json:"keepAwake"`       // 开关意图
 	KeepAwakeActive bool `json:"keepAwakeActive"` // 系统实测：断言在不在
-	KeepDisplay     bool `json:"keepDisplay,omitempty"`
+	KeepDisplay     bool `json:"keepDisplay"`
 	// Assertions 是从 `pmset -g assertions` 里认出来的、属于本产品的那几条。
 	// 界面上"已生效"三个字只能由它撑着，不许由配置里的开关撑着。
-	Assertions []sysinfo.Assertion `json:"assertions,omitempty"`
+	Assertions []sysinfo.Assertion `json:"assertions"`
+	// AssertionsError：读不出跟"读到了、确实一条没有"是两样东西，缺席必须只表示后者。
+	AssertionsError string `json:"assertionsError,omitempty"`
 
-	AgentLoaded bool `json:"agentLoaded,omitempty"`
+	AgentLoaded bool `json:"agentLoaded"`
+	// MaxMinutes 是守卫的单次最长持有，界面靠它把超档的按钮置灰，不许自己编上限。
+	MaxMinutes int `json:"maxMinutes"`
 }
 
 func JSON(r Result) (string, error) {
@@ -46,15 +50,21 @@ func JSON(r Result) (string, error) {
 	return out.String(), nil
 }
 
-// MarshalJSON 存在的唯一理由：零值的 time.Time 会序列化成
-// "0001-01-01T00:00:00Z"，而下一批界面会把这串当成"有一个 1 年的到期时间"。
-// 没有窗口时这个键就不该出现（omitempty 对结构体字段无效）。
+// MarshalJSON 存在只为两件事：
+// ① 零值的 time.Time 会序列化成 "0001-01-01T00:00:00Z"，而界面会把这串当成一个真实存在的
+//
+//	1 年到期时间 —— 没有窗口时这个键就不该出现（omitempty 对结构体字段无效）。
+//
+// ② nil 切片默认写成 null，界面得先判 null 再判空；统一成 [] —— 读到了且一条没有。
 func (r Result) MarshalJSON() ([]byte, error) {
 	type alias Result
 	out := struct {
 		alias
 		Until string `json:"until,omitempty"`
 	}{alias: alias(r)}
+	if out.alias.Assertions == nil {
+		out.alias.Assertions = []sysinfo.Assertion{}
+	}
 	if !r.Until.IsZero() {
 		out.Until = r.Until.Format(time.RFC3339Nano)
 	}
