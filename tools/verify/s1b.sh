@@ -67,8 +67,11 @@ if [ -n "${N}" ] && [ "${N}" -ge 3 ]; then
 else
   bad "面板上可按控件数=${N:-读不到}，少于 3 颗"
 fi
-if /usr/bin/grep -q '核心读不出' "${WORK}/probe.out" "${PROBE}" 2>/dev/null; then
-  bad "面板报的是「核心读不出」——这份渲染不算按真读数"
+ERR="$(/usr/bin/sed -n 's/^error=//p' "${PROBE}" | /usr/bin/head -1)"
+if [ -n "${ERR}" ]; then
+  bad "核心读不出：${ERR}"
+else
+  ok "面板是按核心的真读数渲染的（没有读数错误）"
 fi
 wait "${PROBE_PID}" 2>/dev/null
 if /usr/bin/pgrep -x steward-ui >/dev/null 2>&1; then

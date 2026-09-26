@@ -1,6 +1,6 @@
-# 构建产物
-build/
-dist/
+# 构建产物（只挡根目录：tools/build/ 是出包脚本本身，早先被这条误伤过）
+/build/
+/dist/
 DerivedData/
 *.xcarchive
 .build/
@@ -22,3 +22,6 @@ Package.resolved.bak
 .env
 .env.local
 *.log
+
+# 出包产物（tools/build/macos-app.sh）
+输出/

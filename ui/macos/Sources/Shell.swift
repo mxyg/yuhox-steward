@@ -126,6 +126,8 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             }
             let f = w.frame
             let n = Self.countButtons(w.contentView)
+            // 把核心的读数错误也落进探针文件：它平时只画在面板上（"核心读不出：…"），
+            // 脚本 grep 不到的话那条判据就是死的。这里只落原始那句，判据按 error= 非空来断。
             self?.writeProbe("""
             probe=shown
             frame_x=\(f.origin.x)
@@ -133,6 +135,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             frame_w=\(f.size.width)
             frame_h=\(f.size.height)
             buttons=\(n)
+            error=\(self?.model.error ?? "")
 
             """)
         }
