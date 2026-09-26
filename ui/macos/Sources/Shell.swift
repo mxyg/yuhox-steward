@@ -62,8 +62,8 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        it.button?.title = "盾"
-        it.button?.toolTip = "昱弘设备管家"
+        it.button?.title = Brand.barMark
+        it.button?.toolTip = Brand.productName
         it.button?.target = self
         it.button?.action = #selector(toggle)
         item = it

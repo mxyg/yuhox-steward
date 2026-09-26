@@ -1,0 +1,132 @@
+import SwiftUI
+
+// 品牌 token 唯一真源。抄自 05-网站/packages/brand/src/tokens.ts 与 app.css 的字阶 ——
+// 那是界面侧的真源；08-品牌资产/色板.py 服务印刷与图形资产，同名字段值不同，别从那儿抄。
+//
+// 这里只许有值，不许有判据（判据在 Status.swift），也不许有视图。
+// 色值十六进制数在本文件之外出现＝破口，验收脚本按这个 grep。
+enum Brand {
+    enum C {
+        static let gan = Color(hex: 0x1F3557)        // 绀：结构与正文墨色基准
+        static let xi = Color(hex: 0xE8A33D)         // 曦金：唯一的强调色。禁作状态色
+        static let xiLit = Color(hex: 0xF2B75C)      // 深底上的曦金
+        static let xiInk = Color(hex: 0x92610D)      // 浅底上的曦金字
+        static let onXi = Color(hex: 0x101B2E)       // 曦金底上的字
+        static let ink = Color(hex: 0x101B2E)
+        static let ink2 = Color(hex: 0x33496B)
+        static let muted = Color(hex: 0x5B6980)
+        static let faint = Color(hex: 0x94A3B8)
+        static let line = Color(hex: 0xCBD5E1)
+        static let lineSoft = Color(hex: 0xE2E8F0)
+        static let lineStrong = Color(hex: 0xA6BBDB)
+        static let canvas = Color(hex: 0xF7F9FC)     // 窗口底
+        static let card = Color(hex: 0xFFFFFF)       // 卡片面
+        static let sunken = Color(hex: 0xEEF2F8)     // 陷进去的面（读数槽）
+        static let vent = Color(hex: 0xF0F2F6)
+        static let paper = Color(hex: 0xE8EDF4)
+        static let shaft = Color(hex: 0x14233C)      // 台面深底
+        static let shaft2 = Color(hex: 0x1A2C4A)     // 深底上的次级块
+        static let ok = Color(hex: 0x1E9E6A)
+        static let warn = Color(hex: 0xE8730C)
+        static let alarm = Color(hex: 0xC0392B)
+        static let alarmLit = Color(hex: 0xF0A8A0)   // 深底上的告警（app.css 的 --color-alarm-lit）
+    }
+
+    // 字号只有这一处数字（app.css 的 --text-*，11 档）；Font 与行高都从这里派生。
+    enum S {
+        static let micro: CGFloat = 10.5     // 版本号、极小标签
+        static let caption: CGFloat = 11     // 小节标题、角标
+        static let note: CGFloat = 12.5      // 说明小字
+        static let label: CGFloat = 13       // 密集列表
+        static let ui: CGFloat = 14          // 控件文字
+        static let body: CGFloat = 15        // 正文
+        static let lead: CGFloat = 16.5      // 导语
+        static let h4: CGFloat = 17          // 小节标题
+        static let h3: CGFloat = 19          // 卡片标题
+        static let display: CGFloat = 28     // 大数字
+        static let hero: CGFloat = 44        // 首屏主标（界面里基本用不上）
+    }
+
+    enum F {
+        static let micro = Font.system(size: S.micro)
+        static let caption = Font.system(size: S.caption)
+        static let note = Font.system(size: S.note)
+        static let label = Font.system(size: S.label)
+        static let ui = Font.system(size: S.ui)
+        static let body = Font.system(size: S.body)
+        static let lead = Font.system(size: S.lead)
+        static let h4 = Font.system(size: S.h4, weight: .semibold)
+        static let h3 = Font.system(size: S.h3, weight: .semibold)
+        static let display = Font.system(size: S.display, weight: .bold)
+        static let hero = Font.system(size: S.hero, weight: .bold)
+        // 数据一律 mono：读数在比例字里会左右跳，量值看着就不像同一把尺子量的。
+        static let mono = Font.system(size: S.note, weight: .regular, design: .monospaced)
+        static let monoData = Font.system(size: S.body, weight: .semibold, design: .monospaced)
+        static let monoMicro = Font.system(size: S.micro, weight: .regular, design: .monospaced)
+    }
+
+    // 中文行高 ≥1.7 倍：系统字默认约 1.2 倍，SwiftUI 的 lineSpacing 是"额外加的那一段"，
+    // 所以按 size*1.7-size 给。多行说明文字挤在一起最费眼，这一档不许各视图自己算。
+    enum L {
+        static let caption = Brand.lineSpacing(S.caption)
+        static let note = Brand.lineSpacing(S.note)
+        static let label = Brand.lineSpacing(S.label)
+        static let ui = Brand.lineSpacing(S.ui)
+        static let body = Brand.lineSpacing(S.body)
+    }
+
+    enum M {
+        static let radiusCard: CGFloat = 12
+        static let radiusButton: CGFloat = 8
+        static let radiusBadge: CGFloat = 6
+        static let padCardH: CGFloat = 20
+        static let padCardV: CGFloat = 24
+        static let rowHeight: CGFloat = 34
+        static let gap: CGFloat = 16
+        static let navWidth: CGFloat = 216
+        static let cardBorder: CGFloat = 1
+        static let ballDiameter: CGFloat = 80
+    }
+
+    // 间距按 16 的一倍走；视图里出现裸数字间距＝没走尺子。
+    static func sp(_ n: Int) -> CGFloat { CGFloat(n) * M.gap }
+
+    // 中文行高 ≥1.7 倍：系统字默认约 1.2 倍，SwiftUI 的 lineSpacing 是"额外加的那段"，
+    // 所以按 size*1.7-size 给。行数多的说明文字挤在一起时最费眼，这一档不许各视图自己算。
+    static func lineSpacing(_ size: CGFloat) -> CGFloat { size * 1.7 - size }
+
+    // 品牌字样。菜单栏那颗暂用字形，标志 PNG 随包后换成图（Task 4）。
+    static let productName = "昱弘设备管家"
+    static let barMark = "盾"
+
+    // 字体家族：Task 4 把 ttf 随包之前，这三条认不出来是常态。
+    // 认不出返回 nil，由视图回退系统字，并且探针要把"这一版走的是系统回退"说出来 —— 不许静默。
+    static let familyTitle = "Archivo"
+    static let familyText = "Source Sans 3"
+    static let familyMono = "IBM Plex Mono"
+
+    static func font(_ family: String, _ size: CGFloat) -> Font? {
+        guard let n = NSFont(name: family, size: size) else { return nil }
+        return Font(n)
+    }
+}
+
+// 品牌色从这一条进 SwiftUI 与 AppKit；别处再写一遍十六进制就算破口。
+extension Color {
+    init(hex: UInt32, alpha: Double = 1) {
+        self.init(.sRGB,
+                  red: Double((hex >> 16) & 0xFF) / 255,
+                  green: Double((hex >> 8) & 0xFF) / 255,
+                  blue: Double(hex & 0xFF) / 255,
+                  opacity: alpha)
+    }
+}
+
+extension NSColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+                  green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255,
+                  alpha: alpha)
+    }
+}

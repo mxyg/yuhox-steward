@@ -10,23 +10,24 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("昱弘设备管家").font(.system(size: 14, weight: .semibold))
+            Text(Brand.productName).font(Brand.F.ui).fontWeight(.semibold).foregroundColor(Brand.C.gan)
             if let e = model.error {
-                Text("核心读不出：\(e)").font(.system(size: 12)).foregroundColor(.red)
+                Text("核心读不出：\(e)").font(Brand.F.note).foregroundColor(Brand.C.alarm)
             } else if let c = model.copy {
                 lidBlock(c)
                 awakeBlock(c)
                 assertionsBlock(c)
                 agentBlock(c)
                 if model.busy {
-                    Text("执行中，正在回读系统实测值…").font(.system(size: 11)).foregroundColor(.secondary)
+                    Text("执行中，正在回读系统实测值…").font(Brand.F.caption).foregroundColor(Brand.C.muted)
                 } else if let n = model.notice {
                     // 明说这是上一次操作的结果，不是当前状态（当前状态在上面那四块里）。
-                    Text("上一次操作的结果").font(.system(size: 11)).foregroundColor(.secondary)
-                    Text(n).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                    Text("上一次操作的结果").font(Brand.F.caption).foregroundColor(Brand.C.muted)
+                    Text(n).font(Brand.F.note).lineSpacing(Brand.L.note)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text("正在对账…").font(.system(size: 12)).foregroundColor(.secondary)
+                Text("正在对账…").font(Brand.F.note).foregroundColor(Brand.C.muted)
             }
             Spacer(minLength: 0)
         }
@@ -35,11 +36,12 @@ struct Panel: View {
     }
 
     private func sectionTitle(_ title: String) -> some View {
-        Text(title).font(.system(size: 11)).foregroundColor(.secondary)
+        Text(title).font(Brand.F.caption).foregroundColor(Brand.C.muted)
     }
 
     private func stateLine(_ body: String) -> some View {
-        Text(body).font(.system(size: 12))
+        Text(body).font(Brand.F.note).lineSpacing(Brand.L.note)
+            .foregroundColor(Brand.C.ink)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
     }
@@ -58,7 +60,8 @@ struct Panel: View {
             sectionTitle("合盖保护")
             stateLine(c.lidLine)
             Text(escalateNotice)
-                .font(.system(size: 11)).foregroundColor(.secondary)
+                .font(Brand.F.caption).lineSpacing(Brand.L.caption)
+                .foregroundColor(Brand.C.muted)
                 .fixedSize(horizontal: false, vertical: true)
             if c.canEnable {
                 Picker("时长", selection: Binding(
@@ -69,7 +72,7 @@ struct Panel: View {
                     }
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
-                Text(c.durationHint).font(.system(size: 11)).foregroundColor(.secondary)
+                Text(c.durationHint).font(Brand.F.caption).foregroundColor(Brand.C.muted)
             }
             Button(c.lidAction) {
                 onAction(c.canEnable ? .lidOn(minutes: self.chosen(c)) : .lidOff)
@@ -87,7 +90,7 @@ struct Panel: View {
                 Toggle("连屏幕一起保", isOn: Binding(
                     get: { model.keepDisplayWanted },
                     set: { model.setKeepDisplay($0) }))
-                    .toggleStyle(.checkbox).font(.system(size: 11))
+                    .toggleStyle(.checkbox).font(Brand.F.caption)
             }
             Button(c.awakeAction) {
                 onAction(c.awakeActive ? .keepAwakeOff : .keepAwakeOn(display: model.keepDisplayWanted))
@@ -102,7 +105,7 @@ struct Panel: View {
             stateLine(c.assertionsHeader)
             if let rows = model.assertionRows, !rows.isEmpty {
                 ForEach(rows, id: \.self) { r in
-                    Text(r).font(.system(size: 11)).foregroundColor(.secondary)
+                    Text(r).font(Brand.F.monoMicro).foregroundColor(Brand.C.muted)
                 }
             }
         }
