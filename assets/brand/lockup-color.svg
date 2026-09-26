@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 130" width="1320" height="390">
+  <g transform="translate(4,4) scale(0.94)">
+  <path d="M53.40 32.00 L64.40 32.00 L84.60 52.20 L84.60 60.60 L82.00 60.60 Z" fill="#E8A33D"/>
+  <path d="M26.00 16.00 L34.00 16.00 L50.00 32.00 L50.00 104.00 L26.00 104.00 Z M88.00 22.00 L104.00 22.00 L104.00 104.00 L88.00 104.00 Z M50.00 64.00 L88.00 64.00 L88.00 75.50 L50.00 75.50 Z" fill="#1F3557" fill-rule="evenodd"/>
+  </g>
+  <line x1="142" y1="34" x2="142" y2="94" stroke="#CBD5E1" stroke-width="1.2"/>
+  <text x="164" y="68" font-family="Helvetica Neue, Helvetica, Arial" font-weight="700" font-size="44" letter-spacing="1.5" fill="#1F3557">YUHO</text><path d="M321.83 34.37 L307.45 51.09 L312.29 55.25 L326.67 38.53 Z" fill="#E8A33D"/><path d="M294.70 38.53 L321.83 70.08 L326.67 65.92 L299.53 34.37 Z" fill="#1F3557"/><path d="M299.53 70.08 L313.91 53.36 L309.08 49.20 L294.70 65.92 Z" fill="#1F3557"/>
+  <text x="167" y="92" font-family="PingFang SC, Helvetica" font-size="16" letter-spacing="7.5" fill="#64748B">昱弘智能</text>
+</svg>

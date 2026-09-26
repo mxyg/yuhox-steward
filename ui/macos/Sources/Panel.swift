@@ -10,7 +10,10 @@ struct Panel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(Brand.productName).font(Brand.F.ui).fontWeight(.semibold).foregroundColor(Brand.C.gan)
+            HStack(spacing: 6) {
+                MarkColor(height: 15)
+                Text(Brand.productName).font(Brand.F.ui).fontWeight(.semibold).foregroundColor(Brand.C.gan)
+            }
             if let e = model.error {
                 Text("核心读不出：\(e)").font(Brand.F.note).foregroundColor(Brand.C.alarm)
             } else if let c = model.copy {

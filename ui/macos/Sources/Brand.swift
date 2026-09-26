@@ -47,22 +47,31 @@ enum Brand {
         static let hero: CGFloat = 44        // 首屏主标（界面里基本用不上）
     }
 
+    // 界面字：正文走 Source Sans 3、标题走 Archivo、数据走 IBM Plex Mono。
+    // 随包的 ttf 没注册上时 face() 回系统字 —— 但不许静默：探针会印 fallback:<实际家族>。
     enum F {
-        static let micro = Font.system(size: S.micro)
-        static let caption = Font.system(size: S.caption)
-        static let note = Font.system(size: S.note)
-        static let label = Font.system(size: S.label)
-        static let ui = Font.system(size: S.ui)
-        static let body = Font.system(size: S.body)
-        static let lead = Font.system(size: S.lead)
-        static let h4 = Font.system(size: S.h4, weight: .semibold)
-        static let h3 = Font.system(size: S.h3, weight: .semibold)
-        static let display = Font.system(size: S.display, weight: .bold)
-        static let hero = Font.system(size: S.hero, weight: .bold)
+        static let micro = Brand.face(Brand.familyText, Brand.S.micro, .regular)
+        static let caption = Brand.face(Brand.familyText, Brand.S.caption, .regular)
+        static let note = Brand.face(Brand.familyText, Brand.S.note, .regular)
+        static let label = Brand.face(Brand.familyText, Brand.S.label, .regular)
+        static let ui = Brand.face(Brand.familyText, Brand.S.ui, .regular)
+        static let body = Brand.face(Brand.familyText, Brand.S.body, .regular)
+        static let lead = Brand.face(Brand.familyText, Brand.S.lead, .regular)
+        static let h4 = Brand.face(Brand.familyTitle, Brand.S.h4, .semibold)
+        static let h3 = Brand.face(Brand.familyTitle, Brand.S.h3, .semibold)
+        static let display = Brand.face(Brand.familyTitle, Brand.S.display, .bold)
+        static let hero = Brand.face(Brand.familyTitle, Brand.S.hero, .bold)
         // 数据一律 mono：读数在比例字里会左右跳，量值看着就不像同一把尺子量的。
-        static let mono = Font.system(size: S.note, weight: .regular, design: .monospaced)
-        static let monoData = Font.system(size: S.body, weight: .semibold, design: .monospaced)
-        static let monoMicro = Font.system(size: S.micro, weight: .regular, design: .monospaced)
+        static let mono = Brand.face(Brand.familyMono, Brand.S.note, .regular)
+        static let monoData = Brand.face(Brand.familyMono, Brand.S.body, .semibold)
+        static let monoMicro = Brand.face(Brand.familyMono, Brand.S.micro, .regular)
+    }
+
+    static func face(_ family: String, _ size: CGFloat, _ weight: Font.Weight) -> Font {
+        guard let n = NSFont(name: family, size: size) else {
+            return .system(size: size, weight: weight)
+        }
+        return Font(n).weight(weight)
     }
 
     // 中文行高 ≥1.7 倍：系统字默认约 1.2 倍，SwiftUI 的 lineSpacing 是"额外加的那一段"，
@@ -95,9 +104,8 @@ enum Brand {
     // 所以按 size*1.7-size 给。行数多的说明文字挤在一起时最费眼，这一档不许各视图自己算。
     static func lineSpacing(_ size: CGFloat) -> CGFloat { size * 1.7 - size }
 
-    // 品牌字样。菜单栏那颗暂用字形，标志 PNG 随包后换成图（Task 4）。
+    // 品牌字样与标志。菜单栏那颗是代码画的剪影（Mark.swift），这里只留名字。
     static let productName = "昱弘设备管家"
-    static let barMark = "盾"
 
     // 字体家族：Task 4 把 ttf 随包之前，这三条认不出来是常态。
     // 认不出返回 nil，由视图回退系统字，并且探针要把"这一版走的是系统回退"说出来 —— 不许静默。
@@ -105,9 +113,14 @@ enum Brand {
     static let familyText = "Source Sans 3"
     static let familyMono = "IBM Plex Mono"
 
-    static func font(_ family: String, _ size: CGFloat) -> Font? {
-        guard let n = NSFont(name: family, size: size) else { return nil }
-        return Font(n)
+    /// 探针用：这一版**真用上了**哪一支家族。
+    /// 别用 CTFontCreateWithName + CTFontCopyName 判：这台机器的 SDK 上那条属性回来是 nil，
+    /// 判据会不分青红皂白一律印成 fallback:? —— 读数和真话两样都不剩。
+    /// NSFont(name:) 认不出就是老老实实的 nil，所以 nil＝走了系统回退，必须说出来，不许静默。
+    static func probeFont(_ family: String, size: CGFloat = 15) -> String {
+        guard let n = NSFont(name: family, size: size) else { return "fallback:system" }
+        let got = n.familyName ?? "?"
+        return got == family ? "ok:\(got)" : "fallback:\(got)"
     }
 }
 

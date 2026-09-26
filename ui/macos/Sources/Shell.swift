@@ -62,7 +62,9 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        it.button?.title = Brand.barMark
+        // 单色剪影 + isTemplate：深浅菜单栏由系统染色，产品不许自己挑一个色压上去。
+        it.button?.image = Mark.barImage()
+        it.button?.imageScaling = .scaleProportionallyDown
         it.button?.toolTip = Brand.productName
         it.button?.target = self
         it.button?.action = #selector(toggle)
@@ -135,6 +137,9 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             frame_w=\(f.size.width)
             frame_h=\(f.size.height)
             buttons=\(n)
+            font_title=\(Brand.probeFont(Brand.familyTitle))
+            font_text=\(Brand.probeFont(Brand.familyText))
+            font_mono=\(Brand.probeFont(Brand.familyMono))
             error=\(self?.model.error ?? "")
 
             """)

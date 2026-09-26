@@ -10,6 +10,9 @@
 	<key>CFBundleShortVersionString</key><string>__VERSION__</string>
 	<key>CFBundleVersion</key><string>__BUILD__</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<!-- 随包字体：Resources/Fonts 下的 ttf 由系统对本 app 注册（不改用户机器）。
+	     目录不在时这条无害，但出包脚本必须把"没带字体"印出来，不许靠系统静默回退。 -->
+	<key>ATSApplicationFontsPath</key><string>Fonts</string>
 	<key>LSMinimumSystemVersion</key><string>13.0</string>
 	<key>LSUIElement</key><true/>
 	<key>NSHighResolutionCapable</key><true/>

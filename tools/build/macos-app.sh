@@ -100,6 +100,24 @@ else
   /bin/cp "${WORK}/steward-${first_core}" "${RES}/bin/steward"
 fi
 /bin/chmod +x "${MACOS}/steward-ui" "${RES}/bin/steward"
+
+# 随包字体与标志：字体只对本 app 生效（ATSApplicationFontsPath），不装进用户系统。
+# 拿不到字体是允许的状态，撒谎不是 —— 数量与"到底用上了哪一支"都要印出来。
+/bin/mkdir -p "${RES}/Fonts" "${RES}/brand"
+FONT_N=0
+if /bin/ls "${ROOT}"/assets/brand/fonts/*.ttf >/dev/null 2>&1; then
+  /bin/cp "${ROOT}"/assets/brand/fonts/*.ttf "${ROOT}"/assets/brand/fonts/LICENSE-*.txt "${RES}/Fonts/"
+  FONT_N="$(/bin/ls -1 "${RES}"/Fonts/*.ttf | /usr/bin/wc -l | /usr/bin/tr -d ' ')"
+  ok "随包字体 ${FONT_N} 支（含 OFL 授权文本）"
+else
+  printf '  · 本包未带品牌字体，走系统回退（中文 PingFang SC / 拉丁 SF / 等宽 Menlo）。\n'
+fi
+for art in lockup-color.png lockup-reverse.png icon.png; do
+  [ -f "${ROOT}/assets/brand/${art}" ] && /bin/cp "${ROOT}/assets/brand/${art}" "${RES}/brand/"
+done
+BRAND_N="$(/bin/ls -1 "${RES}"/brand 2>/dev/null | /usr/bin/wc -l | /usr/bin/tr -d ' ')"
+ok "随包标志素材 ${BRAND_N} 件"
+
 /usr/bin/sed -e "s/__VERSION__/${VERSION}/" -e "s/__BUILD__/${BUILD}/" \
   "${UI}/Info.plist.template" > "${CONTENTS}/Info.plist"
 ok "Info.plist：CFBundleIdentifier=$(/usr/bin/plutil -extract CFBundleIdentifier raw "${CONTENTS}/Info.plist")"
@@ -192,18 +210,43 @@ if [ -n "${ERR}" ]; then
 else
   ok "壳是从 Contents/Resources/bin/steward 找到核心的（没靠环境变量兜底）"
 fi
+# 直跑包内二进制这一条路径上看不到随包字体：ATSApplicationFontsPath 是 LaunchServices
+# 起来的那一份才注册的。所以这里只把数打出来当参照，判定放在第 7 节 open 那一跑。
+FT="$(/usr/bin/sed -n 's/^font_text=//p' "${PROBE}" | /usr/bin/head -1)"
+if [ -z "${FT}" ]; then
+  bad "探针没回读字体：这条判据是死的"
+else
+  printf '  · 直跑包内二进制时的字体读数：%s（这一档不作判据，见第 7 节）\n' "${FT}"
+fi
 /bin/kill -9 "${RUN_PID}" 2>/dev/null || true
 wait "${RUN_PID}" 2>/dev/null || true
 
-note "7. 判据：open 起得来、进程在、退得干净"
-/bin/rm -f "${WORK}/open.log"
-if /usr/bin/open "${APP}" >"${WORK}/open.log" 2>&1; then
-  /bin/sleep 2.5
+note "7. 判据：open 起得来、进程在、字体真注册上了、退得干净"
+# 走 open（LaunchServices）才是用户实际的那条启动路径 —— 字体判据只能在这一跑上读。
+/bin/rm -f "${WORK}/open.log" /tmp/steward-render-probe.txt
+if /usr/bin/open -n "${APP}" --args --render-probe 12 >"${WORK}/open.log" 2>&1; then
+  /bin/sleep 3
   PID="$(/usr/bin/pgrep -x steward-ui || true)"
   if [ -n "${PID}" ]; then
     ok "open 之后 steward-ui 在跑（pid ${PID}）"
   else
     bad "open 报了成功但进程不在 —— 返回码不算数"
+  fi
+  # 字体这一条只认 open 起来那一跑的回读：包里躺了几支不算数，系统真给了哪个家族才算。
+  OP=/tmp/steward-render-probe.txt
+  /bin/sleep 2
+  FTO="$(/usr/bin/sed -n 's/^font_text=//p' "${OP}" 2>/dev/null | /usr/bin/head -1)"
+  FMO="$(/usr/bin/sed -n 's/^font_mono=//p' "${OP}" 2>/dev/null | /usr/bin/head -1)"
+  FTT="$(/usr/bin/sed -n 's/^font_title=//p' "${OP}" 2>/dev/null | /usr/bin/head -1)"
+  if [ -z "${FTO}" ] || [ -z "${FMO}" ] || [ -z "${FTT}" ]; then
+    bad "open 那一跑没回读字体：这条判据是死的（探针文件 ${OP}）"
+  elif [ "${FONT_N}" = "0" ]; then
+    printf '  · 本包未带品牌字体，读数 %s / %s / %s 是系统字，属允许状态。\n' "${FTT}" "${FTO}" "${FMO}"
+  elif printf '%s\n' "${FTO}${FMO}${FTT}" | /usr/bin/grep -q 'fallback:'; then
+    printf '  · 包里带了 %s 支字体，open 起来后系统给的是 %s / %s / %s：\n' "${FONT_N}" "${FTT}" "${FTO}" "${FMO}"
+    printf '    ATSApplicationFontsPath 没注册上 —— 界面走系统回退，能看但不还原品牌字。\n'
+  else
+    ok "open 起来后品牌字体真注册上了：${FTT} / ${FTO} / ${FMO}"
   fi
   /usr/bin/pkill -x steward-ui 2>/dev/null || true
   /bin/sleep 1
