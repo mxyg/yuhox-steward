@@ -67,14 +67,14 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
 
     if s.lidRecoveryPending {
         // 启动欠账压过一切运行中状态：这台机器现在合盖不会睡，而且没人负责还原它。
-        lidLine = "合盖保护：上次退出有登记没闭合，系统实测 SleepDisabled 仍为 1 —— 机器现在合盖不会睡"
+        lidLine = "上次退出有登记没闭合，系统实测 SleepDisabled 仍为 1 —— 机器现在合盖不会睡"
         lidAction = "立刻归零（要授权）"
         canEnable = false
         canDisable = true
     } else {
         switch s.state {
         case "protecting" where s.sleepDisabled == 1:
-            lidLine = "合盖保护：保护中（系统实测 SleepDisabled=\(s.sleepDisabled)）"
+            lidLine = "保护中（系统实测 SleepDisabled=\(s.sleepDisabled)）"
             if let n = s.resets, n > 0 { lidLine += "，期间被系统重置 \(n) 次，已重新生效" }
             if let c = clock(s.until) { lidLine += "，本次窗口到 \(c)（到点自动还原）" }
             lidAction = "停止保护"
@@ -83,22 +83,22 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
         case "protecting":
             // 核心说在保护而实测不是 1：两边给的话不一致时一律以实测为准，
             // 并且不许把"1"这个值写进文案 —— 那是编的。
-            lidLine = "合盖保护：状态自相矛盾（核心说要保护，系统实测 SleepDisabled=\(s.sleepDisabled)）—— 按实测算未生效，需要重新开启"
+            lidLine = "状态自相矛盾（核心说要保护，系统实测 SleepDisabled=\(s.sleepDisabled)）—— 按实测算未生效，需要重新开启"
             lidAction = "重新开启（要授权）"
             canEnable = true
             canDisable = false
         case "needs-action":
-            lidLine = "合盖保护：未生效，需要重新开启（开关是开着的，系统实测 SleepDisabled=0）"
+            lidLine = "未生效，需要重新开启（开关是开着的，系统实测 SleepDisabled=0）"
             lidAction = "重新开启（要授权）"
             canEnable = true
             canDisable = false
         case "unknown":
-            lidLine = "合盖保护：系统实测 SleepDisabled=\(s.sleepDisabled)，但不是我们开的 —— 可能来自别的工具或上次没还原干净"
+            lidLine = "系统实测 SleepDisabled=\(s.sleepDisabled)，但不是我们开的 —— 可能来自别的工具或上次没还原干净"
             lidAction = "归零（要授权）"
             canEnable = false
             canDisable = true
         default:
-            lidLine = "合盖保护：未开启（系统实测 SleepDisabled=0）"
+            lidLine = "未开启（系统实测 SleepDisabled=0）"
             lidAction = "开启（要授权）"
             canEnable = true
             canDisable = false
@@ -108,13 +108,13 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
     // 常亮：开关意图与系统实测分两行说，不一致时以实测为准并直说不一致。
     var awakeLine: String
     if s.keepAwake && s.keepAwakeActive {
-        awakeLine = "常亮：已开启，系统实测断言在核心进程上"
+        awakeLine = "已开启，系统实测断言在核心进程上"
     } else if s.keepAwake {
-        awakeLine = "常亮：开关是开的，但系统实测没有我们的断言 —— 核心可能刚起来，也可能没起来"
+        awakeLine = "开关是开的，但系统实测没有我们的断言 —— 核心可能刚起来，也可能没起来"
     } else if s.keepAwakeActive {
-        awakeLine = "常亮：开关没开，系统里却挂着我们的断言（上次没撤干净）"
+        awakeLine = "开关没开，系统里却挂着我们的断言（上次没撤干净）"
     } else {
-        awakeLine = "常亮：未开启"
+        awakeLine = "未开启"
     }
     if s.keepAwakeActive {
         let display = s.assertions.contains { $0.type == "PreventUserIdleDisplaySleep" }
@@ -127,9 +127,9 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
 
     var assertionsHeader: String
     if let e = s.assertionsError, !e.isEmpty {
-        assertionsHeader = "谁在阻止休眠：读不出（\(e)）"
+        assertionsHeader = "读不出（\(e)）—— 这不代表没有断言，是没读到"
     } else {
-        assertionsHeader = "谁在阻止休眠：属于本产品的断言 \(s.assertions.count) 条"
+        assertionsHeader = "系统里属于本产品的断言 \(s.assertions.count) 条"
     }
 
     let agentLine = s.agentLoaded
