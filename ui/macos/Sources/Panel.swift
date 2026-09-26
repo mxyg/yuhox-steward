@@ -6,13 +6,20 @@ import SwiftUI
 struct Panel: View {
     @ObservedObject var model: Model
     let onAction: (Action) -> Void
+    /// 菜单栏面板固定 380；主窗口传 nil：写死宽度会把整窗撑走 ——
+    /// 内容区那条滚动条（这台机器是"始终显示"档）占 15 点，752+40+32+15 就超出 1040 了。
+    var width: CGFloat? = 380
+    /// 产品名与标志：菜单栏那一屏要（它是唯一的门面），主窗口左栏已经有了，不再重复一遍。
+    var showHeader: Bool = true
     @State private var minutes: Int = 60
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 6) {
-                MarkColor(height: 15)
-                Text(Brand.productName).font(Brand.F.ui).fontWeight(.semibold).foregroundColor(Brand.C.gan)
+            if showHeader {
+                HStack(spacing: 6) {
+                    MarkColor(height: 15)
+                    Text(Brand.productName).font(Brand.F.ui).fontWeight(.semibold).foregroundColor(Brand.C.gan)
+                }
             }
             if let e = model.error {
                 Text("核心读不出：\(e)").font(Brand.F.note).foregroundColor(Brand.C.alarm)
@@ -35,7 +42,7 @@ struct Panel: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .frame(width: 380, alignment: .leading)
+        .frame(width: width, alignment: .leading)
     }
 
     private func sectionTitle(_ title: String) -> some View {
@@ -81,6 +88,9 @@ struct Panel: View {
                 onAction(c.canEnable ? .lidOn(minutes: self.chosen(c)) : .lidOff)
             }
             .disabled(model.busy || !(c.canEnable || c.canDisable))
+            // 本产品就一颗主行动点，走品牌的曦金底（手册：曦金只做主按钮，不做状态色）。
+            .buttonStyle(XiButton())
+            .opacity(model.busy ? 0.6 : 1)
         }
     }
 

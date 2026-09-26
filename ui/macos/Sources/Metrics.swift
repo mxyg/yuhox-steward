@@ -110,6 +110,35 @@ enum Read<T> {
     case value(T)
 }
 
+extension Read {
+    var val: T? { if case .value(let v) = self { return v }; return nil }
+    var reason: String? { if case .broken(let w) = self { return w }; return nil }
+}
+
+// 实采详情那三个标题读数：每格答"现在多少"，走势在下面的折线里（第二个问题）。
+// 任何一块塌了就整块写"读不到（为什么）"，不许印 0 —— 0 会被读成"这块没问题"。
+func liveReads(_ s: Read<StatsSnapshot>) -> [(label: String, value: String)] {
+    guard let m = s.val else {
+        let why = s.reason ?? "还没取到实采"
+        return [("CPU", "读不到（\(why)）"), ("内存", "读不到（\(why)）"), ("网速", "读不到（\(why)）")]
+    }
+    let cpu = m.cpu.error.flatMap { $0.isEmpty ? nil : "读不到（\($0)）" }
+        ?? String(format: "%.1f%%", m.cpu.busyPct)
+    let mem = m.mem.error.flatMap { $0.isEmpty ? nil : "读不到（\($0)）" }
+        ?? (m.mem.total > 0
+            ? String(format: "%.0f%%", Double(m.mem.used) / Double(m.mem.total) * 100)
+            : "读不到（总量是 0，不能当分母）")
+    let net = m.net.error.flatMap { $0.isEmpty ? nil : "读不到（\($0)）" }
+        ?? (rate(m.net.rxPerSec) + " / " + rate(m.net.txPerSec))
+    return [("CPU \(m.cpu.cores) 核", cpu),
+            ("内存", mem),
+            ("网速 [\(m.net.iface)]", net)]
+}
+
+func rate(_ bps: Double) -> String {
+    bps < 1e6 ? String(format: "%.0f KB/s", bps / 1e3) : String(format: "%.1f MB/s", bps / 1e6)
+}
+
 // === 台面四格 ===
 // 一格答两个问题（老板口径：大屏要信息密度，一张格至少两问）：
 // 合盖保护=态＋到什么时候；防休眠=断言在不在＋屏幕一起保否；

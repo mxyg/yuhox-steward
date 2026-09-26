@@ -7,8 +7,12 @@ import SwiftUI
 // 色值十六进制数在本文件之外出现＝破口，验收脚本按这个 grep。
 enum Brand {
     enum C {
+        // 值只写一遍：带 Raw 的那三支，SwiftUI 的 Color 与铺面用的 NSColor 都从同一个 UInt32 派生。
+        // 为什么单列 Raw：探针采色走的是**按视图身份找 AppKit 视图、读它自己的像素**，
+        // 那一条路要 UInt32。判据读的是渲染结果，不是这里写的字。
         static let gan = Color(hex: 0x1F3557)        // 绀：结构与正文墨色基准
-        static let xi = Color(hex: 0xE8A33D)         // 曦金：唯一的强调色。禁作状态色
+        static let xiRaw: UInt32 = 0xE8A33D          // 曦金：唯一的强调色。禁作状态色
+        static let xi = Color(hex: xiRaw)
         static let xiLit = Color(hex: 0xF2B75C)      // 深底上的曦金
         static let xiInk = Color(hex: 0x92610D)      // 浅底上的曦金字
         static let onXi = Color(hex: 0x101B2E)       // 曦金底上的字
@@ -20,12 +24,19 @@ enum Brand {
         static let lineSoft = Color(hex: 0xE2E8F0)
         static let lineStrong = Color(hex: 0xA6BBDB)
         static let canvas = Color(hex: 0xF7F9FC)     // 窗口底
-        static let card = Color(hex: 0xFFFFFF)       // 卡片面
+        static let cardRaw: UInt32 = 0xFFFFFF        // 卡片面（探针采它）
+        static let card = Color(hex: cardRaw)
         static let sunken = Color(hex: 0xEEF2F8)     // 陷进去的面（读数槽）
         static let vent = Color(hex: 0xF0F2F6)
         static let paper = Color(hex: 0xE8EDF4)
-        static let shaft = Color(hex: 0x14233C)      // 台面深底
-        static let shaft2 = Color(hex: 0x1A2C4A)     // 深底上的次级块
+        // 深底（台面/左栏）上的正文。品牌里这一档就叫 paper：
+        // 05-网站 的 bg-shaft 一律配 text-paper（parts.tsx:33、AuthApp.tsx:112），
+        // 次级字配 faint。onXi 是曦金底上的墨，压到深底上读不出来（截图实测）。
+        static let inkLit = paper
+        static let shaftRaw: UInt32 = 0x14233C       // 台面深底（探针采它）
+        static let shaft = Color(hex: shaftRaw)
+        static let shaft2Raw: UInt32 = 0x1A2C4A      // 深底上的次级块（左栏选中那一行）
+        static let shaft2 = Color(hex: shaft2Raw)
         static let ok = Color(hex: 0x1E9E6A)
         static let warn = Color(hex: 0xE8730C)
         static let alarm = Color(hex: 0xC0392B)
@@ -95,6 +106,12 @@ enum Brand {
         static let navWidth: CGFloat = 216
         static let cardBorder: CGFloat = 1
         static let ballDiameter: CGFloat = 80
+        // 主窗口起屏尺寸（规格 §6：1040×720 起，可放大）。
+        static let winW: CGFloat = 1040
+        static let winH: CGFloat = 720
+        // 标题栏透明 + 内容顶到边上：左上那三条红绿灯占的那一条，
+        // 左栏顶上必须让开，不然标志压在红绿灯底下。
+        static let titleStrip: CGFloat = 30
     }
 
     // 间距按 16 的一倍走；视图里出现裸数字间距＝没走尺子。

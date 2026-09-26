@@ -52,6 +52,15 @@ case "--probe-live":
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)
+case "--window-probe":
+    // 主窗口由代码开出来量自己。--page 指到哪个组就停在哪一页：
+    // 未做页"零控件"这条判据只能逐页开关壳去数，同进程里点按钮点不动（无焦点激活下界面不重绘）。
+    guard argv.count >= 2, let secs = Double(argv[1]) else {
+        die("--window-probe <秒> [--page A|B|C|D|E|F|G|H|I|J]", 2)
+    }
+    var page: String?
+    if let i = argv.firstIndex(of: "--page"), i + 1 < argv.count { page = argv[i + 1] }
+    runShell(probeSeconds: nil, windowProbe: (secs: secs, page: page))
 case "--act":
     // 命令行跑一颗按钮的动作：验收脚本靠它判"回读才算数"，不靠人眼。
     guard argv.count >= 2 else { die("--act 要接动作名（lid-on / lid-off / keepawake-on / keepawake-off / install-agent / uninstall-agent）", 2) }
