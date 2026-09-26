@@ -12,8 +12,8 @@ import (
 	"github.com/yuhox/steward/internal/execx"
 )
 
-// 绝对路径：本机实测 `/usr/sbin/route` 与 `/usr/bin/iostat` 都不存在，
-// 所以默认路由从 netstat -rn 读，磁盘用 syscall.Statfs（不起进程）。
+// 命令一律绝对路径（沿 S1-a：root 半边只有 /bin:/sbin:/usr/bin:/usr/sbin）。
+// 磁盘不走命令，用 syscall.Statfs；默认路由从 CmdNetstat 的 -rn 那份读，见 DefaultIfaces。
 const (
 	CmdVmStat  = "/usr/bin/vm_stat"
 	CmdNetstat = "/usr/sbin/netstat"

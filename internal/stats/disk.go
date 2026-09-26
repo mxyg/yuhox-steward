@@ -7,8 +7,8 @@ import (
 	"syscall"
 )
 
-// DiskUsage 用 Statfs 直接问内核，不起进程（`iostat` 在这台机器上根本不存在，
-// 而且它给的是 IO 速率不是剩余空间）。
+// DiskUsage 用 Statfs 直接问内核，不起进程（`iostat` 只装在 /usr/sbin，且它给的是 IO
+// 速率不是剩余空间，本来就不是这个读数的来源）。
 //
 // 剩余空间给的是 **可用** 那份（Bavail，留给普通用户的），不是 Bfree：
 // 文件系统会留一块给 root，拿 Bfree 显示"还剩 800G"，用户写两个 G 就满了。

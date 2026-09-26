@@ -36,6 +36,11 @@ func Watch(ctx context.Context, col sampleer, every time.Duration, w io.Writer) 
 			return nil
 		case <-tk.C:
 			s, err := col.Sample(ctx)
+			if ctx.Err() != nil {
+				// 外面已经在收摊了。取消之后那一次采出来的是整行"读不到"，
+				// 没人会再看它一眼，吐出去只会让界面给一个正在关掉的窗口印一排红字。
+				return nil
+			}
 			if errors.Is(err, stats.ErrNoWindow) {
 				continue // 第一个点只是基线，往流里塞半份数据会被界面读成"占用 0"
 			}

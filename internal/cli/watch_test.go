@@ -60,6 +60,44 @@ func TestWatch先播种再出行(t *testing.T) {
 	}
 }
 
+// 真机上量到的形状：界面被关掉那一秒，最后那一次 Sample 里的 vm_stat / netstat -ibn /
+// sysctl 全被 ctx 掐掉，三块各自诚实地报了"读不到"（一条 0.5 秒的流里 24 条只中这一条）。
+// 没错，但不该吐：那是一份没人会看见的半份数据，界面拿到就得给一个正在关掉的窗口印一排红字。
+type cancelCol struct {
+	cancel func()
+	n      int
+}
+
+func (s *cancelCol) Sample(_ context.Context) (stats.Stats, error) {
+	s.n++
+	if s.n == 1 {
+		return stats.Stats{}, stats.ErrNoWindow
+	}
+	s.cancel() // 从采集中间取消：这就是外面 kill 进来时的先后顺序
+	return stats.Stats{WindowSec: 0.5, Mem: stats.MemStat{Error: "vm_stat 里没认出页大小那一行"}}, nil
+}
+
+func TestWatch退出那一下不吐半份数据(t *testing.T) {
+	var buf strings.Builder
+	ctx, cancel := context.WithCancel(context.Background())
+	col := &cancelCol{cancel: cancel}
+	if err := Watch(ctx, col, 20*time.Millisecond, &buf); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "vm_stat") {
+		t.Fatalf("退出那一下的半份读数吐进流里了：%q", buf.String())
+	}
+	for _, ln := range strings.Split(strings.TrimSpace(buf.String()), "\n")[1:] {
+		var s stats.Stats
+		if err := json.Unmarshal([]byte(ln), &s); err != nil {
+			t.Fatalf("解不出：%q", ln)
+		}
+		if s.Mem.Error != "" {
+			t.Fatalf("流里出现了整块读不到的行：%q", ln)
+		}
+	}
+}
+
 func TestWatch一行一份(t *testing.T) {
 	var buf strings.Builder
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)

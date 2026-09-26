@@ -134,7 +134,9 @@ func ParseNetIBN(out string) (map[string]Counter, error) {
 	return res, nil
 }
 
-// DefaultIfaces 从 `netstat -rn` 认默认路由指向的网卡（本机 en0；`route` 命令在这台机器上根本没有）。
+// DefaultIfaces 从 `netstat -rn` 认默认路由指向的网卡（本机 en0）。
+// 不用 route：本机实测 /usr/sbin/route 不存在（/sbin/route 在，0.002s 能出），但换它一个进程都不省，
+// 还把"网速"这件事拆到两个工具上 —— 计数器和选口同一份来源，两边说法不一致时才有唯一裁判。
 func DefaultIfaces(rnOut string) []string {
 	var out []string
 	for _, ln := range strings.Split(rnOut, "\n") {
