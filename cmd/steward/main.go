@@ -25,6 +25,7 @@ import (
 	"github.com/yuhox/steward/internal/keepawake"
 	"github.com/yuhox/steward/internal/launchd"
 	"github.com/yuhox/steward/internal/lid"
+	"github.com/yuhox/steward/internal/stats"
 	"github.com/yuhox/steward/internal/sysinfo"
 )
 
@@ -117,6 +118,8 @@ func run(argv []string) error {
 		return c.lid(ctx, argv[1:])
 	case "keepawake":
 		return c.keepawakeCmd(ctx, argv[1:])
+	case "stats":
+		return c.stats(ctx, argv[1:])
 	case "install-agent":
 		return c.installAgent(ctx)
 	case "uninstall-agent":
@@ -371,6 +374,30 @@ func (c *core) keepAwakeResult(ctx context.Context, cfg config.Config) (cli.Resu
 	}, nil
 }
 
+// stats 只读、无副作用、不提权。一次命令 = 采两个点（间隔 --interval，默认 1.5 秒），
+// 因为 CPU 与网速都是差值量；界面要连续流自己起两个点，不在界面里攒基线。
+func (c *core) stats(ctx context.Context, args []string) error {
+	sec := floatFlag(args, "--interval", 1.5)
+	if sec <= 0 {
+		return fmt.Errorf("--interval 得是正数秒，给了 %v", sec)
+	}
+	col := stats.New(execx.Real{})
+	s, err := col.SampleWithin(ctx, time.Duration(sec*float64(time.Second)))
+	if err != nil {
+		return err
+	}
+	if hasFlag(args, "--json") {
+		j, err := cli.StatsJSON(s)
+		if err != nil {
+			return err
+		}
+		fmt.Println(j)
+		return nil
+	}
+	fmt.Println(cli.StatsHuman(s))
+	return nil
+}
+
 func (c *core) installAgent(ctx context.Context) error {
 	exe, err := os.Executable()
 	if err != nil {
@@ -444,6 +471,18 @@ func intFlag(argv []string, name string, def int) int {
 			n, err := strconv.Atoi(argv[i+1])
 			if err == nil {
 				return n
+			}
+		}
+	}
+	return def
+}
+
+func floatFlag(argv []string, name string, def float64) float64 {
+	for i, a := range argv {
+		if a == name && i+1 < len(argv) {
+			f, err := strconv.ParseFloat(argv[i+1], 64)
+			if err == nil {
+				return f
 			}
 		}
 	}
