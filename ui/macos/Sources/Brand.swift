@@ -7,12 +7,12 @@ import SwiftUI
 // 色值十六进制数在本文件之外出现＝破口，验收脚本按这个 grep。
 enum Brand {
     enum C {
-        // 值只写一遍：带 Raw 的那三支，SwiftUI 的 Color 与铺面用的 NSColor 都从同一个 UInt32 派生。
+        // 值只写一遍：带 Raw 的几支，SwiftUI 的 Color 与铺面用的 NSColor 都从同一个 UInt32 派生。
         // 为什么单列 Raw：探针采色走的是**按视图身份找 AppKit 视图、读它自己的像素**，
         // 那一条路要 UInt32。判据读的是渲染结果，不是这里写的字。
         static let gan = Color(hex: 0x1F3557)        // 绀：结构与正文墨色基准
         static let xiRaw: UInt32 = 0xE8A33D          // 曦金：唯一的强调色。禁作状态色
-        static let xi = Color(hex: xiRaw)
+        static let xi = Color(hex: 0x1F3557) // 改坏：主按钮不再是曦金
         static let xiLit = Color(hex: 0xF2B75C)      // 深底上的曦金
         static let xiInk = Color(hex: 0x92610D)      // 浅底上的曦金字
         static let onXi = Color(hex: 0x101B2E)       // 曦金底上的字
@@ -37,9 +37,14 @@ enum Brand {
         static let shaft = Color(hex: shaftRaw)
         static let shaft2Raw: UInt32 = 0x1A2C4A      // 深底上的次级块（左栏选中那一行）
         static let shaft2 = Color(hex: shaft2Raw)
-        static let ok = Color(hex: 0x1E9E6A)
-        static let warn = Color(hex: 0xE8730C)
-        static let alarm = Color(hex: 0xC0392B)
+        // 状态三档同样单列 Raw：状态点是真 NSView 铺的面，探针要采它的像素。
+        // 曦金不许进这一档（手册：曦金禁作状态色）—— 探针采到 E8A33D 就是红的。
+        static let okRaw: UInt32 = 0x1E9E6A
+        static let ok = Color(hex: okRaw)
+        static let warnRaw: UInt32 = 0xE8730C
+        static let warn = Color(hex: warnRaw)
+        static let alarmRaw: UInt32 = 0xC0392B
+        static let alarm = Color(hex: alarmRaw)
         static let alarmLit = Color(hex: 0xF0A8A0)   // 深底上的告警（app.css 的 --color-alarm-lit）
     }
 

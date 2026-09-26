@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# S1-c 的真机验收。第一批：实采面（第 0～4 节）。跑不出绿就不许说"采到了"。
-# 口径：能机判的全机判；界面那两批（品牌 token、主窗口、悬浮球）的节以后接在同一份脚本里。
+# S1-c 的真机验收。第一批：实采面（第 0～4 节）；第二批：品牌真源与主窗口（第 5～7 节）。
+# 跑不出绿就不许说"采到了"，也不许说"界面做到了"。
+# 口径：能机判的全机判；界面的判据一律读**渲染结果**，不读代码里写的字。
 set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "${HERE}/../.." && pwd)"
+UI="${ROOT}/ui/macos"
 WORK="$(/usr/bin/mktemp -d)"
 GO="$(command -v go || true)"
 BIN="${WORK}/steward"
+SW="${WORK}/steward-ui"
+SDK="$(/usr/bin/xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+# 品牌色板真源：采色的期望值只许从这里出，不许从 Brand.swift 取（那等于让被验的东西自己出题）。
+TOKENS="$(cd "${ROOT}/.." && pwd)/05-网站/packages/brand/src/tokens.ts"
 trap '/bin/rm -rf "${WORK}"' EXIT
 
 FAIL=0
@@ -149,6 +155,129 @@ else
   bad "第 2 节核心没编出来，这一节判不了"
 fi
 
-printf '\n本脚本目前覆盖 S1-c 的第 0～4 节（实采面）。品牌 token、主窗口、悬浮球三节随后两批接进来。\n'
+note "5. 品牌真源：色值与字号只许出现在 Brand.swift 一处"
+if [ ! -f "${UI}/Sources/Brand.swift" ]; then
+  bad "Brand.swift 不在，这一节判不了"
+else
+  # 同一条正则先在 Brand.swift 上跑一遍：那边必须命中。
+  # 整仓命中为零只说明正则写坏了（或品牌文件被搬空），不能当成"别处都干净"。
+  SELF="$(/usr/bin/grep -cE "Color\(red:|0x[0-9A-Fa-f]{6}|Font\.system\(size:" "${UI}/Sources/Brand.swift" || true)"
+  if [ "${SELF:-0}" -ge 20 ]; then
+    ok "Brand.swift 自身命中 ${SELF} 处（正则有效，真源确实住着值）"
+  else
+    bad "正则打不动 Brand.swift（只命中 ${SELF:-0} 处）：这条 grep 出不了结论"
+  fi
+  HITS="$(/usr/bin/grep -nE "Color\(red:|0x[0-9A-Fa-f]{6}|\.foregroundColor\(\.(red|green|blue)\)|Font\.system\(size:" "${UI}/Sources/"*.swift 2>/dev/null | /usr/bin/grep -v "/Brand\.swift:" || true)"
+  if [ -z "${HITS}" ]; then
+    ok "视图里没有第二个色值/字号来源（Brand.swift 之外零命中）"
+  else
+    bad "品牌值漏到视图里了："
+    printf '%s\n' "${HITS}" | /usr/bin/sed 's/^/    /'
+  fi
+  # 行高也只许走 Brand 那一把尺子：视图里出现裸数字 lineSpacing 就是各算各的。
+  BARE="$(/usr/bin/grep -nE "\.lineSpacing\(\[0-9]" "${UI}/Sources/"*.swift 2>/dev/null | /usr/bin/grep -v "/Brand\.swift:" || true)"
+  if /usr/bin/grep -q "static func lineSpacing" "${UI}/Sources/Brand.swift" && [ -z "${BARE}" ]; then
+    ok "中文行高走 Brand.lineSpacing 一处，视图里没有裸数字"
+  else
+    bad "行高尺子不唯一：$(printf '%s' "${BARE}" | /usr/bin/head -2)"
+  fi
+  if [ ! -f "${TOKENS}" ]; then
+    bad "品牌真源 tokens.ts 找不到（${TOKENS}）：第 6 节的期望值没有出处"
+  else
+    ok "期望值出处在 ${TOKENS##*/}"
+  fi
+fi
+
+note "6. 主窗口：由代码开壳 + 从渲染像素采色（含状态点禁曦金）"
+if [ -z "${SDK}" ]; then
+  bad "xcrun 找不到 macOS SDK，界面编不了，这一节判不了"
+elif ! ( /usr/bin/xcrun swiftc -target arm64-apple-macos13.0 -sdk "${SDK}" \
+        "${UI}"/Sources/*.swift -o "${SW}" ) >"${WORK}/swift.log" 2>&1; then
+  bad "界面编译没过"
+  /usr/bin/head -20 "${WORK}/swift.log" | /usr/bin/sed 's/^/    /'
+elif [ ! -x "${SW}" ]; then
+  bad "界面二进制没落盘"
+else
+  ok "界面编出来了（swiftc，无 Xcode 工程）"
+  SPEC="$(/usr/bin/python3 - "${TOKENS}" <<'PY'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+def g(k):
+    m = re.search(r"\b" + k + r":\s*'#([0-9A-Fa-f]{6})'", src)
+    if not m:
+        print("真源里找不到 token " + k, file=sys.stderr)
+        sys.exit(1)
+    return m.group(1).upper()
+print("deck=%s,sidebar=%s,card=%s,mainAction=%s,state-lid=%s,state-ledger=%s"
+      % (g("shaft"), g("shaft"), g("surface"), g("xi"), g("ok"), g("alarm")))
+PY
+)"
+  if [ -z "${SPEC}" ]; then
+    bad "规格没从 tokens.ts 取出来（期望值没有出处，采色判据全部作废）"
+  else
+    ok "规格取自真源：${SPEC}"
+    /bin/chmod +x "${UI}/testdata/fake-core.sh"
+    printf 'protecting' > "${WORK}/fake-state"
+    # 固定输入跑两遍：第二遍专供量本机渲染抖动（同一处两次的通道差）。
+    # 容差不许拍脑袋给，先测噪声再定 —— 不然 0 是"没差"还是"被容掉了"分不清。
+    for i in 1 2; do
+      STEWARD_COLOR_SPEC="${SPEC}" STEWARD_PROBE_OUT="${WORK}/w${i}.txt" \
+      STEWARD_CORE="${UI}/testdata/fake-core.sh" FAKE_STATE="${WORK}/fake-state" \
+      FAKE_STATS="${UI}/testdata/stats-ok.json" FAKE_HIST="${UI}/testdata/history-ok.json" \
+      FAKE_LEDGER="${UI}/testdata/ledger-mixed.json" \
+        "${SW}" --window-probe 6 >"${WORK}/w${i}.log" 2>&1
+    done
+    /usr/bin/python3 "${HERE}/s1c_window.py" \
+      "${WORK}/w1.txt" "${WORK}/w2.txt" "${SPEC}" >"${WORK}/j6.txt" 2>&1
+    JR=$?
+    if [ ! -s "${WORK}/j6.txt" ]; then
+      bad "判据程序没出结论（退出 ${JR}）：空输出不等于全绿"
+      [ -f "${WORK}/j6.txt" ] && /usr/bin/head -5 "${WORK}/j6.txt" | /usr/bin/sed 's/^/    /'
+    fi
+    while IFS= read -r line; do
+      case "${line}" in
+        'OK '*)   ok "${line#OK }" ;;
+        'BAD '*)  bad "${line#BAD }" ;;
+        'INFO '*) printf '  · %s\n' "${line#INFO }" ;;
+        *)        printf '  %s\n' "${line}" ;;
+      esac
+    done < "${WORK}/j6.txt"
+  fi
+fi
+
+note "7. 十组导航：未做的八组零控件（防「导航栏把没做的播成做了」）"
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  # 这条判据是**单向**的：自定义 ButtonStyle 不落 NSButton，所以"做了的页"读 0 也正常，
+  # 它只能判"未做的页不许有真控件"。反方向要靠人看截图，别把它读成"有控件=做完了"。
+  for p in B C D E F H I J; do
+    STEWARD_PROBE_OUT="${WORK}/p${p}.txt" STEWARD_CORE="${BIN}" \
+      "${SW}" --window-probe 6 --page "${p}" >"${WORK}/p${p}.log" 2>&1
+    V="$(/usr/bin/sed -n 's/^views=\([0-9]*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
+    BT="$(/usr/bin/sed -n 's/^buttons=\([0-9]*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
+    PG="$(/usr/bin/sed -n 's/^page=\(.*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
+    NA="$(/usr/bin/sed -n 's/^nav_items=\([0-9]*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
+    if [ "${PG}" != "${p}" ]; then
+      bad "${p} 页没停在 ${p}（实测 page=${PG:-无}）：探针数的是别的页"
+    elif [ "${V:-0}" -lt 30 ]; then
+      bad "${p} 页视图树只有 ${V:-0} 个：树是空的，buttons=0 是假绿"
+    elif [ "${BT:-1}" != "0" ]; then
+      bad "${p} 页（未做）数出 ${BT} 颗 NSButton：不许有按不动的假控件"
+    elif [ "${NA:-0}" != "10" ]; then
+      bad "${p} 页左栏只渲染出 ${NA:-读不到} 行，应为 10"
+    else
+      ok "${p} 页零控件、停在位、左栏十行齐"
+    fi
+  done
+  DONE="$(/usr/bin/sed -n 's/^nav_done=\([0-9]*\)$/\1/p' "${WORK}/w1.txt" | /usr/bin/head -1)"
+  if [ "${DONE:-0}" = "2" ]; then
+    ok "标「做完了」的组数=2（与能力矩阵一致：A、G）"
+  else
+    bad "可进的组数读成 ${DONE:-无}，应为 2 —— 多了就是没做的被当成功能在"
+  fi
+fi
+
+printf '\n本脚本覆盖 S1-c 前两批：实采面（0～4 节）+ 品牌真源与主窗口（5～7 节）。悬浮球排在第三批。\n'
 printf '退出码 %s\n' "${FAIL}"
 exit "${FAIL}"

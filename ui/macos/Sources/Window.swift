@@ -134,10 +134,12 @@ struct MainWindow: View {
     @ViewBuilder private var runPage: some View {
         HStack(alignment: .top, spacing: Brand.M.gap) {
             VStack(alignment: .leading, spacing: Brand.M.gap) {
-                Card(title: "合盖与休眠") {
+                Card(title: "合盖与休眠", tone: model.copy?.lidTone, toneId: "lid") {
                     Panel(model: model, onAction: onAction, width: nil, showHeader: false)
                 }
-                Card(title: "动作台账") { LedgerBlock(model: model) }
+                Card(title: "动作台账", tone: ledgerTone(model.ledgerRead), toneId: "ledger") {
+                    LedgerBlock(model: model)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .topLeading)
 
@@ -325,13 +327,25 @@ private struct XiBreath: View {
 }
 
 // === 卡片 ===
+// 标题右侧那颗点是**判定**给的颜色（Status.swift / Metrics.swift），视图只把它铺上；
+// 没有可判的状态就不点灯（有内容才现身），也不许在这里补一个"看着安全"的绿。
 struct Card<Content: View>: View {
     let title: String
+    var tone: Tone? = nil
+    var toneId: String = ""
     @ViewBuilder var content: Content
 
     var body: some View {
         VStack(alignment: .leading, spacing: Brand.M.gap) {
-            Text(title).font(Brand.F.h4).foregroundColor(Brand.C.gan)
+            HStack(spacing: 7) {
+                Text(title).font(Brand.F.h4).foregroundColor(Brand.C.gan)
+                if let t = tone {
+                    SolidPad(raw: tonePad(t), id: "state-\(toneId)")
+                        .frame(width: 8, height: 8)
+                        .clipShape(Circle())
+                }
+                Spacer(minLength: 0)
+            }
             content
         }
         .padding(.horizontal, Brand.M.padCardH)

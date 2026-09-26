@@ -222,6 +222,20 @@ func ledgerLines(_ rows: [LedgerRow]) -> [String] {
     }
 }
 
+// 台账那颗点：只回头看 ledgerLines 判完的行，不在这里二次分支。
+// 空台账不点灯（"没动过手"不是好消息也不是坏消息）；读不出必须点红 ——
+// 读不出不等于没欠账，绿在这里比不点灯更危险。
+func ledgerTone(_ r: Read<Ledger>) -> Tone? {
+    switch r {
+    case .broken: return .bad
+    case .none: return nil
+    case .value(let l):
+        let lines = ledgerLines(l.records)
+        if lines.contains(where: { $0.contains("未还原") }) { return .bad }
+        return lines.isEmpty ? nil : .good
+    }
+}
+
 // 探针出口：验收脚本按行 grep，不靠人眼盯截图。
 func metricsProbe(_ s: CoreStatus, stats: Read<StatsSnapshot>,
                   history: Read<History>, ledger: Read<Ledger>) -> String {

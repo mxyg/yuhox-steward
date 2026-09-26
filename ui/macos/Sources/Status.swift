@@ -32,6 +32,22 @@ struct CoreStatus: Decodable {
     }
 }
 
+// 状态点只有三档，全部来自品牌里的状态色。曦金禁作状态色（手册），
+// 所以这一张表里出现 xi 系的值就是破口 —— 验收脚本第 4 节按像素判这条。
+enum Tone {
+    case good      // 系统在按我们要的方式跑
+    case watch     // 不该这样但还能走：要人看一眼
+    case bad       // 已经不对：欠一次还原 / 实测与开关不一致
+}
+
+func tonePad(_ t: Tone) -> UInt32 {
+    switch t {
+    case .good: return Brand.C.okRaw
+    case .watch: return Brand.C.warnRaw
+    case .bad: return Brand.C.alarmRaw
+    }
+}
+
 struct PanelCopy {
     var lidLine: String
     var lidAction: String
@@ -39,6 +55,9 @@ struct PanelCopy {
     var canDisable: Bool
     /// 时长档位已经按守卫上限筛过：视图只管列，不许再判 `分钟 <= 上限`。
     var lidSlots: [Int]
+    /// 状态点的档位：跟着上面那段判定一起出，视图里不许再判一次 flag。
+    /// nil＝这一屏没有可判的状态（比如"没开启"是正常 resting，不该点一颗黄灯吓人）。
+    var lidTone: Tone?
     var awakeLine: String
     var awakeAction: String
     /// 按钮走哪条命令，由**系统实测的断言**定，不由开关意图定。
@@ -71,6 +90,7 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
     var lidAction: String
     var canEnable: Bool
     var canDisable: Bool
+    var lidTone: Tone?
 
     if s.lidRecoveryPending {
         // 启动欠账压过一切运行中状态：这台机器现在合盖不会睡，而且没人负责还原它。
@@ -78,6 +98,7 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
         lidAction = "立刻归零（要授权）"
         canEnable = false
         canDisable = true
+        lidTone = .bad
     } else {
         switch s.state {
         case "protecting" where s.sleepDisabled == 1:
@@ -87,6 +108,7 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
             lidAction = "停止保护"
             canEnable = false
             canDisable = true
+            lidTone = .good
         case "protecting":
             // 核心说在保护而实测不是 1：两边给的话不一致时一律以实测为准，
             // 并且不许把"1"这个值写进文案 —— 那是编的。
@@ -94,21 +116,26 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
             lidAction = "重新开启（要授权）"
             canEnable = true
             canDisable = false
+            lidTone = .bad
         case "needs-action":
             lidLine = "未生效，需要重新开启（开关是开着的，系统实测 SleepDisabled=0）"
             lidAction = "重新开启（要授权）"
             canEnable = true
             canDisable = false
+            lidTone = .bad
         case "unknown":
             lidLine = "系统实测 SleepDisabled=\(s.sleepDisabled)，但不是我们开的 —— 可能来自别的工具或上次没还原干净"
             lidAction = "归零（要授权）"
             canEnable = false
             canDisable = true
+            lidTone = .watch
         default:
             lidLine = "未开启（系统实测 SleepDisabled=0）"
             lidAction = "开启（要授权）"
             canEnable = true
             canDisable = false
+            // "没开"是这台机器的正常 resting 态，点一颗黄灯会把人吓过来。
+            lidTone = nil
         }
     }
 
@@ -162,7 +189,7 @@ func panelCopy(_ s: CoreStatus) -> PanelCopy {
         : "读不到守卫上限，只给最短的一档"
 
     return PanelCopy(lidLine: lidLine, lidAction: lidAction, canEnable: canEnable, canDisable: canDisable,
-                     lidSlots: slots,
+                     lidSlots: slots, lidTone: lidTone,
                      awakeLine: awakeLine, awakeAction: awakeAction, awakeActive: s.keepAwakeActive,
                      assertionsHeader: assertionsHeader,
                      agentLine: agentLine, agentAction: agentAction, agentInstalled: s.agentLoaded,

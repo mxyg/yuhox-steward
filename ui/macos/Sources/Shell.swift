@@ -343,6 +343,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             "fontTitle=\(Brand.probeFont(Brand.familyTitle))",
             "fontMono=\(Brand.probeFont(Brand.familyMono))",
             "colors=\(Self.sampleColors(root, spec: Self.colorSpec()))",
+            "stateDots=\(Self.stateDotReadings(root, spec: Self.colorSpec()))",
             // 每块面自己的位置与宽高（换算到窗口内容坐标）。截图上"台面被右边切掉"这类
             // 只能量出来：靠眼睛判断"是不是超宽了"会把 padding 也算成 bug。
             "frames=\(Self.spotFrames(root))",
@@ -429,6 +430,27 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             let f = v.convert(v.bounds, to: nil)
             return "\(s.name)=\(Int(f.minX.rounded())),\(Int(f.minY.rounded()))x\(Int(f.width.rounded()))x\(Int(f.height.rounded()))"
         }.joined(separator: ",")
+    }
+
+    /// 状态点采色：把视图树上所有 `state-*` 找出来，逐个采中心像素。
+    /// 判据两条：实测要等于品牌规格，且**不许等于曦金**（手册：曦金禁作状态色）。
+    /// 一条都不许静默：一个点都没找到要印 "none" —— 界面把灯撤了，脚本得看出来是"没有点"，
+    /// 而不是把空读数当成"都对了"。
+    static func stateDotReadings(_ root: NSView, spec: [String: UInt32]) -> String {
+        var ids: [String] = []
+        collectStateIds(root, into: &ids)
+        guard !ids.isEmpty else { return "none" }
+        return ids.sorted().map { id in
+            guard let raw = spec[id] else { return "\(id)=无规格" }
+            guard let v = find(root, id: id) else { return "\(id)=missing" }
+            return "\(id)=\(spotReading(v, fx: 0.5, fy: 0.5, spec: raw))"
+        }.joined(separator: ",")
+    }
+
+    private static func collectStateIds(_ view: NSView, into out: inout [String]) {
+        let id = view.accessibilityIdentifier()
+        if id.hasPrefix("state-") { out.append(id) }
+        for sub in view.subviews { collectStateIds(sub, into: &out) }
     }
 
     /// 一处采色 = 两个读数：这块面**实测**的像素，与按同一把尺子品牌规格**应当**的像素。
