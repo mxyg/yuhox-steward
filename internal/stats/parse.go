@@ -8,24 +8,11 @@ package stats
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 )
-
-func fixture(name string) (string, error) {
-	b, err := os.ReadFile(filepath.Join("testdata", name))
-	if err != nil {
-		return "", err
-	}
-	if len(strings.TrimSpace(string(b))) == 0 {
-		return "", fmt.Errorf("fixture %s 是空的——空文件上的「通过」不算通过", name)
-	}
-	return string(b), nil
-}
 
 var (
 	rePageSize = regexp.MustCompile(`page size of (\d+) bytes`)

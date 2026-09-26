@@ -1,0 +1,137 @@
+package stats
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/yuhox/steward/internal/execx"
+)
+
+// withFixtureRunner 把真机 fixture 按命令名喂给 Collector：测试跑的是同一套解析与算式，
+// 只有 IO 是假的。键与 execx.key 的形状一致（绝对路径 + 空格分隔的参数）。
+func withFixtureRunner() execx.Runner {
+	res := map[string]execx.Result{}
+	for k, f := range map[string]string{
+		CmdVmStat:                              "vm_stat.txt",
+		CmdNetstat + " -ibn":                   "netstat_ibn.txt",
+		CmdNetstat + " -rn":                    "netstat_rn.txt",
+		CmdPS + " -Aceo pid,pcpu,pmem,comm -r": "ps.txt",
+		CmdSysctl + " -n vm.swapusage":         "swap.txt",
+		CmdSysctl + " -n hw.memsize":           "hw_memsize.txt",
+	} {
+		b, err := fixture(f)
+		if err != nil {
+			panic(err)
+		}
+		res[k] = execx.Result{Stdout: strings.TrimSpace(b)}
+	}
+	return &execx.Fake{Results: res}
+}
+
+func TestBusyPct(t *testing.T) {
+	prev := Ticks{100, 50, 800, 50}
+	cur := Ticks{200, 100, 1500, 100}
+	pct, _, err := BusyPct(prev, cur)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Δbusy = user+system+nice = 100+50+50 = 200，Δidle = 700 → 200/900。
+	// 漏掉 nice 会得到 17.6%：活动监视器把 nice 算进占用，我们跟它一个口径。
+	if pct < 22.1 || pct > 22.3 {
+		t.Fatalf("占用率算错：got %v want ≈22.2", pct)
+	}
+	// 只有 nice 在动 = 全压在低优先级任务上，也是满载，不是空闲。
+	onlyNice, _, err := BusyPct(Ticks{0, 0, 0, 0}, Ticks{0, 0, 0, 500})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if onlyNice != 100 {
+		t.Fatalf("nice 没算进 busy：got %v want 100", onlyNice)
+	}
+	if _, _, err := BusyPct(cur, prev); err == nil {
+		t.Fatal("tick 只会往前走，变小必须报错（取绝对值就得到一个假占用）")
+	}
+	if _, _, err := BusyPct(cur, cur); err == nil {
+		t.Fatal("窗口内没有增量：报读不出，不许报 0%")
+	}
+}
+
+// 第一次采样只有基线，没有速度。这里必须显式区分，界面才会写「正在采第 2 个点」而不是「网速 0 B/s」。
+func TestCollector第一点没有窗口(t *testing.T) {
+	c := New(withFixtureRunner())
+	if _, err := c.Sample(context.Background()); !errors.Is(err, ErrNoWindow) {
+		t.Fatalf("第一点应返回 ErrNoWindow，got %v", err)
+	}
+	if _, err := c.Sample(context.Background()); err != nil {
+		t.Fatalf("第二点应能出数：%v", err)
+	}
+}
+
+func TestCollector内存口径带在Stats里(t *testing.T) {
+	c := New(withFixtureRunner())
+	_, _ = c.Sample(context.Background())
+	s, err := c.Sample(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.Mem.Total == 0 || s.Mem.PageSize != 16384 {
+		t.Fatalf("内存这块没带着：%+v", s.Mem)
+	}
+	if len(s.Procs) != 5 {
+		t.Fatalf("默认前 5 名，got %d", len(s.Procs))
+	}
+	if s.Net.Iface == "" {
+		t.Fatal("网速这块要说明算的是哪块口（本机 en0）")
+	}
+}
+
+// 取不到就是取不到：Error 必须带话，BusyPct 不许留一个看起来像「机器闲着」的 0。
+func TestCPU取不到时报错不报零(t *testing.T) {
+	c := New(withFixtureRunner())
+	c.Ticks = func() (Ticks, int, error) { return Ticks{}, 0, errors.New("未实现") }
+	_, _ = c.Sample(context.Background())
+	s2, _ := c.Sample(context.Background())
+	if s2.CPU.Error == "" || s2.CPU.BusyPct != 0 {
+		t.Fatalf("取不到时 BusyPct 必须是 0 且 Error 非空（界面按 Error 判断读不到）：%+v", s2.CPU)
+	}
+}
+
+func TestDiskUsage不是零(t *testing.T) {
+	total, free, err := DiskUsage("/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if total == 0 || free == 0 || free > total {
+		t.Fatalf("本机根卷：total=%d free=%d", total, free)
+	}
+}
+
+// 窗口必须等于两次 Now 的真实差：命令本身要跑多久不由我们决定，写死 1 秒在
+// 慢机器上会把网速整体算快几倍。这里故意用 2.5 秒，写死 1 的实现会当场红。
+func Test采样时间可注入(t *testing.T) {
+	base := time.Unix(1_700_000_000, 0)
+	c := New(withFixtureRunner())
+	c.Now = func() time.Time { base = base.Add(2500 * time.Millisecond); return base }
+	_, _ = c.Sample(context.Background())
+	s, err := c.Sample(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.WindowSec != 2.5 {
+		t.Fatalf("窗口秒数应等于两次 Now 的差：got %v want 2.5", s.WindowSec)
+	}
+}
+
+func TestSampleWithin出数(t *testing.T) {
+	c := New(withFixtureRunner())
+	s, err := c.SampleWithin(context.Background(), 20*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if s.WindowSec <= 0 {
+		t.Fatalf("SampleWithin 必须自己等出一个窗口：got %v", s.WindowSec)
+	}
+}
