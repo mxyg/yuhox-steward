@@ -1,0 +1,17 @@
+Hardware:
+
+    Hardware Overview:
+
+      Model Name: MacBook Pro
+      Model Identifier: Mac16,5
+      Model Number: Z1FT0008ZCH/A
+      Chip: Apple M4 Max
+      Total Number of Cores: 16 (12 performance and 4 efficiency)
+      Memory: 64 GB
+      System Firmware Version: 11881.140.96
+      OS Loader Version: 11881.140.96
+      Serial Number (system): JFGFNWQQ9K
+      Hardware UUID: 67733F1E-2991-58F7-BFD7-8DA03B7BC93F
+      Provisioning UDID: 00006041-000271283E31801C
+      Activation Lock Status: Disabled
+

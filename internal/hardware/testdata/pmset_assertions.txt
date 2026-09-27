@@ -1,0 +1,24 @@
+2026-09-27 11:24:27 +0800 
+Assertion status system-wide:
+   BackgroundTask                 0
+   ApplePushServiceTask           0
+   UserIsActive                   1
+   PreventUserIdleDisplaySleep    1
+   PreventSystemSleep             0
+   ExternalMedia                  0
+   InternalPreventDisplaySleep    1
+   PreventUserIdleSystemSleep     1
+   NetworkClientActive            0
+Listed by owning process:
+   pid 158(bluetoothd): [0x00061a8e00098696] 02:06:27 UserIsActive named: "Bluetooth Incoming Connection Request"  
+   pid 88028(Qoder CN): [0x0004370700019960] 36:29:29 NoIdleSleepAssertion named: "Electron"  
+   pid 65306(Google Chrome): [0x0006206b000596c1] 01:41:25 NoDisplaySleepAssertion named: "Blink Wake Lock"  
+   pid 109(powerd): [0x00042c63000180d2] 37:14:54 PreventUserIdleSystemSleep named: "Powerd - Prevent sleep while display is on"  
+   pid 109(powerd): [0x000040070009916d] 36:41:51 UserIsActive named: "com.apple.powermanagement.lidopen"  
+   pid 109(powerd): [0x0000002300098007] 143:41:50 UserIsActive named: "com.apple.powerd.ws.initialize"  
+   pid 109(powerd): [0x00063717001086a4] 00:02:15 InternalPreventDisplaySleep named: "com.apple.powermanagement.delayDisplayOff"  
+	Timeout will fire in 165 secs Action=TimeoutActionTurnOff
+   pid 65360(Google Chrome): [0x0006206b000596c2] 01:41:25 NoDisplaySleepAssertion named: "Blink Wake Lock"  
+   pid 165(WindowServer): [0x0000003000098116] 00:13:58 UserIsActive named: "com.apple.iohideventsystem.queue.tickle serviceID:100000c26 service:AppleMultitouchDevice product:Apple Internal Keyboard / Trackpad eventType:11"  
+Kernel Assertions: 0x100=MAGICWAKE
+   id=580  level=255 0x100=MAGICWAKE creat=2026/9/21 11:42  mod=2026/9/27 10:05 description=en0 owner=IOSkywalkNetworkBSDClient

@@ -18,6 +18,7 @@ type Paths struct {
 	Config  string
 	Actions string
 	Run     string
+	Procs   string
 }
 
 // DataDir：~/Library/Application Support/com.yuhox.steward
@@ -33,6 +34,9 @@ func DataDir() Paths {
 		Config:  filepath.Join(dir, "config.json"),
 		Actions: filepath.Join(dir, "actions.jsonl"),
 		Run:     filepath.Join(dir, "run"),
+		// 进程登记处：只有我们亲手拉起来/看着退场的进程才进这张表，
+		// B 组的「回收残留」红线靠它区分「我们放下的」与「别人家的」。
+		Procs: filepath.Join(dir, "procs-registry.jsonl"),
 	}
 }
 

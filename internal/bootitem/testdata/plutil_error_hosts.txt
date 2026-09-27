@@ -1,0 +1,1 @@
+/etc/hosts: Property List error: Unexpected character # at line 1 / JSON error: JSON text did not start with array or object and option to allow fragments not set. around line 1, column 0.

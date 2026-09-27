@@ -1,0 +1,30 @@
+find: /Users/liuman/Pictures/Photos Library.photoslibrary: Operation not permitted
+find: /Users/liuman/Library/Daemon Containers: Operation not permitted
+find: /Users/liuman/Library/Autosave Information: Operation not permitted
+find: /Users/liuman/Library/IdentityServices: Operation not permitted
+find: /Users/liuman/Library/Calendars: Operation not permitted
+find: /Users/liuman/Library/Messages: Operation not permitted
+find: /Users/liuman/Library/HomeKit: Operation not permitted
+find: /Users/liuman/Library/Sharing: Operation not permitted
+find: /Users/liuman/Library/com.apple.aiml.instrumentation: Operation not permitted
+find: /Users/liuman/Library/Mail: Operation not permitted
+find: /Users/liuman/Library/Trial: Operation not permitted
+find: /Users/liuman/Library/AppleMediaServices: Operation not permitted
+find: /Users/liuman/Library/DuetExpertCenter: Operation not permitted
+find: /Users/liuman/Library/Accounts: Operation not permitted
+find: /Users/liuman/Library/Safari: Operation not permitted
+find: /Users/liuman/Library/WebDriver: Operation not permitted
+find: /Users/liuman/Library/Biome: Operation not permitted
+find: /Users/liuman/Library/IntelligencePlatform: Operation not permitted
+find: /Users/liuman/Library/Shortcuts: Operation not permitted
+find: /Users/liuman/Library/Suggestions: Operation not permitted
+find: /Users/liuman/Library/Weather: Operation not permitted
+find: /Users/liuman/Library/ContainerManager: Operation not permitted
+find: /Users/liuman/Library/PersonalizationPortrait: Operation not permitted
+find: /Users/liuman/Library/Photos: Operation not permitted
+find: /Users/liuman/Library/Reminders: Operation not permitted
+find: /Users/liuman/Library/Cookies: Operation not permitted
+find: /Users/liuman/Library/CoreFollowUp: Operation not permitted
+find: /Users/liuman/Library/StatusKit: Operation not permitted
+find: /Users/liuman/Library/DoNotDisturb: Operation not permitted
+find: /Users/liuman/.Trash: Operation not permitted

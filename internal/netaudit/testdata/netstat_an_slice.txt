@@ -1,0 +1,216 @@
+Active Internet connections (including servers)
+Proto Recv-Q Send-Q  Local Address          Foreign Address        (state)    
+tcp4       0      0  192.168.0.107.64729    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64728    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64727    172.217.118.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64726    172.217.118.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64725    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64724    142.250.157.139.443    SYN_SENT   
+tcp4       0      0  192.168.0.107.64723    142.250.157.139.443    SYN_SENT   
+tcp4       0      0  192.168.0.107.64722    172.217.116.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64721    172.217.116.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64720    172.217.113.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64719    172.217.113.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64718    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.64716    172.217.114.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64715    172.217.114.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64714    172.217.116.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64713    172.217.116.4.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64712    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.64711    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64708    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64707    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.64705    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64704    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.64703    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64702    142.251.170.102.443    SYN_SENT   
+tcp4       0      0  192.168.0.107.64701    142.251.8.113.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64700    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.64699    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.64698    142.251.170.102.443    SYN_SENT   
+tcp4       0      0  192.168.0.107.64697    142.251.8.113.443      SYN_SENT   
+tcp4       0      0  192.168.0.107.64692    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64685    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.64642    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.64604    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64591    8.153.206.47.443       ESTABLISHED
+tcp4       0      0  192.168.0.107.64585    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.64506    39.98.174.176.443      ESTABLISHED
+tcp6       0      0  ::1.5432               ::1.64388              ESTABLISHED
+tcp6       0      0  ::1.64388              ::1.5432               ESTABLISHED
+tcp4       0      0  192.168.0.107.64367    39.98.174.176.443      ESTABLISHED
+tcp4      31      0  192.168.0.107.64309    223.109.81.159.443     CLOSE_WAIT 
+tcp4      31      0  192.168.0.107.64308    112.34.113.250.443     CLOSE_WAIT 
+tcp4       0      0  192.168.0.107.64291    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.64289    47.116.142.188.443     ESTABLISHED
+tcp4      31      0  192.168.0.107.64225    112.34.111.235.443     CLOSE_WAIT 
+tcp4       0      0  192.168.0.107.64022    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.64021    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.63921    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.63887    39.98.54.41.443        ESTABLISHED
+tcp6       0      0  fe80::6:807d:9df.63840 fe80::18fa:8003:.55157 ESTABLISHED
+tcp4       0      0  192.168.0.107.63682    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.63654    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.63609    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.63603    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.63590    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.63349    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.63285    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.63238    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  127.0.0.1.5432         127.0.0.1.63190        ESTABLISHED
+tcp4       0      0  127.0.0.1.63190        127.0.0.1.5432         ESTABLISHED
+tcp4       0      0  192.168.0.107.62912    142.251.170.188.5228   ESTABLISHED
+tcp4       0      0  192.168.0.107.62806    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.62805    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.62591    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.60663    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.60662    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.60593    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.60592    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  127.0.0.1.4399         *.*                    LISTEN     
+tcp4       0      0  192.168.0.107.59386    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.59378    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.59059    39.98.54.41.443        ESTABLISHED
+tcp4       0      0  192.168.0.107.58798    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.58539    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.58538    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.58537    39.98.54.41.443        ESTABLISHED
+tcp6       0      0  ::1.4300               ::1.57387              ESTABLISHED
+tcp6       0      0  ::1.4300               ::1.57388              ESTABLISHED
+tcp6       0      0  ::1.57388              ::1.4300               ESTABLISHED
+tcp6       0      0  ::1.57387              ::1.4300               ESTABLISHED
+tcp4       0      0  192.168.0.107.57134    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  127.0.0.1.5432         127.0.0.1.57069        ESTABLISHED
+tcp4       0      0  127.0.0.1.5432         127.0.0.1.57067        ESTABLISHED
+tcp4       0      0  127.0.0.1.5432         127.0.0.1.57066        ESTABLISHED
+tcp4       0      0  127.0.0.1.57069        127.0.0.1.5432         ESTABLISHED
+tcp4       0      0  127.0.0.1.5432         127.0.0.1.57065        ESTABLISHED
+tcp4       0      0  127.0.0.1.57067        127.0.0.1.5432         ESTABLISHED
+tcp4       0      0  127.0.0.1.57066        127.0.0.1.5432         ESTABLISHED
+tcp4       0      0  127.0.0.1.57065        127.0.0.1.5432         ESTABLISHED
+tcp4       0      0  192.168.0.107.53977    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.53121    111.62.167.238.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.53074    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.53053    117.185.25.42.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.52943    39.98.174.176.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.52926    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52917    8.153.206.47.443       ESTABLISHED
+tcp4       0      0  192.168.0.107.52899    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52898    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52893    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52874    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52865    101.42.127.254.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52860    47.116.142.188.443     ESTABLISHED
+tcp4       0      0  192.168.0.107.52841    47.116.142.188.443     ESTABLISHED
+tcp46      0      0  *.8899                 *.*                    LISTEN     
+tcp6       0      0  fe80::6:807d:9df.62567 fe80::18fa:8003:.54800 ESTABLISHED
+tcp6       0      0  ::1.4300               ::1.49796              ESTABLISHED
+tcp6       0      0  ::1.49796              ::1.4300               ESTABLISHED
+tcp6       0      0  ::1.5174               ::1.49792              ESTABLISHED
+tcp6       0      0  ::1.49792              ::1.5174               ESTABLISHED
+tcp6       0      0  ::1.4300               ::1.49777              ESTABLISHED
+tcp6       0      0  ::1.49777              ::1.4300               ESTABLISHED
+tcp6       0      0  ::1.5174               ::1.49774              ESTABLISHED
+tcp6       0      0  ::1.49774              ::1.5174               ESTABLISHED
+tcp46      0      0  *.5192                 *.*                    LISTEN     
+tcp46      0      0  *.5174                 *.*                    LISTEN     
+tcp46      0      0  *.5175                 *.*                    LISTEN     
+tcp46      0      0  *.5173                 *.*                    LISTEN     
+tcp46      0      0  *.4301                 *.*                    LISTEN     
+tcp46      0      0  *.4300                 *.*                    LISTEN     
+tcp6       0      0  fe80::4cac:80f7:.1028  fe80::1e7f:a55f:.1025  ESTABLISHED
+tcp4       0      0  127.0.0.1.62723        *.*                    LISTEN     
+tcp4       0      0  *.3210                 *.*                    LISTEN     
+tcp4       0      0  *.5178                 *.*                    LISTEN     
+tcp46      0      0  *.4173                 *.*                    LISTEN     
+tcp46      0      0  *.4003                 *.*                    LISTEN     
+tcp4       0      0  127.0.0.1.8323         *.*                    LISTEN     
+tcp4       0      0  127.0.0.1.52448        *.*                    LISTEN     
+tcp4       0      0  127.0.0.1.52440        *.*                    LISTEN     
+tcp6       0      0  *.62567                *.*                    LISTEN     
+tcp4       0      0  192.168.0.107.64550    39.98.54.41.443        TIME_WAIT  
+tcp4       0      0  192.168.0.107.56527    223.109.195.133.443    TIME_WAIT  
+tcp4       0      0  192.168.0.107.56511    17.248.216.28.443      ESTABLISHED
+tcp4       0      0  192.168.0.107.56506    17.57.145.133.5223     ESTABLISHED
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp4       0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp46      0      0  *.5353                 *.*                               
+udp4       0      0  *.5353                 *.*                               
+udp4       0      0  *.58347                *.*                               
+udp4       0      0  *.58154                *.*                               
+udp4       0      0  *.50226                *.*                               
+udp4       0      0  *.9010                 *.*                               
+udp6       0      0  *.3722                 *.*                               
+udp4       0      0  *.64969                *.*                               
+udp4       0      0  *.60698                *.*                               
+udp4       0      0  *.53377                *.*                               
+udp4       0      0  *.54493                *.*                               
+udp4       0      0  *.5353                 *.*                               
+udp4       0      0  *.8446                 *.*                               
+udp46      0      0  *.57023                *.*                               
+udp4       0      0  *.*                    *.*                               
+udp4       0      0  *.*                    *.*                               
+udp4       0      0  *.*                    *.*                               
+udp46      0      0  *.54588                *.*                               
+udp4       0      0  *.5353                 *.*                               
+udp4       0      0  *.52381                *.*                               
+udp4       0      0  *.6455                 *.*                               
+udp4       0      0  *.10023                *.*                               
+udp4       0      0  *.*                    *.*                               
+udp4       0      0  *.*                    *.*                               
+Active Multipath Internet connections
+Proto/ID  Flags      Local Address          Foreign Address        (state)    
+icm6       0      0  *.*                    *.*                               
+Active LOCAL (UNIX) domain sockets
+Address          Type   Recv-Q Send-Q            Inode             Conn             Refs          Nextref Addr
+5625b0c7757a37e0 stream      0      0                0                0                0                0
+cbef3fe55c1881ea stream      0      0                0                0                0                0
+39a994f1c497705b stream      0      0                0 1536a5a5e69369c9                0                0 /var/run/mDNSResponder
+1536a5a5e69369c9 stream      0      0                0 39a994f1c497705b                0                0
+e84347f4172e3e1b stream      0      0                0 391df5e2ba09b5fe                0                0
+391df5e2ba09b5fe stream      0      0                0 e84347f4172e3e1b                0                0
+b3c9ff54104ebe5c stream      0      0                0 d895d244505b948d                0                0
+Active kernel event sockets
+Proto Recv-Q Send-Q vendor  class  subcl
+kevt       0      0      1      1      2
+kevt       0      0      1      1     14
+kevt       0      0      1      6      1
+kevt       0      0      1      1      6
+kevt       0      0      1      1      1
+kevt       0      0      1      1      7
+kevt       0      0      1      1      1
+kevt       0      0      1      1      2
+kevt       0      0      1      1      2
+kevt       0      0      1      1      2
+kevt       0      0      1      1      3
+kevt       0      0      1      3      3
+kevt       0      0      1      1      0
+Active kernel control sockets
+Proto Recv-Q Send-Q   unit     id name
+kctl       0      0      1      2 com.apple.flow-divert
+kctl       0      0      1      3 com.apple.net.netagent
+kctl       0      0      2      3 com.apple.net.netagent
+kctl       0      0      3      3 com.apple.net.netagent
+kctl       0      0      4      3 com.apple.net.netagent
+kctl       0      0      5      3 com.apple.net.netagent
+kctl       0      0      6      3 com.apple.net.netagent
+kctl       0      0      7      3 com.apple.net.netagent
+kctl       0      0      8      3 com.apple.net.netagent

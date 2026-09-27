@@ -1,0 +1,35 @@
+   Device Identifier:         disk3
+   Device Node:               /dev/disk3
+   Whole:                     Yes
+   Part of Whole:             disk3
+   Device / Media Name:       APPLE SSD AP2048Z
+
+   Volume Name:               Not applicable (no file system)
+   Mounted:                   Not applicable (no file system)
+   File System:               None
+
+   Content (IOContent):       EF57347C-0000-11AA-AA11-00306543ECAC
+   OS Can Be Installed:       No
+   Media Type:                通用
+   Protocol:                  Apple Fabric
+   SMART Status:              Verified
+   Disk / Partition UUID:     52898C91-3C4E-4A57-A151-020FF75C2B33
+
+   Disk Size:                 2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
+   Device Block Size:         4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          Not applicable (no file system)
+
+   Device Location:           Internal
+   Removable Media:           Fixed
+
+   Solid State:               Yes
+   Virtual:                   Yes
+   Hardware AES Support:      Yes
+
+   This disk is an APFS Container.  APFS Information:
+   APFS Physical Store:       disk0s2
+   Fusion Drive:              No
+

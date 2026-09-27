@@ -1,0 +1,41 @@
+2026-09-24 16:18:40 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 16:18:40 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          292       	
+2026-09-24 16:45:23 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 16:45:23 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          293       	
+2026-09-24 17:01:58 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 17:01:58 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          294       	
+2026-09-24 17:18:01 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 7 secs    
+2026-09-24 17:18:01 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          295       	
+2026-09-24 17:29:24 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 7 secs    
+2026-09-24 17:29:24 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          296       	
+2026-09-24 17:46:00 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 17:46:00 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          297       	
+2026-09-24 18:03:16 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 18:03:16 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          298       	
+2026-09-24 18:19:15 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 18:19:15 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          299       	
+2026-09-24 18:35:19 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/SleepService Using BATT (Charge:100%) 2 secs    
+2026-09-24 18:35:19 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          300       	
+2026-09-24 18:47:02 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to NUB.SPMI0Sw3IRQ nub-spmi0.0x02 rtc/Maintenance Using BATT (Charge:100%) 5 secs    
+2026-09-24 18:47:02 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          301       	
+2026-09-24 19:02:55 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 6 secs    
+2026-09-24 19:02:55 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          302       	
+2026-09-24 19:03:56 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 6 secs    
+2026-09-24 19:03:56 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          303       	
+2026-09-24 19:04:57 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 6 secs    
+2026-09-24 19:04:57 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          304       	
+2026-09-24 19:06:03 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 5 secs    
+2026-09-24 19:06:03 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          305       	
+2026-09-24 19:07:09 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 6 secs    
+2026-09-24 19:07:09 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          306       	
+2026-09-24 19:08:02 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 7 secs    
+2026-09-24 19:08:02 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          307       	
+2026-09-24 19:09:02 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/ Using BATT (Charge:100%) 6 secs    
+2026-09-24 19:09:02 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          308       	
+2026-09-24 19:09:08 +0800 DarkWake            	DarkWake from Deep Idle [CDNP] : due to smc.70070000 wifibt SMC.OutboxNotEmpty/UserActivity Assertion Using BATT (Charge:100%) 0 secs    
+2026-09-24 19:09:08 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          309       	
+2026-09-24 19:09:08 +0800 Wake                	DarkWake to FullWake from Deep Idle [CDNVA] : due to UserActivity Assertion Using BATT (Charge:100%)           
+2026-09-24 19:09:08 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          309       	
+2026-09-25 20:28:03 +0800 Wake                	Wake from Deep Idle [CDNVA] : due to smc.70070000 lid SMC.OutboxNotEmpty/UserActivity Assertion Using AC (Charge:34%)           
+2026-09-25 20:28:03 +0800 HibernateStats      	hibmode=3 standbydelaylow=0 standbydelayhigh=0                             	          310       	
+##PMSETLOGDONE lines=352920 matches=340 shown=40

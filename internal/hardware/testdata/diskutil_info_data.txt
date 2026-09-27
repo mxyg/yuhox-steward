@@ -1,0 +1,51 @@
+   Device Identifier:         disk3s5
+   Device Node:               /dev/disk3s5
+   Whole:                     No
+   Part of Whole:             disk3
+
+   Volume Name:               Data
+   Mounted:                   Yes
+   Mount Point:               /System/Volumes/Data
+
+   Partition Type:            41504653-0000-11AA-AA11-00306543ECAC
+   File System Personality:   APFS
+   Type (Bundle):             apfs
+   Name (User Visible):       APFS
+   Owners:                    Enabled
+
+   OS Can Be Installed:       Yes
+   Booter Disk:               disk3s2
+   Recovery Disk:             disk3s3
+   Media Type:                通用
+   Protocol:                  Apple Fabric
+   SMART Status:              Verified
+   Volume UUID:               B0268F65-0349-4DAC-AEAB-3C542202D9B6
+   Disk / Partition UUID:     B0268F65-0349-4DAC-AEAB-3C542202D9B6
+
+   Disk Size:                 2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
+   Device Block Size:         4096 Bytes
+
+   Volume Used Space:         1.1 TB (1052735225856 Bytes) (exactly 2056123488 512-Byte-Units)
+   Container Total Space:     2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
+   Container Free Space:      910.3 GB (910299717632 Bytes) (exactly 1777929136 512-Byte-Units)
+   Allocation Block Size:     4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           No
+   Volume Read-Only:          No
+
+   Device Location:           Internal
+   Removable Media:           Fixed
+
+   Solid State:               Yes
+   Hardware AES Support:      Yes
+
+   This disk is an APFS Volume.  APFS Information:
+   APFS Container:            disk3
+   APFS Physical Store:       disk0s2
+   Fusion Drive:              No
+   APFS Volume Group:         B0268F65-0349-4DAC-AEAB-3C542202D9B6
+   FileVault:                 No
+   Sealed:                    No
+   Locked:                    No
+

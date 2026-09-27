@@ -1,0 +1,7 @@
+DNS configuration (for scoped queries)
+
+resolver #1
+  nameserver[0] : 114.114.114.114
+  if_index : 14 (en0)
+  flags    : Scoped, Request A records
+  reach    : 0x00000002 (Reachable)

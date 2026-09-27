@@ -1,0 +1,4 @@
+/Users/liuman/esp/esp-idf-5.5.3.zip
+/Users/liuman/乐居/手册/预警管理系统.mp4
+/Users/liuman/乐居/2024年会/全程2小时内.mp4
+/Users/liuman/乐居/老年大学/民政.mp4

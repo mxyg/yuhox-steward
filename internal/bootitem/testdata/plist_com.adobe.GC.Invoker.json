@@ -1,0 +1,1 @@
+{"ProgramArguments":["\/Library\/Application Support\/Adobe\/AdobeGCClient\/agcinvokerutility","-mode=scheduled"],"Label":"com.adobe.GC.Scheduler-1.0","StartCalendarInterval":{"Hour":6,"Minute":52},"Program":"\/Library\/Application Support\/Adobe\/AdobeGCClient\/agcinvokerutility"}

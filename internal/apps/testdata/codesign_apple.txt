@@ -1,0 +1,14 @@
+Executable=/System/Applications/Calculator.app/Contents/MacOS/Calculator
+Identifier=com.apple.calculator
+Format=app bundle with Mach-O universal (x86_64 arm64e)
+CodeDirectory v=20400 size=13037 flags=0x0(none) hashes=397+7 location=embedded
+Platform identifier=16
+Signature size=4442
+Authority=Software Signing
+Authority=Apple Code Signing Certification Authority
+Authority=Apple Root CA
+Signed Time=Jul 12, 2025 at 14:34:05
+Info.plist entries=34
+TeamIdentifier=not set
+Sealed Resources version=2 rules=2 files=0
+Internal requirements count=1 size=68

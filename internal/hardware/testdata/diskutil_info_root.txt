@@ -1,0 +1,66 @@
+   Device Identifier:         disk3s1s1
+   Device Node:               /dev/disk3s1s1
+   Whole:                     No
+   Part of Whole:             disk3
+
+   Volume Name:               Macintosh HD
+   Mounted:                   Yes
+   Mount Point:               /
+
+   Partition Type:            41504653-0000-11AA-AA11-00306543ECAC
+   File System Personality:   APFS
+   Type (Bundle):             apfs
+   Name (User Visible):       APFS
+   Owners:                    Enabled
+
+   OS Can Be Installed:       No
+   Booter Disk:               disk3s2
+   Recovery Disk:             disk3s3
+   Media Type:                通用
+   Protocol:                  Apple Fabric
+   SMART Status:              Verified
+   Volume UUID:               C8FF4ACB-4624-4931-98D6-349951076E9E
+   Disk / Partition UUID:     C8FF4ACB-4624-4931-98D6-349951076E9E
+
+   Disk Size:                 2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
+   Device Block Size:         4096 Bytes
+
+   Volume Used Space:         14.6 GB (14551642112 Bytes) (exactly 28421176 512-Byte-Units)
+   Container Total Space:     2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
+   Container Free Space:      910.3 GB (910325043200 Bytes) (exactly 1777978600 512-Byte-Units)
+   Allocation Block Size:     4096 Bytes
+
+   Media OS Use Only:         No
+   Media Read-Only:           Yes
+   Volume Read-Only:          Yes (read-only mount flag set)
+
+   Device Location:           Internal
+   Removable Media:           Fixed
+
+   Solid State:               Yes
+   Hardware AES Support:      Yes
+
+   This disk is an APFS Volume Snapshot.  APFS Information:
+   APFS Snapshot Name:        com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9
+   APFS Snapshot UUID:        C8FF4ACB-4624-4931-98D6-349951076E9E
+   APFS Container:            disk3
+   APFS Physical Store:       disk0s2
+   Fusion Drive:              No
+   APFS Volume Group:         B0268F65-0349-4DAC-AEAB-3C542202D9B6
+   EFI Driver In macOS:       2332140013000000
+   Encrypted:                 No
+   FileVault:                 No
+   Sealed:                    Broken
+   Locked:                    No
+
+   APFS Snapshots are defined upon this APFS Volume.  Snapshot list:
+   Snapshot UUID:             C8FF4ACB-4624-4931-98D6-349951076E9E
+   Name:                      com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9
+   XID:                       57
+   Snapshot UUID:             A1DEFE43-6A29-4610-BF00-3E7D189CAAA5
+   Name:                      com.apple.os.update-77F6933FD152793B4686A6289294AB2E4FB4DF86BBECF82D3D0CB3E72450D35F4E8C720F15EE29AC6E2F73865EAE1C0E
+   XID:                       2633646
+   Snapshot UUID:             7F7CF528-261A-4C8F-9E6D-F4D1F1086C19
+   Name:                      com.apple.os.update-MSUPrepareUpdate
+   XID:                       2633653
+

@@ -1,0 +1,59 @@
+Storage:
+
+    Macintosh HD:
+
+      Free: 910.33 GB (910,325,022,720 bytes)
+      Capacity: 2 TB (1,995,218,165,760 bytes)
+      Mount Point: /System/Volumes/Update/mnt1
+      File System: APFS
+      Writable: Yes
+      Ignore Ownership: No
+      BSD Name: disk3s1
+      Volume UUID: C0EEA147-3655-4B35-B98E-97B79E2F76DE
+      Physical Drive:
+          Device Name: APPLE SSD AP2048Z
+          Media Name: AppleAPFSMedia
+          Medium Type: SSD
+          Protocol: Apple Fabric
+          Internal: Yes
+          Partition Map Type: Unknown
+          S.M.A.R.T. Status: Verified
+
+    Data:
+
+      Free: 910.33 GB (910,325,022,720 bytes)
+      Capacity: 2 TB (1,995,218,165,760 bytes)
+      Mount Point: /System/Volumes/Data
+      File System: APFS
+      Writable: Yes
+      Ignore Ownership: No
+      BSD Name: disk3s5
+      Volume UUID: B0268F65-0349-4DAC-AEAB-3C542202D9B6
+      Physical Drive:
+          Device Name: APPLE SSD AP2048Z
+          Media Name: AppleAPFSMedia
+          Medium Type: SSD
+          Protocol: Apple Fabric
+          Internal: Yes
+          Partition Map Type: Unknown
+          S.M.A.R.T. Status: Verified
+
+    Macintosh HD:
+
+      Free: 910.33 GB (910,325,022,720 bytes)
+      Capacity: 2 TB (1,995,218,165,760 bytes)
+      Mount Point: /
+      File System: APFS
+      Writable: No
+      Ignore Ownership: No
+      BSD Name: disk3s1s1
+      Volume UUID: C8FF4ACB-4624-4931-98D6-349951076E9E
+      Physical Drive:
+          Device Name: APPLE SSD AP2048Z
+          Media Name: AppleAPFSMedia
+          Medium Type: SSD
+          Protocol: Apple Fabric
+          Internal: Yes
+          Partition Map Type: Unknown
+          S.M.A.R.T. Status: Verified
+

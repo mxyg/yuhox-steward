@@ -1,0 +1,8 @@
+hw.model: Mac16,5
+machdep.cpu.brand_string: Apple M4 Max
+hw.memsize: 68719476736
+hw.ncpu: 16
+hw.logicalcpu: 16
+hw.physicalcpu: 16
+hw.optional.arm64: 1
+vm.swapusage: total = 1024.00M  used = 254.19M  free = 769.81M  (encrypted)

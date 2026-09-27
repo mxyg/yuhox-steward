@@ -1,0 +1,40 @@
+Bluetooth:
+
+      Bluetooth Controller:
+          Address: 84:2F:57:A2:C3:82
+          State: On
+          Chipset: BCM_4388C2
+          Discoverable: Off
+          Firmware Version: 22.5.190.754
+          Product ID: 0x4A3C
+          Supported services: 0x392039 < HFP AVRCP A2DP HID Braille LEA AACP GATT SerialPort >
+          Transport: PCIe
+          Vendor ID: 0x004C (Apple)
+      Not Connected:
+          Keychron K10:
+              Address: DC:2C:26:41:09:F9
+              Vendor ID: 0x05AC
+              Product ID: 0x024F
+              Firmware Version: 1.0.6
+              Minor Type: Keyboard
+          lm:
+              Address: 5C:13:CC:BC:EB:C9
+              RSSI: -49
+          lmwatch:
+              Address: E4:50:EB:1B:D2:24
+          Mi Soundbar:
+              Address: EC:FA:5C:BA:D6:CE
+              Vendor ID: 0x099A
+              Product ID: 0x0500
+              Firmware Version: 1.1.11
+              Minor Type: Headset
+          MX Anywhere 3:
+              Address: F8:D1:05:41:6A:0E
+              Minor Type: Mouse
+          SHEYIN X7Air:
+              Address: 10:6D:FA:DD:48:0D
+              Vendor ID: 0x05D6
+              Product ID: 0x000A
+              Firmware Version: 2.4.0
+              Minor Type: Headset
+

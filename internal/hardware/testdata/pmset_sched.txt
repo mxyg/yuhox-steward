@@ -1,0 +1,2 @@
+Scheduled power events:
+ [0]  wake at 09/26/2026 19:29:56 by 'ToDesk_Service'

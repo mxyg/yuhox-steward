@@ -1,0 +1,41 @@
+Thunderbolt/USB4:
+
+    Thunderbolt/USB4 Bus 2:
+
+      Vendor Name: Apple Inc.
+      Device Name: MacBook Pro
+      UID: 0x05AC12A9D4BAB002
+      Route String: 0
+      Domain UUID: 3099D67F-DDE0-45FF-8FDC-3A26C53E627A
+      Port:
+          Status: No device connected
+          Link Status: 0x100
+          Speed: Up to 120 Gb/s
+          Receptacle: 3
+
+    Thunderbolt/USB4 Bus 1:
+
+      Vendor Name: Apple Inc.
+      Device Name: MacBook Pro
+      UID: 0x05AC12A9D4BAB001
+      Route String: 0
+      Domain UUID: C6040BBC-1AB0-4730-BDA7-28129AAE5E32
+      Port:
+          Status: No device connected
+          Link Status: 0x100
+          Speed: Up to 120 Gb/s
+          Receptacle: 2
+
+    Thunderbolt/USB4 Bus 0:
+
+      Vendor Name: Apple Inc.
+      Device Name: MacBook Pro
+      UID: 0x05AC12A9D4BAB000
+      Route String: 0
+      Domain UUID: 8ED7E62F-919C-4AF2-8630-F0030C4F1CC6
+      Port:
+          Status: No device connected
+          Link Status: 0x100
+          Speed: Up to 120 Gb/s
+          Receptacle: 1
+

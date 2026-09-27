@@ -1,0 +1,14 @@
+Executable=/Applications/Audacity.app/Contents/MacOS/Wrapper
+Identifier=org.audacityteam.audacity
+Format=app bundle with Mach-O universal (x86_64 arm64)
+CodeDirectory v=20500 size=773 flags=0x10000(runtime) hashes=13+7 location=embedded
+Signature size=9059
+Authority=Developer ID Application: Dmitri Vedenko (AWEYX923UX)
+Authority=Developer ID Certification Authority
+Authority=Apple Root CA
+Timestamp=Apr 24, 2024 at 19:46:14
+Info.plist entries=31
+TeamIdentifier=AWEYX923UX
+Runtime Version=14.0.0
+Sealed Resources version=2 rules=13 files=285
+Internal requirements count=1 size=188

@@ -128,6 +128,18 @@ func run(argv []string) error {
 		return c.keepawakeCmd(ctx, argv[1:])
 	case "stats":
 		return c.stats(ctx, argv[1:])
+	case "boot":
+		return c.bootCmd(ctx, argv[1:])
+	case "procs":
+		return c.procsCmd(ctx, argv[1:])
+	case "disk":
+		return c.diskCmd(ctx, argv[1:])
+	case "apps":
+		return c.appsCmd(ctx, argv[1:])
+	case "net":
+		return c.netCmd(ctx, argv[1:])
+	case "hw":
+		return c.hwCmd(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
 	case "actions":
@@ -163,6 +175,33 @@ func usage() {
   keepawake off            撤常亮
   stats [--json]           机器实采一次：CPU、内存、交换、网速、磁盘、前 5 名进程（只读）
   stats --watch [--every 1] 连续实采：先一行 hello，之后一行一份 JSON（界面用它）
+  boot [status|disable|enable]   启动项与后台常驻审计（LaunchAgents/Daemons、登录项、cron、定时）；
+                             disable/enable 只动用户域，改完回读 launchctl 定态
+  procs [status] [--json]  进程实采一趟：按应用归组（谁在烧）、残留与孤儿、内存压力剩余口径
+  procs kill --pid N [--mode grace|force] --json
+                             处置一个 pid：系统关键进程白名单先拦（代码里那张表，清不掉），
+                             台账先落盘再发信号，成没成只认动手后那一遍 ps 回读
+  disk [status] [--json] [--dupes]
+                             空间与垃圾：编目实测（读不到的直说读不到）+ 大文件 + 本地快照；
+                             --dupes 才去查重复文件（要把整棵树走一遍，不跟着每次刷新跑）
+  disk trash --key K [--key K...] --json
+                             把编目里标「可移到废纸篓」的几条移进废纸篓：
+                             动手前先重扫一遍编目，report-only / 读不到的 key 一律拒绝，
+                             成没成只认移完之后的回读
+  apps [status] [--json]     装与卸：四个安装位置实扫（含签名/架构/大小，读不到就写读不到）+ 同名多份
+  apps residue --bundle-id X --json
+                             按包名编目去查残留：列出推定位置并逐一验存在，
+                             「推出 %d 处」与「真存在 %d 处」分开报，不拿前者吓后者
+  apps uninstall --path P [--path P...] --json
+                             把给出来的路径移进废纸篓（系统域/只读域的位置由包内白名单拒绝），
+                             一条失败不中断其余，ok 只在每条都回读验成时为真
+  net [status] [--json] [--budget 20]
+                             网络实读四路：连接表(lsof) / 监听端口与争用 / DNS 与代理 / 谁在走流量(nettop)。
+                             --budget 是给 nettop 那一趟的时限秒数，不是采样窗口；
+                             任何一路读不到只让它自己带一句话，不把别的路已经读到的抹掉
+  hw [status] [--json]       硬件与外设只读审计五块：机器身份 / 电池与温度 / 盘与 SMART /
+                             唤醒源与睡眠设置 / 外设。每条自带来源与「读不到（原因）」；
+                             这一趟要问 system_profiler 七个类型并翻 pmset 日志，本机实测十几秒
   history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
   actions [--json] [--limit 20] 动作台账：什么时候改过哪个系统项、还原了没有（只读）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）
