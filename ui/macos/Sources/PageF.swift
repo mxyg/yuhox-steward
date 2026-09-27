@@ -41,9 +41,10 @@ extension CheckItem {
     var quiet: Bool { status == "ok" }
 }
 
-/// 灯的颜色只由 CheckReport.worst 那一处挑出来的判语决定（Groups.swift）：
+/// 灯的颜色只由那一趟报告自己挑出来的判语决定（Groups.swift）：
 /// 视图不自己扫一遍 items 再判一次，两处判迟早打架。
-private func checkTone(_ worst: String?) -> Tone? {
+/// F 与 H 两页共用这一处 —— 两页的判语都是同一个三词表（ok / warn / unread）。
+func verdictTone(_ worst: String?) -> Tone? {
     switch worst {
     case "warn": return .watch
     case "unread": return .bad
@@ -54,10 +55,16 @@ private func checkTone(_ worst: String?) -> Tone? {
 /// 一条结论一行：判语 + 标题 + 核心那句读数，下面两行小字是「怎么修」和「出处」。
 /// 出处必须跟着：同一句「剩 902 GiB」，statfs 来的和 df 来的两回事，
 /// 而读不到的那一条更要紧 —— 人要能看出它是哪一步没跑成。
-private struct CheckRow: View {
+///
+/// 这一行是 F 与 H 两页共用的：两页的条目形状一字不差（CheckItem，字段名跟着核心的
+/// CheckItem/Finding 走），各自铺一遍就是同一件事有两处代码可改，改一处漏一处。
+/// idPrefix 是那半处差异：两颗片子在不同页上要能被探针分开点名，
+/// 所以「去 B 组」这一颗在 F 页叫 f-go-ghost、在 H 页叫 h-go-ghost。
+struct CheckRow: View {
     let it: CheckItem
     /// 这一条的「去哪儿修」在这版界面里到底有没有一页可去（没做的组不许跳过去吃占位页）。
     let canJump: Bool
+    let idPrefix: String
     let onJump: (String) -> Void
 
     var body: some View {
@@ -84,7 +91,7 @@ private struct CheckRow: View {
                                 .fixedSize(horizontal: false, vertical: true)
                                 .textSelection(.enabled)
                             if canJump && !it.group.isEmpty {
-                                Tap("f-go-\(it.id)", title: "去 \(it.group) 组") { onJump(it.group) }
+                                Tap("\(idPrefix)-go-\(it.id)", title: "去 \(it.group) 组") { onJump(it.group) }
                             }
                         }
                     }
@@ -157,7 +164,7 @@ struct CheckPage: View {
                     let quiet = r.items.filter { $0.quiet }
                     summaryCard(r)
                     Card(title: "要看的那些（\(loud.count) 条）",
-                         tone: checkTone(r.worst), toneId: "check") {
+                         tone: verdictTone(r.worst), toneId: "check") {
                         VStack(alignment: .leading, spacing: 2) {
                             if loud.isEmpty {
                                 Text("这一趟没判出要紧的，也没有读不到的 —— 下面那些是每条的原文。")
@@ -174,7 +181,8 @@ struct CheckPage: View {
     }
 
     @ViewBuilder private func row(_ it: CheckItem) -> some View {
-        CheckRow(it: it, canJump: navGroups.first { $0.code == it.group }?.done == true, onJump: onJump)
+        CheckRow(it: it, canJump: navGroups.first { $0.code == it.group }?.done == true,
+                 idPrefix: "f", onJump: onJump)
     }
 
     private func summaryCard(_ r: CheckReport) -> some View {

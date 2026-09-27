@@ -7,7 +7,7 @@ import Foundation
 // 台账那行"未还原"来自 ledgerLines。视图只摆字、只把点击翻译成一个 Action。
 //
 // 两条硬约束：
-// 1) 未做的八组**零控件**（机判 buttons=0），不许出现按不动的假开关；
+// 1) 没做的那几组**零控件**（机判 buttons=0），不许出现按不动的假开关；
 // 2) 关窗只是 orderOut，守护与断言一律不动。
 
 // === 铺面：由 AppKit 自己铺的实色 ===
@@ -36,7 +36,7 @@ struct SolidPad: NSViewRepresentable {
     }
 }
 
-// === 十组：已做的（A/B/C/D/E/F/G/I）可进，其余灰显 + mono 角标"未做" ===
+// === 十组：done:true 的那些可进（做完了几组由 STEWARD_NAV_DONE 交给探针判），其余灰显 + mono 角标"未做" ===
 struct NavGroup: Identifiable {
     let code: String        // A~J。侧栏字母≠能力矩阵小节字母：对应表在 docs/能力矩阵.md「侧栏那一格 ↔ 本文那一节」
     let title: String
@@ -56,9 +56,7 @@ let navGroups: [NavGroup] = [
     NavGroup(code: "E", title: "网络", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "F", title: "体检与修复", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "G", title: "界面与悬浮球", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "H", title: "桌面与窗口", done: false,
-             note: "多桌面与窗口布局整理。",
-             batch: "S3", canDoNow: "这一批在这里没有可做的；回到菜单栏的入口在标题栏右侧。"),
+    NavGroup(code: "H", title: "桌面与窗口", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "I", title: "硬件与外设", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "J", title: "安全", done: false,
              note: "流氓软件特征、主页劫持、签名异常、自启来源审计。",
@@ -99,6 +97,7 @@ struct MainWindow: View {
                             else if nav.selection == "D" { appsPage }
                             else if nav.selection == "E" { netPage }
                             else if nav.selection == "F" { checkPage }
+                            else if nav.selection == "H" { windowsPage }
                             else if nav.selection == "I" { hwPage }
                             else if nav.selection == "G" { uiPage }
                             else { placeholderPage }
@@ -120,12 +119,15 @@ struct MainWindow: View {
                     .padding(.top, Brand.M.titleStrip)
             }
         }
-        // 进 B/C/F 那一页才取那一趟实采：这些路比守护那几格贵（disk 要走 du/find 扫盘），
+        // 进 B/C/F/H 那一页才取那一趟实采：这些路比守护那几格贵（disk 要走 du/find 扫盘），
         // 挂在 3 秒的 ticker 上等于让软件自己把盘烧了；人停在哪一页，只跑那一页的那一趟。
         // F 只有 2 秒，但它是"问一趟系统"而不是"读一份已有的账"：跟着 ticker 跑
         // 等于每 3 秒向 memory_pressure / launchctl / ps 各要一次答案，而答案两秒内不会变。
+        // D/E/I 三页不在这一串里，故意的：它们各自要 15～60 秒，进页就起跑等于人一翻到这页
+        // 就把机器按住，所以那三页上是「现在查一次」那颗片子（各自那一页的 .none 那一格）。
+        // H 反过来：本机实测 47 毫秒，两趟指针查询，进页取没有等的代价。
         .onChange(of: nav.selection) { code in
-            if code == "B" || code == "C" || code == "F" { model.refreshGroups(for: code) }
+            if code == "B" || code == "C" || code == "F" || code == "H" { model.refreshGroups(for: code) }
         }
         .background(Brand.C.canvas)
         // NSHostingView 会把内容压在标题栏底下（实测内容高 692 = 720-28），
@@ -252,8 +254,11 @@ struct MainWindow: View {
     /// F 页那条「去 B 组」的小片子要走导航：别的页没有跳组的需要，只有这一页的每条结论
     /// 都带着"该去哪儿修"，而那一个地方是同一扇窗口的另一页。
     private var checkPage: some View { CheckPage(model: model, onJump: { nav.selection = $0 }) }
+    /// H 页：这一页也有一条要跳组的（画不出来的窗 → B 组看它属于哪个进程），
+    /// 所以同一颗 onJump 递过去；别的都不跳，这页只读不动别人的桌面。
+    private var windowsPage: some View { WindowsPage(model: model, onJump: { nav.selection = $0 }) }
 
-    // === 没做的两组（H 桌面与窗口 / J 安全）：一行说明 + 排第几批 + 现在能做什么，零控件 ===
+    // === 没做的那一组（J 安全）：一行说明 + 排第几批 + 现在能做什么，零控件 ===
     @ViewBuilder private var placeholderPage: some View {
         let g = navGroups.first { $0.code == nav.selection }
         Card(title: "\(g?.code ?? "") · \(g?.title ?? "")") {

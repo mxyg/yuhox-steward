@@ -43,6 +43,10 @@ final class Model: ObservableObject {
     /// 它两秒一趟，挂在 ticker 上等于让软件自己一直在体检，还把常驻启动项那些读反复问系统要。
     @Published var checkRead: Read<CheckReport> = .none
     @Published var checkRunning = ""
+    /// H 组那一趟（本机实测 47 毫秒：两次指针查询，不起子进程、不扫盘）。
+    /// 它跟 E 页同一个待遇 —— 进页取一次，不挂 3 秒的 ticker：
+    /// 快不等于该一直问，桌面没变的时候问十次得到的是同一份清单。
+    @Published var windowsRead: Read<WindowsReport> = .none
     // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
     private var keepDisplayEdited = false
     // 实采流的生死：有人看才开（球/主窗口/面板），没人看就收掉那条子进程。
@@ -157,6 +161,12 @@ final class Model: ObservableObject {
                 self.loadHW(then)
             } else if page == "F" {
                 self.loadCheck(then)
+            } else if page == "H" {
+                let wr = Core.windows()
+                DispatchQueue.main.async {
+                    self.windowsRead = wr
+                    then?()
+                }
             } else {
                 DispatchQueue.main.async { then?() }
             }
@@ -313,6 +323,7 @@ final class Model: ObservableObject {
                 $0.system.count + $0.power.count + $0.disks.count + $0.wakes.count + $0.periphs.count
             }
         case "F": return one("check", checkRead) { $0.items.count }
+        case "H": return one("windows", windowsRead) { $0.items.count }
         default: return "这一页没有实采"
         }
     }
@@ -718,10 +729,12 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             let page = self.nav.selection
             self.model.refresh {
                 self.model.refreshMetrics {
-                    // B/C/D/E/F/I 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
+                    // B/C/D/E/F/H/I 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
                     // hw 要问 system_profiler 七类）。
                     // 探针必须走同一条路：不然拍到的是"还没取"那一格，判不出页面本身对不对。
-                    if ["B", "C", "D", "E", "F", "I"].contains(page) {
+                    // 这一串名单要跟着页面长：H 组进来的这一轮就差点漏在这儿——漏了的页
+                    // 拍到的是空态那张卡（实测 views=98、reads=…=没取），看着像页面坏了。
+                    if ["B", "C", "D", "E", "F", "H", "I"].contains(page) {
                         // 取回来还要等界面铺出来才数树：理由写在 afterSettle 的注释里。
                         self.model.refreshGroups(for: page) { self.afterSettle { self.writeWindowProbe() } }
                     } else {

@@ -1,0 +1,58 @@
+{
+  "generatedAt": "2026-09-28T02:50:40+08:00",
+  "tookMs": 44,
+  "total": 5,
+  "errors": [],
+  "line": "这台机器现在有 1 块屏、3 扇窗（普通应用窗 2 扇，其中 0 扇在屏外、0 扇全透明、0 扇没有面积；系统窗 1 扇），标题读不到（没给屏幕录制权限）",
+  "scope": "口径（替身核心给的）：这一版只看不动。窗标题这一路没权限。",
+  "worst": "unread",
+  "windowCount": 3,
+  "appWindows": 2,
+  "systemWindows": 1,
+  "offscreen": 0,
+  "ghost": 0,
+  "zeroSized": 0,
+  "titled": 0,
+  "titlesReadable": false,
+  "displayKnown": true,
+  "items": [
+    {"key": "windows", "title": "屏幕上的窗", "status": "ok",
+     "value": "共 3 扇窗：2 扇是普通应用窗（判定只看这些），1 扇是菜单栏/桌面/浮层那些系统窗（只数不判）",
+     "source": "CGWindowListCopyWindowInfo（含不在屏上的那些）", "fix": "", "group": ""},
+    {"key": "displays", "title": "显示器范围", "status": "ok",
+     "value": "1 块屏：主屏 1：1512×982 点（3024×1964 像素）",
+     "source": "CGGetActiveDisplayList + CGDisplayBounds", "fix": "", "group": ""},
+    {"key": "offscreen", "title": "跑到屏外的窗", "status": "ok",
+     "value": "2 扇有面积的普通应用窗都在某一块屏的范围里",
+     "source": "窗口矩形 × 显示器矩形逐个比（同一套全局坐标）", "fix": "", "group": ""},
+    {"key": "ghost", "title": "画不出来的窗", "status": "ok",
+     "value": "2 扇有面积的普通应用窗都不透明", "source": "窗口 alpha 与尺寸（同一趟取数）", "fix": "", "group": ""},
+    {"key": "titles", "title": "窗标题（这一路要看权限）", "status": "unread",
+     "value": "读不到（没给屏幕录制权限）—— 这一趟报得出是哪家的窗，报不出窗里开着什么；这不是「这台机器没有标题」",
+     "source": "CGWindowListCopyWindowInfo 的标题字段",
+     "fix": "在「系统设置 → 隐私与安全性 → 屏幕录制」里放行昱弘设备管家，然后重开这一页", "group": ""}
+  ],
+  "displays": [
+    {"id": 1, "main": true, "bounds": {"x": 0, "y": 0, "w": 1512, "h": 982},
+     "pixelW": 3024, "pixelH": 1964, "resolutionKnown": true,
+     "name": "主屏 1：1512×982 点（3024×1964 像素）"}
+  ],
+  "apps": [
+    {"owner": "替身浏览器", "windows": 2, "pids": [4101], "offscreen": 0, "ghost": 0},
+    {"owner": "替身系统壳", "windows": 1, "pids": [1], "offscreen": 0, "ghost": 0}
+  ],
+  "windows": [
+    {"owner": "替身浏览器", "pid": 4101, "number": 11, "layer": 0, "appWindow": true,
+     "bounds": {"x": 120, "y": 90, "w": 1200, "h": 800}, "alpha": 1,
+     "title": "", "titleRedacted": false,
+     "onDisplay": true, "displayKnown": true, "offscreen": false, "ghost": false, "zeroArea": false},
+    {"owner": "替身浏览器", "pid": 4101, "number": 12, "layer": 0, "appWindow": true,
+     "bounds": {"x": 200, "y": 150, "w": 900, "h": 600}, "alpha": 1,
+     "title": "", "titleRedacted": false,
+     "onDisplay": true, "displayKnown": true, "offscreen": false, "ghost": false, "zeroArea": false},
+    {"owner": "替身系统壳", "pid": 1, "number": 41, "layer": 25, "appWindow": false,
+     "bounds": {"x": 0, "y": 0, "w": 1512, "h": 24}, "alpha": 1,
+     "title": "", "titleRedacted": false,
+     "onDisplay": true, "displayKnown": true, "offscreen": false, "ghost": false, "zeroArea": false}
+  ]
+}

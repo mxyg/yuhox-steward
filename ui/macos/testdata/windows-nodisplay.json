@@ -1,0 +1,51 @@
+{
+  "generatedAt": "2026-09-28T02:51:10+08:00",
+  "tookMs": 39,
+  "total": 5,
+  "errors": ["显示器清单：系统一块屏都没报出来"],
+  "line": "这台机器现在有 显示器范围读不到、2 扇窗（普通应用窗 1 扇，其中 0 扇在屏外、0 扇全透明、0 扇没有面积；系统窗 1 扇），标题读得到",
+  "scope": "口径（替身核心给的）：这一版只看不动。没有屏范围时，屏外那一条判不了。",
+  "worst": "unread",
+  "windowCount": 2,
+  "appWindows": 1,
+  "systemWindows": 1,
+  "offscreen": 0,
+  "ghost": 0,
+  "zeroSized": 0,
+  "titled": 1,
+  "titlesReadable": true,
+  "displayKnown": false,
+  "items": [
+    {"key": "windows", "title": "屏幕上的窗", "status": "ok",
+     "value": "共 2 扇窗：1 扇是普通应用窗（判定只看这些），1 扇是菜单栏/桌面/浮层那些系统窗（只数不判）",
+     "source": "CGWindowListCopyWindowInfo（含不在屏上的那些）", "fix": "", "group": ""},
+    {"key": "displays", "title": "显示器范围", "status": "unread",
+     "value": "读不到（系统一块屏都没报出来）",
+     "source": "CGGetActiveDisplayList + CGDisplayBounds",
+     "fix": "接上屏再查；没有范围的时候，「窗口都挺好」这句话说不出口", "group": ""},
+    {"key": "offscreen", "title": "跑到屏外的窗", "status": "unread",
+     "value": "判不了（没有可用的显示器范围，「在不在屏内」这一回事不存在）",
+     "source": "窗口矩形 × 显示器矩形逐个比（同一套全局坐标）",
+     "fix": "先让「显示器范围」那一条读到，这一条自己就有话了", "group": ""},
+    {"key": "ghost", "title": "画不出来的窗", "status": "ok",
+     "value": "1 扇有面积的普通应用窗都不透明", "source": "窗口 alpha 与尺寸（同一趟取数）", "fix": "", "group": ""},
+    {"key": "titles", "title": "窗标题（这一路要看权限）", "status": "ok",
+     "value": "标题读得到：2 扇窗里 1 扇带着标题", "source": "CGWindowListCopyWindowInfo 的标题字段",
+     "fix": "", "group": ""}
+  ],
+  "displays": [],
+  "apps": [
+    {"owner": "替身浏览器", "windows": 1, "pids": [4101], "offscreen": 0, "ghost": 0},
+    {"owner": "替身系统壳", "windows": 1, "pids": [1], "offscreen": 0, "ghost": 0}
+  ],
+  "windows": [
+    {"owner": "替身浏览器", "pid": 4101, "number": 11, "layer": 0, "appWindow": true,
+     "bounds": {"x": 120, "y": 90, "w": 1200, "h": 800}, "alpha": 1,
+     "title": "替身浏览器 — 首页", "titleRedacted": false,
+     "onDisplay": false, "displayKnown": false, "offscreen": false, "ghost": false, "zeroArea": false},
+    {"owner": "替身系统壳", "pid": 1, "number": 41, "layer": 25, "appWindow": false,
+     "bounds": {"x": 0, "y": 0, "w": 1512, "h": 24}, "alpha": 1,
+     "title": "", "titleRedacted": false,
+     "onDisplay": false, "displayKnown": false, "offscreen": false, "ghost": false, "zeroArea": false}
+  ]
+}

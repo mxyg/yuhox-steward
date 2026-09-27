@@ -49,6 +49,10 @@ case "${1:-} ${2:-}" in
   # F 页那一份体检报告：内容由 ${FAKE_CHECK} 指过来。五档（正常 / 只有一条要紧 / 整条缺判语 /
   # 空表 / 压根不是 JSON）是故意分开给的 —— 界面对这五档印的是五句不同的话，给一份就只考得到其中一句。
   "check --json") [ -f "${FAKE_CHECK:-}" ] && /bin/cat "${FAKE_CHECK}" ;;
+  # H 页那一份窗口与显示器报告：内容由 ${FAKE_WINDOWS} 指过来。
+  # 六档（都在屏内 / 有被点名的窗 / 没给屏幕录制权限 / 一块屏都没读到 / 空表 / 不是 JSON）
+  # 各钉屏幕上的一句不同的话，给一份就只考得到其中一句。
+  "windows --json") [ -f "${FAKE_WINDOWS:-}" ] && /bin/cat "${FAKE_WINDOWS}" ;;
   "lid on") no_change || echo protecting > "${STATE}" ;;
   "lid off") echo off > "${STATE}" ;;
   "keepawake on") no_change || echo true > "${STATE}.ka" ;;

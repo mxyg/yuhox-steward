@@ -388,6 +388,186 @@ struct CheckReport: Codable {
     }
 }
 
+// === H 组「桌面与窗口」：一份 windows --json 的七个形状 ===
+// 判语那一条（worst）与 F 页走的是两条路，故意的：这一趟的「谁最该先看」由核心算好
+// （internal/windows/windows.go 的 worst 函数），界面只把它的字搬过来，不再扫一遍 items。
+// 空串＝核心没说，那一格就不点灯（不补一颗看着安全的绿）。
+
+/// 一扇窗。屏幕坐标是全局「点」（原点在主屏左上角，y 向下），与显示器矩形同一套尺子，
+/// 所以界面上把两个数并排摆出来是安全的 —— 换算发生在核心那一侧。
+struct WinRow: Codable, Identifiable {
+    enum K: String, CodingKey {
+        case owner, pid, number, layer, appWindow, bounds, alpha, title, titleRedacted
+        case onDisplay, displayKnown, offscreen, ghost, zeroArea
+    }
+    let owner: String
+    let pid: Int
+    let number: Int
+    let layer: Int
+    let appWindow: Bool
+    let x: Int
+    let y: Int
+    let w: Int
+    let h: Int
+    let alpha: Double
+    let title: String
+    let titleRedacted: Bool
+    let offscreen: Bool
+    let ghost: Bool
+    let zeroArea: Bool
+
+    /// 窗口编号（CGWindowID）在同一台机器上会重号，pid 也一样；两把拼起来才是这一趟里的行身份。
+    var id: String { "\(owner)/\(pid)#\(number)" }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        owner = try c.decodeIfPresent(String.self, forKey: .owner) ?? ""
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? 0
+        number = try c.decodeIfPresent(Int.self, forKey: .number) ?? 0
+        // 层读不到按 -1：那一档在核心里等同「不是 0 层」，界面上也就不拿它下结论。
+        layer = try c.decodeIfPresent(Int.self, forKey: .layer) ?? -1
+        appWindow = try c.decodeIfPresent(Bool.self, forKey: .appWindow) ?? false
+        if let b = try? c.decode(WinBounds.self, forKey: .bounds) {
+            x = b.x; y = b.y; w = b.w; h = b.h
+        } else {
+            x = 0; y = 0; w = 0; h = 0
+        }
+        alpha = try c.decodeIfPresent(Double.self, forKey: .alpha) ?? 0
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        titleRedacted = try c.decodeIfPresent(Bool.self, forKey: .titleRedacted) ?? false
+        offscreen = try c.decodeIfPresent(Bool.self, forKey: .offscreen) ?? false
+        ghost = try c.decodeIfPresent(Bool.self, forKey: .ghost) ?? false
+        zeroArea = try c.decodeIfPresent(Bool.self, forKey: .zeroArea) ?? false
+    }
+}
+
+/// 矩形单独一个结构体只为解码用：Swift 这边四个字段摊平了好摆给视图，
+/// 两边共用一份 JSON 形状，键名仍是 Go 侧那四个。
+private struct WinBounds: Codable {
+    enum K: String, CodingKey { case x, y, w, h }
+    let x: Int
+    let y: Int
+    let w: Int
+    let h: Int
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        x = try c.decodeIfPresent(Int.self, forKey: .x) ?? 0
+        y = try c.decodeIfPresent(Int.self, forKey: .y) ?? 0
+        w = try c.decodeIfPresent(Int.self, forKey: .w) ?? 0
+        h = try c.decodeIfPresent(Int.self, forKey: .h) ?? 0
+    }
+}
+
+/// 一块屏。名字（name）是核心起的、带着点与像素两档尺寸；界面不自己拼第二份。
+struct WinDisplay: Codable, Identifiable {
+    enum K: String, CodingKey { case id, main, bounds, pixelW, pixelH, resolutionKnown, name }
+    let id: Int
+    let main: Bool
+    let x: Int
+    let y: Int
+    let w: Int
+    let h: Int
+    let pixelW: Int
+    let pixelH: Int
+    let resolutionKnown: Bool
+    let name: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        id = try c.decodeIfPresent(Int.self, forKey: .id) ?? 0
+        main = try c.decodeIfPresent(Bool.self, forKey: .main) ?? false
+        if let b = try? c.decode(WinBounds.self, forKey: .bounds) {
+            x = b.x; y = b.y; w = b.w; h = b.h
+        } else {
+            x = 0; y = 0; w = 0; h = 0
+        }
+        pixelW = try c.decodeIfPresent(Int.self, forKey: .pixelW) ?? 0
+        pixelH = try c.decodeIfPresent(Int.self, forKey: .pixelH) ?? 0
+        resolutionKnown = try c.decodeIfPresent(Bool.self, forKey: .resolutionKnown) ?? false
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+    }
+}
+
+/// 一家应用在这一趟里有几扇窗。核心已按窗数排好序，界面不再重排（重排＝第二个答案）。
+struct WinApp: Codable, Identifiable {
+    enum K: String, CodingKey { case owner, windows, pids, offscreen, ghost }
+    let owner: String
+    let windows: Int
+    let pids: [Int]
+    let offscreen: Int
+    let ghost: Int
+    var id: String { owner }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        owner = try c.decodeIfPresent(String.self, forKey: .owner) ?? ""
+        windows = try c.decodeIfPresent(Int.self, forKey: .windows) ?? 0
+        pids = try c.decodeIfPresent([Int].self, forKey: .pids) ?? []
+        offscreen = try c.decodeIfPresent(Int.self, forKey: .offscreen) ?? 0
+        ghost = try c.decodeIfPresent(Int.self, forKey: .ghost) ?? 0
+    }
+}
+
+struct WindowsReport: Codable {
+    enum K: String, CodingKey {
+        case generatedAt, tookMs, items, total, errors, line, scope, worst
+        case windows, apps, displays, windowCount, appWindows, systemWindows
+        case offscreen, ghost, zeroSized, titled, titlesReadable, displayKnown
+    }
+    let items: [CheckItem]
+    let total: Int
+    let errors: [String]
+    let line: String
+    let scope: String
+    let worstRaw: String
+    let tookMs: Int64
+    let generatedAt: String
+    let windows: [WinRow]
+    let apps: [WinApp]
+    let displays: [WinDisplay]
+    let windowCount: Int
+    let appWindows: Int
+    let systemWindows: Int
+    let offscreen: Int
+    let ghost: Int
+    let zeroSized: Int
+    let titled: Int
+    let titlesReadable: Bool
+    let displayKnown: Bool
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        items = (try? c.decode([CheckItem].self, forKey: .items)) ?? []
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        scope = try c.decodeIfPresent(String.self, forKey: .scope) ?? ""
+        worstRaw = try c.decodeIfPresent(String.self, forKey: .worst) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+        generatedAt = try c.decodeIfPresent(String.self, forKey: .generatedAt) ?? ""
+        windows = (try? c.decode([WinRow].self, forKey: .windows)) ?? []
+        apps = (try? c.decode([WinApp].self, forKey: .apps)) ?? []
+        displays = (try? c.decode([WinDisplay].self, forKey: .displays)) ?? []
+        windowCount = try c.decodeIfPresent(Int.self, forKey: .windowCount) ?? 0
+        appWindows = try c.decodeIfPresent(Int.self, forKey: .appWindows) ?? 0
+        systemWindows = try c.decodeIfPresent(Int.self, forKey: .systemWindows) ?? 0
+        offscreen = try c.decodeIfPresent(Int.self, forKey: .offscreen) ?? 0
+        ghost = try c.decodeIfPresent(Int.self, forKey: .ghost) ?? 0
+        zeroSized = try c.decodeIfPresent(Int.self, forKey: .zeroSized) ?? 0
+        titled = try c.decodeIfPresent(Int.self, forKey: .titled) ?? 0
+        titlesReadable = try c.decodeIfPresent(Bool.self, forKey: .titlesReadable) ?? false
+        displayKnown = try c.decodeIfPresent(Bool.self, forKey: .displayKnown) ?? false
+    }
+
+    var empty: Bool { items.isEmpty }
+
+    /// 被点名的窗：屏外的与画不出来的那两族，核心已经逐扇标好了。
+    /// 界面只做一次 filter，不重判、不重排（"哪一扇有毛病"的口径在 derive 那一处）。
+    var bad: [WinRow] { windows.filter { $0.offscreen || $0.ghost } }
+
+    var worst: String? { worstRaw.isEmpty ? nil : worstRaw }
+}
+
 extension Core {
     static func procs() -> Read<ProcsReport> {
         read(["procs", "--json"], { (try? JSONDecoder().decode(ProcsReport.self, from: $0)) })
@@ -418,6 +598,11 @@ extension Core {
     /// 那两路是 C/D 两页的活，体检页只把它们指过去。
     static func check() -> Read<CheckReport> {
         read(["check", "--json"], { (try? JSONDecoder().decode(CheckReport.self, from: $0)) })
+    }
+    /// H 组那一趟：一屏窗口与几块屏，本机实测 47 毫秒（两次指针查询，不起子进程）。
+    /// 因为它这么便宜，它跟着进页取，不需要 I/F 那两页的「正在查」那一句。
+    static func windows() -> Read<WindowsReport> {
+        read(["windows", "--json"], { (try? JSONDecoder().decode(WindowsReport.self, from: $0)) })
     }
     /// 残留是按包名**推**出来的位置清单，所以一次只问一个应用：
     /// 一次给全机器推一遍会把别人的支持目录也报成"这个应用的残留"。

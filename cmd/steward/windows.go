@@ -41,7 +41,9 @@ func (c *core) windowsCmd(ctx context.Context, argv []string) error {
 			fmt.Println("== 窗最多的几家 ==")
 			for i, a := range rep.Apps {
 				if i >= 8 {
-					fmt.Printf("  …另外 %d 家没列（一家一扇）\n", len(rep.Apps)-i)
+					// 不说「一家一扇」：剩下那些家各有几扇，这一处没数过；
+					// 括号里填一个想当然的数就是给人看的一句假话。
+					fmt.Printf("  …另外 %d 家没列\n", len(rep.Apps)-i)
 					break
 				}
 				tail := ""
