@@ -19,8 +19,13 @@ enum Brand {
         static let ink = Color(hex: 0x101B2E)
         static let ink2 = Color(hex: 0x33496B)
         static let muted = Color(hex: 0x5B6980)
-        static let faint = Color(hex: 0x94A3B8)
-        static let line = Color(hex: 0xCBD5E1)
+        static let faint = Color(hex: faintRaw)
+        // 悬浮球那几支也要 Raw：球的判据读的是它自己画出来的像素（探针把球面采成位图），
+        // 按视图身份采色那一条路要 UInt32。理由同 shaftRaw，别处再写一遍十六进制就算破口。
+        static let lineRaw: UInt32 = 0xCBD5E1
+        static let line = Color(hex: lineRaw)
+        static let paperRaw: UInt32 = 0xE8EDF4
+        static let faintRaw: UInt32 = 0x94A3B8
         static let lineSoft = Color(hex: 0xE2E8F0)
         static let lineStrong = Color(hex: 0xA6BBDB)
         static let canvas = Color(hex: 0xF7F9FC)     // 窗口底
@@ -28,7 +33,7 @@ enum Brand {
         static let card = Color(hex: cardRaw)
         static let sunken = Color(hex: 0xEEF2F8)     // 陷进去的面（读数槽）
         static let vent = Color(hex: 0xF0F2F6)
-        static let paper = Color(hex: 0xE8EDF4)
+        static let paper = Color(hex: paperRaw)
         // 深底（台面/左栏）上的正文。品牌里这一档就叫 paper：
         // 05-网站 的 bg-shaft 一律配 text-paper（parts.tsx:33、AuthApp.tsx:112），
         // 次级字配 faint。onXi 是曦金底上的墨，压到深底上读不出来（截图实测）。
@@ -45,7 +50,8 @@ enum Brand {
         static let warn = Color(hex: warnRaw)
         static let alarmRaw: UInt32 = 0xC0392B
         static let alarm = Color(hex: alarmRaw)
-        static let alarmLit = Color(hex: 0xF0A8A0)   // 深底上的告警（app.css 的 --color-alarm-lit）
+        static let alarmLit = Color(hex: alarmLitRaw)   // 深底上的告警（app.css 的 --color-alarm-lit）
+        static let alarmLitRaw: UInt32 = 0xF0A8A0
     }
 
     // 字号只有这一处数字（app.css 的 --text-*，11 档）；Font 与行高都从这里派生。
@@ -111,6 +117,9 @@ enum Brand {
         static let navWidth: CGFloat = 216
         static let cardBorder: CGFloat = 1
         static let ballDiameter: CGFloat = 80
+        // 悬浮球盘面的不透明度：球要让人看出桌面在它后面，但字得读得清。
+        // 0.92 是"扫一眼不打扰"那一档；这条只在球壳用，别处不许再写一遍。
+        static let ballAlpha: CGFloat = 0.92
         // 主窗口起屏尺寸（规格 §6：1040×720 起，可放大）。
         static let winW: CGFloat = 1040
         static let winH: CGFloat = 720

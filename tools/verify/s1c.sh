@@ -322,6 +322,55 @@ else
   ball_case "-"                         "why=还没取到实采"
 fi
 
-printf '\n本脚本覆盖 S1-c 三批：实采面（0～4）、品牌与主窗口（5～7）、悬浮球读数（8）。\n'
+note "9. 悬浮球壳：真开一颗球，量窗口属性与渲染像素（不吃桌面截图）"
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  # 期望值仍然只从 tokens.ts 出。第 6 节那份 SPEC 里没有 ball_* 这四支，
+  # 单独取一份：拿界面自己的 Brand.swift 当期望值＝让被验的东西自己出题。
+  BSPEC="$(/usr/bin/python3 - "${TOKENS}" <<'PY'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+def g(k):
+    m = re.search(r"\b" + k + r":\s*'#([0-9A-Fa-f]{6})'", src)
+    if not m:
+        print("真源里找不到 token " + k, file=sys.stderr)
+        sys.exit(1)
+    return m.group(1).upper()
+print("ball_disc=%s,ball_cpu=%s,ball_base=%s,ball_mem=%s"
+      % (g("shaft"), g("xi"), g("line"), g("paper")))
+PY
+)"
+  if [ -z "${BSPEC}" ]; then
+    bad "球的规格没从 tokens.ts 取出来（采色判据全部作废）"
+  else
+    ok "球的四支采色规格取自真源：${BSPEC}"
+    # 连跑两遍：第二遍专供量本机渲染抖动，容差 = 抖动 + 2（不许拍脑袋给）。
+    for i in 1 2; do
+      STEWARD_COLOR_SPEC="${BSPEC}" "${SW}" --ball-shell "${FIX}/stats-ok.json" \
+        --secs 3 --drag >"${WORK}/ball${i}.txt" 2>&1
+    done
+    if [ ! -s "${WORK}/ball1.txt" ]; then
+      bad "球壳探针第一遍没出读数（空文件）：后面每一条都是空的"
+    fi
+    /usr/bin/python3 "${HERE}/s1c_ball.py" \
+      "${WORK}/ball1.txt" "${WORK}/ball2.txt" "${BSPEC}" >"${WORK}/j9.txt" 2>&1
+    JR=$?
+    if [ ! -s "${WORK}/j9.txt" ]; then
+      bad "判据程序没出结论（退出 ${JR}）：空输出不等于全绿"
+      [ -f "${WORK}/j9.txt" ] && /usr/bin/head -5 "${WORK}/j9.txt" | /usr/bin/sed 's/^/    /'
+    fi
+    while IFS= read -r line; do
+      case "${line}" in
+        'OK '*)   ok "${line#OK }" ;;
+        'BAD '*)  bad "${line#BAD }" ;;
+        'INFO '*) printf '  · %s\n' "${line#INFO }" ;;
+        *)        printf '  %s\n' "${line}" ;;
+      esac
+    done < "${WORK}/j9.txt"
+  fi
+fi
+
+printf '\n本脚本覆盖 S1-c 三批：实采面（0～4）、品牌与主窗口（5～7）、悬浮球（8～9）。\n'
 printf '退出码 %s\n' "${FAIL}"
 exit "${FAIL}"

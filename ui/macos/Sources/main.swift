@@ -57,6 +57,12 @@ case "--brand-probe":
     // 曦金/绀两色从渲染像素回读：这两支是品牌最要紧的两块面，
     // 而主按钮走的是 xiRaw，采它抓不到 SwiftUI 那一支 xi 被改色。
     print(markProbe())
+case "--ball-shell":
+    // 把球真开出来量它自己：--drag 那一路还要代码合成一次拖动（按下→拖→松手）。
+    let path = argv.count > 1 ? argv[1] : "-"
+    let secs = argv.contains("--secs") ? (Double(argv[argv.firstIndex(of: "--secs")! + 1]) ?? 4) : 4
+    runBallProbe(ballRead(fixture(path, StatsSnapshot.decode)),
+                 secs: secs, drag: argv.contains("--drag"))
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)
