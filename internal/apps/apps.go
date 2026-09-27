@@ -15,11 +15,19 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
 	"github.com/yuhox/steward/internal/execx"
 )
+
+// appWorkers 是同时读几个应用。这个数不是手感，是 2026-09-28 的实测算出来的：
+// 这台机器 150 个应用串行读到 65.9 秒（每个四到五条外部命令，du 那条要进包数块），
+// 而界面等不起的那条线是 25 秒——串行怎么调预算都装不进去。
+// 这些命令的时间大部分花在等 IO，不在等 CPU，所以并发数按"盘还扛得住几个同时开的 du"给：
+// 再往上加就是 du 之间互相抢同一块盘，墙钟不再往下走。
+const appWorkers = 6
 
 type App struct {
 	Name      string `json:"name"`
@@ -68,6 +76,11 @@ type root struct {
 func scan(ctx context.Context, r execx.Runner, roots []root) Report {
 	t0 := time.Now()
 	var rep Report
+	type target struct {
+		path   string
+		system bool
+	}
+	var jobs []target
 	for _, rt := range roots {
 		entries, err := os.ReadDir(rt.dir)
 		if err != nil {
@@ -81,9 +94,33 @@ func scan(ctx context.Context, r execx.Runner, roots []root) Report {
 			if !e.IsDir() || !strings.HasSuffix(e.Name(), ".app") {
 				continue // 只有 .app 才算应用；文件夹、散文件不算（不猜）
 			}
-			rep.Apps = append(rep.Apps, readApp(ctx, r, filepath.Join(rt.dir, e.Name()), rt.system))
+			jobs = append(jobs, target{path: filepath.Join(rt.dir, e.Name()), system: rt.system})
 		}
 	}
+	// 结果按槽位装回，不用 append：并发下 append 的先后是随机的，而这份清单要能
+	// 连跑两遍对得上（专测钉这一条），也要让界面每次刷新看到的是同一串。
+	apps := make([]App, len(jobs))
+	workers := appWorkers
+	if workers > len(jobs) {
+		workers = len(jobs)
+	}
+	var wg sync.WaitGroup
+	next := make(chan int)
+	for w := 0; w < workers; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range next {
+				apps[j] = readApp(ctx, r, jobs[j].path, jobs[j].system)
+			}
+		}()
+	}
+	for i := range jobs {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	rep.Apps = apps
 	rep.Duplicates = findDuplicates(rep.Apps)
 	rep.Line = summaryLine(rep)
 	rep.TookMs = time.Since(t0).Milliseconds()
