@@ -8,12 +8,12 @@
    Mounted:                   Not applicable (no file system)
    File System:               None
 
-   Content (IOContent):       EF57347C-0000-11AA-AA11-00306543ECAC
+   Content (IOContent):       94a07655-d883-9ca1-d002-786208d7d735
    OS Can Be Installed:       No
    Media Type:                通用
    Protocol:                  Apple Fabric
    SMART Status:              Verified
-   Disk / Partition UUID:     52898C91-3C4E-4A57-A151-020FF75C2B33
+   Disk / Partition UUID:     5b2d9c50-84d4-0100-5863-36d9c720c60a
 
    Disk Size:                 2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
    Device Block Size:         4096 Bytes

@@ -15,7 +15,7 @@
       "target-sub-type" = <"J616cAP">
       "compatible" = <"J616cAP","Mac16,5","AppleARM">
       "config-number" = <00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000>
-      "IOPlatformSerialNumber" = "JFGFNWQQ9K"
+      "IOPlatformSerialNumber" = "593D54B91D"
       "regulatory-model-number" = <4133313836000000000000000000000000000000000000000000000000000000>
       "time-stamp" = <"Fri Jul 11 16:57:46 PDT 2025">
       "clock-frequency" = <00366e01>
@@ -28,7 +28,7 @@
       "model-config" = <"ICT;MoPED=0x8E80848C20B10D4B81B798992AAEA669DF608DA2">
       "device_type" = <"bootrom">
       "#size-cells" = <02000000>
-      "IOPlatformUUID" = "67733F1E-2991-58F7-BFD7-8DA03B7BC93F"
+      "IOPlatformUUID" = "ff4e3671-648d-911f-f03f-4635ba6dfbc1"
     }
     
 

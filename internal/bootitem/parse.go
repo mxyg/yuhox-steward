@@ -367,7 +367,7 @@ var reCronTok = regexp.MustCompile(`^[\dA-Za-z*/,\-]+$`)
 
 // ParseCrontab 解析 `crontab -l`。
 //
-// 这条的诚实性全在一个字符串上：本机实测输出是 `crontab: no crontab for liuman`（还退 1），
+// 这条的诚实性全在一个字符串上：本机实测输出是 `crontab: no crontab for tester`（还退 1），
 // 它是"这个人确实一条计划任务都没有"，不是"读不到"——所以返回 nil, nil，界面可以印"没有"。
 // 反过来，一条长得像任务却被我们认不出式子的行，必须原样留在清单里带 Note，
 // 不许悄悄丢掉：丢掉的代价就是"看起来一条都没有"。
@@ -444,7 +444,7 @@ func ParseCrontab(out string) []Item {
 
 var reEnvLine = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*=`)
 
-// hasNoCrontabSentinel 只认 crontab 自己那一行错误（形如 `crontab: no crontab for liuman`）。
+// hasNoCrontabSentinel 只认 crontab 自己那一行错误（形如 `crontab: no crontab for tester`）。
 // 不能整份输出里 grep 这个短语就完事：`crontab -l` 会把用户文件里的注释原样打出来，
 // 一句提到 "no crontab for" 的注释会把明明存在的条目洗成「这个人没有计划任务」。
 func hasNoCrontabSentinel(out string) bool {

@@ -2,7 +2,7 @@ package bootitem
 
 // 这里的数据全部是这台 M4 Max 真机抓回来的原始输出（testdata/），不是手写样例。
 // 唯一的例外是 crontab_with_entries.txt：本机没有 crontab（实测 `crontab -l` 输出
-// "crontab: no crontab for liuman"，那份形状照 crontab 手册构造，文件里也写明了出处）。
+// "crontab: no crontab for tester"，那份形状照 crontab 手册构造，文件里也写明了出处）。
 
 import (
 	"encoding/json"
@@ -100,17 +100,17 @@ func TestParsePlistJSON_realFixtures(t *testing.T) {
 	}{
 		{
 			file:      "plist_ai.openclaw.gateway.json",
-			path:      "/Users/liuman/Library/LaunchAgents/ai.openclaw.gateway.plist",
+			path:      "/Users/tester/Library/LaunchAgents/ai.openclaw.gateway.plist",
 			wantLabel: "ai.openclaw.gateway",
-			wantProg: "/bin/sh /Users/liuman/.openclaw/service-env/ai.openclaw.gateway-env-wrapper.sh " +
-				"/Users/liuman/.openclaw/service-env/ai.openclaw.gateway.env " +
+			wantProg: "/bin/sh /Users/tester/.openclaw/service-env/ai.openclaw.gateway-env-wrapper.sh " +
+				"/Users/tester/.openclaw/service-env/ai.openclaw.gateway.env " +
 				"/opt/homebrew/opt/node/bin/node /opt/homebrew/lib/node_modules/openclaw/dist/index.js gateway --port 18789",
 			wantRunAtLoad: true, wantKeepAlive: true, wantKind: "launchAgent", wantScope: "user",
 		},
 		{
 			// 真机形状：StartCalendarInterval 是 dict，Hour=6 Minute=52，没写 RunAtLoad。
 			file:      "plist_com.adobe.GC.Invoker.json",
-			path:      "/Users/liuman/Library/LaunchAgents/com.adobe.GC.Invoker-1.0.plist",
+			path:      "/Users/tester/Library/LaunchAgents/com.adobe.GC.Invoker-1.0.plist",
 			wantLabel: "com.adobe.GC.Scheduler-1.0",
 			wantProg:  "/Library/Application Support/Adobe/AdobeGCClient/agcinvokerutility -mode=scheduled",
 			wantSched: "每天 06:52", wantKind: "launchAgent", wantScope: "user",
@@ -118,7 +118,7 @@ func TestParsePlistJSON_realFixtures(t *testing.T) {
 		{
 			// 真机形状：StartInterval=3600，没有 RunAtLoad。
 			file:      "plist_com.google.GoogleUpdater.wake.json",
-			path:      "/Users/liuman/Library/LaunchAgents/com.google.GoogleUpdater.wake.plist",
+			path:      "/Users/tester/Library/LaunchAgents/com.google.GoogleUpdater.wake.plist",
 			wantLabel: "com.google.GoogleUpdater.wake",
 			wantSched: "每 1 小时跑一次", wantKind: "launchAgent", wantScope: "user",
 		},
@@ -141,7 +141,7 @@ func TestParsePlistJSON_realFixtures(t *testing.T) {
 		{
 			// 真机形状：<dict/> 转出来是 {} —— 读到了，但读不出任何东西。
 			file:      "plist_com.google.keystone.agent.json",
-			path:      "/Users/liuman/Library/LaunchAgents/com.google.keystone.agent.plist",
+			path:      "/Users/tester/Library/LaunchAgents/com.google.keystone.agent.plist",
 			wantErr:   true,
 			wantKind:  "launchAgent",
 			wantScope: "user",
@@ -193,7 +193,7 @@ func TestParsePlistJSON_realFixtures(t *testing.T) {
 // 一个明明改得动的东西被说成改不动。
 func TestParsePlistJSON_userHomeIsNotSystemScope(t *testing.T) {
 	raw := fixture(t, "plist_ai.openclaw.gateway.json")
-	it, err := ParsePlistJSON([]byte(raw), "/Users/liuman/Library/LaunchAgents/ai.openclaw.gateway.plist")
+	it, err := ParsePlistJSON([]byte(raw), "/Users/tester/Library/LaunchAgents/ai.openclaw.gateway.plist")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestParsePlistJSON_userHomeIsNotSystemScope(t *testing.T) {
 // 光报 true 会让人以为"崩了必被拉起"，条件本身必须进 Note。
 func TestParsePlistJSON_conditionalKeepAliveGoesToNote(t *testing.T) {
 	raw := `{"Label":"com.example.x","ProgramArguments":["/bin/ls"],"KeepAlive":{"SuccessfulExit":false}}`
-	it, err := ParsePlistJSON([]byte(raw), "/Users/liuman/Library/LaunchAgents/com.example.x.plist")
+	it, err := ParsePlistJSON([]byte(raw), "/Users/tester/Library/LaunchAgents/com.example.x.plist")
 	if err != nil {
 		t.Fatal(err)
 	}

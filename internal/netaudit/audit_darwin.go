@@ -17,7 +17,7 @@ import (
 )
 
 // privilegeCaveat 是本包最容易被忽略的一条真话：macOS 上非 root 的 lsof 只列得出发给
-// 当前用户的 socket。本机实测（uid=501/liuman）`lsof -nP -i` 的 231 行 USER 全是 liuman，
+// 当前用户的 socket。本机实测（uid=501/tester）`lsof -nP -i` 的 231 行 USER 全是 tester，
 // 一条 root 进程都没有。所以"这张表里没有 sshd"不是"sshd 没开连接"，是我们看不见。
 // 提权之后这一句会自动变成"以 root 身份读"，措辞不用改。
 func privilegeCaveat() string {

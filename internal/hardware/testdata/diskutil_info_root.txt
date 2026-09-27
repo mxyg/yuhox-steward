@@ -7,7 +7,7 @@
    Mounted:                   Yes
    Mount Point:               /
 
-   Partition Type:            41504653-0000-11AA-AA11-00306543ECAC
+   Partition Type:            43558bf2-4002-5c39-a052-90ddc2b49925
    File System Personality:   APFS
    Type (Bundle):             apfs
    Name (User Visible):       APFS
@@ -19,8 +19,8 @@
    Media Type:                通用
    Protocol:                  Apple Fabric
    SMART Status:              Verified
-   Volume UUID:               C8FF4ACB-4624-4931-98D6-349951076E9E
-   Disk / Partition UUID:     C8FF4ACB-4624-4931-98D6-349951076E9E
+   Volume UUID:               cc405a7f-b626-ad54-ea8d-7513b98d32f5
+   Disk / Partition UUID:     cc405a7f-b626-ad54-ea8d-7513b98d32f5
 
    Disk Size:                 2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
    Device Block Size:         4096 Bytes
@@ -42,11 +42,11 @@
 
    This disk is an APFS Volume Snapshot.  APFS Information:
    APFS Snapshot Name:        com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9
-   APFS Snapshot UUID:        C8FF4ACB-4624-4931-98D6-349951076E9E
+   APFS Snapshot UUID:        cc405a7f-b626-ad54-ea8d-7513b98d32f5
    APFS Container:            disk3
    APFS Physical Store:       disk0s2
    Fusion Drive:              No
-   APFS Volume Group:         B0268F65-0349-4DAC-AEAB-3C542202D9B6
+   APFS Volume Group:         9e74e6f3-a387-0b0b-88d2-dd2f10a4ac10
    EFI Driver In macOS:       2332140013000000
    Encrypted:                 No
    FileVault:                 No
@@ -54,13 +54,13 @@
    Locked:                    No
 
    APFS Snapshots are defined upon this APFS Volume.  Snapshot list:
-   Snapshot UUID:             C8FF4ACB-4624-4931-98D6-349951076E9E
+   Snapshot UUID:             cc405a7f-b626-ad54-ea8d-7513b98d32f5
    Name:                      com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9
    XID:                       57
-   Snapshot UUID:             A1DEFE43-6A29-4610-BF00-3E7D189CAAA5
+   Snapshot UUID:             327d756e-5a35-c80a-216b-391f5b13d975
    Name:                      com.apple.os.update-77F6933FD152793B4686A6289294AB2E4FB4DF86BBECF82D3D0CB3E72450D35F4E8C720F15EE29AC6E2F73865EAE1C0E
    XID:                       2633646
-   Snapshot UUID:             7F7CF528-261A-4C8F-9E6D-F4D1F1086C19
+   Snapshot UUID:             d9d3f15c-4785-bc57-6360-8955758d6be8
    Name:                      com.apple.os.update-MSUPrepareUpdate
    XID:                       2633653
 

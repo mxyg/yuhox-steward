@@ -9,7 +9,7 @@ Storage:
       Writable: Yes
       Ignore Ownership: No
       BSD Name: disk3s1
-      Volume UUID: C0EEA147-3655-4B35-B98E-97B79E2F76DE
+      Volume UUID: 53cfcb66-ec0f-e4d1-3e16-3809ada5d213
       Physical Drive:
           Device Name: APPLE SSD AP2048Z
           Media Name: AppleAPFSMedia
@@ -28,7 +28,7 @@ Storage:
       Writable: Yes
       Ignore Ownership: No
       BSD Name: disk3s5
-      Volume UUID: B0268F65-0349-4DAC-AEAB-3C542202D9B6
+      Volume UUID: 9e74e6f3-a387-0b0b-88d2-dd2f10a4ac10
       Physical Drive:
           Device Name: APPLE SSD AP2048Z
           Media Name: AppleAPFSMedia
@@ -47,7 +47,7 @@ Storage:
       Writable: No
       Ignore Ownership: No
       BSD Name: disk3s1s1
-      Volume UUID: C8FF4ACB-4624-4931-98D6-349951076E9E
+      Volume UUID: cc405a7f-b626-ad54-ea8d-7513b98d32f5
       Physical Drive:
           Device Name: APPLE SSD AP2048Z
           Media Name: AppleAPFSMedia

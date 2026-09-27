@@ -3,7 +3,7 @@ package procs
 import "testing"
 
 func p(pid, ppid int, comm string) Proc {
-	return Proc{Pid: pid, Ppid: ppid, Comm: comm, Args: comm, User: "liuman", Started: "Mon Sep 21 11:42:12 2026"}
+	return Proc{Pid: pid, Ppid: ppid, Comm: comm, Args: comm, User: "tester", Started: "Mon Sep 21 11:42:12 2026"}
 }
 
 func collectIDs(t *testing.T, ns []Node) map[int]Node {

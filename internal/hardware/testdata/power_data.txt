@@ -3,7 +3,7 @@ Power:
     Battery Information:
 
       Model Information:
-          Serial Number: F5DHJD000JA0000FWM
+          Serial Number: 964277023A479D46BF
           Device Name: bq40z651
           Pack Lot Code: 0
           PCB Lot Code: 0
@@ -55,7 +55,7 @@ Power:
       ID: 0x7019
       Wattage (W): 140
       Family: 0xe000400a
-      Serial Number: C4H519407E52FLRAU
+      Serial Number: C212186CDC743D31F
       Name: 140W USB-C Power Adapter
       Manufacturer: Apple Inc.
       Hardware Version: 1.0

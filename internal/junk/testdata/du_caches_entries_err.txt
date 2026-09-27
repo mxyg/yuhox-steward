@@ -1,7 +1,7 @@
-du: /Users/liuman/Library/Caches/CloudKit: Operation not permitted
-du: /Users/liuman/Library/Caches/FamilyCircle: Operation not permitted
-du: /Users/liuman/Library/Caches/com.apple.HomeKit: Operation not permitted
-du: /Users/liuman/Library/Caches/com.apple.Safari: Operation not permitted
-du: /Users/liuman/Library/Caches/com.apple.ap.adprivacyd: Operation not permitted
-du: /Users/liuman/Library/Caches/com.apple.containermanagerd: Operation not permitted
-du: /Users/liuman/Library/Caches/com.apple.homed: Operation not permitted
+du: /Users/tester/Library/Caches/CloudKit: Operation not permitted
+du: /Users/tester/Library/Caches/FamilyCircle: Operation not permitted
+du: /Users/tester/Library/Caches/com.apple.HomeKit: Operation not permitted
+du: /Users/tester/Library/Caches/com.apple.Safari: Operation not permitted
+du: /Users/tester/Library/Caches/com.apple.ap.adprivacyd: Operation not permitted
+du: /Users/tester/Library/Caches/com.apple.containermanagerd: Operation not permitted
+du: /Users/tester/Library/Caches/com.apple.homed: Operation not permitted

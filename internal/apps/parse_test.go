@@ -27,7 +27,7 @@ func TestParseInfoPlist(t *testing.T) {
 		wantVersion string
 		wantErrSub  string // 空串 = 必须无错
 	}{
-		{"真机 Audacity 全量输出", audacity, "Audacity", "org.audacityteam.audacity", "3.5.1.0", ""},
+		{"真机 Audacity 全量输出", audacity, "Audacity", "org.audacityteam.audacity", "203.0.113.42", ""},
 		{"缺 bundle id", `{"CFBundleName":"X","CFBundleVersion":"1.0"}`, "X", "", "1.0", "CFBundleIdentifier"},
 		{"缺版本", `{"CFBundleName":"X","CFBundleIdentifier":"a.b"}`, "X", "a.b", "", "CFBundleShortVersionString"},
 		{"两样都缺", `{"CFBundleName":"X"}`, "X", "", "", "没有版本号"},

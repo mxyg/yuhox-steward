@@ -298,7 +298,7 @@ func TestScan_hiddenPlistIsKeptWithNote(t *testing.T) {
 }
 
 func TestScan_nilRunnerIsAFullStop(t *testing.T) {
-	if _, err := Scan(context.Background(), nil, "/Users/liuman", 501); err == nil {
+	if _, err := Scan(context.Background(), nil, "/Users/tester", 501); err == nil {
 		t.Fatal("没有执行器时不许返回一个看起来正常的 Report")
 	}
 }

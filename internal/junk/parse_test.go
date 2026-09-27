@@ -120,12 +120,12 @@ func TestParseDuByPath_摊到路径(t *testing.T) {
 		t.Fatalf("行数不对：fixture %d 行，摊出 %d 条（少一条就是有一条被静默丢了，多一条是拆错了列）", n, len(rows))
 	}
 	// 本机确实存在的两个条目：数字来自真机抓取，这里只验「摊到了正确的键上」。
-	for _, k := range []string{"/Users/liuman/Library/Caches/go-build", "/Users/liuman/Library/Caches/Homebrew"} {
+	for _, k := range []string{"/Users/tester/Library/Caches/go-build", "/Users/tester/Library/Caches/Homebrew"} {
 		if _, ok := rows[k]; !ok {
 			t.Fatalf("没摊出 %s（键的形状：路径原样、不含制表符）", k)
 		}
 	}
-	if got := rows["/Users/liuman/Library/Caches/Homebrew"]; got != 607304 {
+	if got := rows["/Users/tester/Library/Caches/Homebrew"]; got != 607304 {
 		t.Fatalf("Homebrew 缓存 KB=%d，和抓取不符", got)
 	}
 }

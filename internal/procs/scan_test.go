@@ -56,7 +56,7 @@ func TestScanRunErrorWithGoodOutputGoesToErrors(t *testing.T) {
 }
 
 func TestScanReportsDroppedLines(t *testing.T) {
-	good := "  123   1 liuman             0.5  1024 Mon Sep 21 11:42:12 2026     /bin/cat\n"
+	good := "  123   1 tester             0.5  1024 Mon Sep 21 11:42:12 2026     /bin/cat\n"
 	fake := &execx.Fake{Results: map[string]execx.Result{fakePsKey: {
 		Stdout: good + "garbage line without shape\n",
 	}}}

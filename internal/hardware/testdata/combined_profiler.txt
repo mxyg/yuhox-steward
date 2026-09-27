@@ -10,8 +10,8 @@ Hardware:
       Memory: 64 GB
       System Firmware Version: 11881.140.96
       OS Loader Version: 11881.140.96
-      Serial Number (system): JFGFNWQQ9K
-      Hardware UUID: 67733F1E-2991-58F7-BFD7-8DA03B7BC93F
+      Serial Number (system): 593D54B91D
+      Hardware UUID: ff4e3671-648d-911f-f03f-4635ba6dfbc1
       Provisioning UDID: 00006041-000271283E31801C
       Activation Lock Status: Disabled
 
@@ -20,7 +20,7 @@ Power:
     Battery Information:
 
       Model Information:
-          Serial Number: F5DHJD000JA0000FWM
+          Serial Number: 964277023A479D46BF
           Device Name: bq40z651
           Pack Lot Code: 0
           PCB Lot Code: 0
@@ -72,7 +72,7 @@ Power:
       ID: 0x7019
       Wattage (W): 140
       Family: 0xe000400a
-      Serial Number: C4H519407E52FLRAU
+      Serial Number: C212186CDC743D31F
       Name: 140W USB-C Power Adapter
       Manufacturer: Apple Inc.
       Hardware Version: 1.0
@@ -99,7 +99,7 @@ Storage:
       Writable: Yes
       Ignore Ownership: No
       BSD Name: disk3s1
-      Volume UUID: C0EEA147-3655-4B35-B98E-97B79E2F76DE
+      Volume UUID: 53cfcb66-ec0f-e4d1-3e16-3809ada5d213
       Physical Drive:
           Device Name: APPLE SSD AP2048Z
           Media Name: AppleAPFSMedia
@@ -118,7 +118,7 @@ Storage:
       Writable: Yes
       Ignore Ownership: No
       BSD Name: disk3s5
-      Volume UUID: B0268F65-0349-4DAC-AEAB-3C542202D9B6
+      Volume UUID: 9e74e6f3-a387-0b0b-88d2-dd2f10a4ac10
       Physical Drive:
           Device Name: APPLE SSD AP2048Z
           Media Name: AppleAPFSMedia
@@ -137,7 +137,7 @@ Storage:
       Writable: No
       Ignore Ownership: No
       BSD Name: disk3s1s1
-      Volume UUID: C8FF4ACB-4624-4931-98D6-349951076E9E
+      Volume UUID: cc405a7f-b626-ad54-ea8d-7513b98d32f5
       Physical Drive:
           Device Name: APPLE SSD AP2048Z
           Media Name: AppleAPFSMedia
@@ -169,7 +169,7 @@ Thunderbolt/USB4:
       Device Name: MacBook Pro
       UID: 0x05AC12A9D4BAB002
       Route String: 0
-      Domain UUID: 3099D67F-DDE0-45FF-8FDC-3A26C53E627A
+      Domain UUID: 763aede0-b346-8b06-0cd1-9c5243fdab6d
       Port:
           Status: No device connected
           Link Status: 0x100
@@ -182,7 +182,7 @@ Thunderbolt/USB4:
       Device Name: MacBook Pro
       UID: 0x05AC12A9D4BAB001
       Route String: 0
-      Domain UUID: C6040BBC-1AB0-4730-BDA7-28129AAE5E32
+      Domain UUID: db272869-4be2-2f1e-39b9-662376faecf0
       Port:
           Status: No device connected
           Link Status: 0x100
@@ -195,7 +195,7 @@ Thunderbolt/USB4:
       Device Name: MacBook Pro
       UID: 0x05AC12A9D4BAB000
       Route String: 0
-      Domain UUID: 8ED7E62F-919C-4AF2-8630-F0030C4F1CC6
+      Domain UUID: 45787884-93dd-f28d-9112-3c9166e8ab83
       Port:
           Status: No device connected
           Link Status: 0x100
@@ -205,7 +205,7 @@ Thunderbolt/USB4:
 Bluetooth:
 
       Bluetooth Controller:
-          Address: 84:2F:57:A2:C3:82
+          Address: 7E:10:E5:2C:DF:B5
           State: On
           Chipset: BCM_4388C2
           Discoverable: Off
@@ -216,27 +216,27 @@ Bluetooth:
           Vendor ID: 0x004C (Apple)
       Not Connected:
           Keychron K10:
-              Address: DC:2C:26:41:09:F9
+              Address: 8C:A4:B1:E9:3F:16
               Vendor ID: 0x05AC
               Product ID: 0x024F
               Firmware Version: 1.0.6
               Minor Type: Keyboard
           lm:
-              Address: 5C:13:CC:BC:EB:C9
+              Address: DA:6A:55:81:10:80
               RSSI: -42
           lmwatch:
-              Address: E4:50:EB:1B:D2:24
+              Address: 27:16:F4:D4:0B:99
           Mi Soundbar:
-              Address: EC:FA:5C:BA:D6:CE
+              Address: A2:27:D8:3D:59:85
               Vendor ID: 0x099A
               Product ID: 0x0500
               Firmware Version: 1.1.11
               Minor Type: Headset
           MX Anywhere 3:
-              Address: F8:D1:05:41:6A:0E
+              Address: 5A:5A:2A:EC:F3:6F
               Minor Type: Mouse
           SHEYIN X7Air:
-              Address: 10:6D:FA:DD:48:0D
+              Address: 65:C2:F7:04:97:C1
               Vendor ID: 0x05D6
               Product ID: 0x000A
               Firmware Version: 2.4.0

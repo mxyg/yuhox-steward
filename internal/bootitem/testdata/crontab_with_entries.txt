@@ -1,5 +1,5 @@
-# 出处说明：本机（liuman@M4 Max）实测根本没有装过 crontab 条目 —— `crontab -l` 的真实
-# 输出在 crontab_none.txt 里（那句 crontab 自带的 "not have … for liuman" 报错，并且退 1）。
+# 出处说明：本机（tester@M4 Max）实测根本没有装过 crontab 条目 —— `crontab -l` 的真实
+# 输出在 crontab_none.txt 里（那句 crontab 自带的 "not have … for tester" 报错，并且退 1）。
 # 这份带条目的样例是按 crontab 手册的字段形状构造的，用于验证解析器不吞行：
 # 第一行是标准五段式，第二行是 @reboot 别名，第三行是故意认不出来的形状。
 */5 * * * * /usr/local/bin/backup.sh

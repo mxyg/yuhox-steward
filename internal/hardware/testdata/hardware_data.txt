@@ -10,8 +10,8 @@ Hardware:
       Memory: 64 GB
       System Firmware Version: 11881.140.96
       OS Loader Version: 11881.140.96
-      Serial Number (system): JFGFNWQQ9K
-      Hardware UUID: 67733F1E-2991-58F7-BFD7-8DA03B7BC93F
+      Serial Number (system): 593D54B91D
+      Hardware UUID: ff4e3671-648d-911f-f03f-4635ba6dfbc1
       Provisioning UDID: 00006041-000271283E31801C
       Activation Lock Status: Disabled
 

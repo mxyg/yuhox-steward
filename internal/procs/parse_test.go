@@ -177,7 +177,7 @@ func TestParsePsHeaderOnly(t *testing.T) {
 // 好行 + 坏行混在一起，坏行一条都不许变成编造的进程；
 // 并且有丢行时 ParsePs 必须开口（error 非 nil），静默少报就是假话。
 func TestParsePsRejectsMalformed(t *testing.T) {
-	good := "  123   1 liuman             0.5  1024 Mon Sep 21 11:42:12 2026     /bin/cat\n"
+	good := "  123   1 tester             0.5  1024 Mon Sep 21 11:42:12 2026     /bin/cat\n"
 	garbage := []string{
 		"abc def ghi jkl\n", // 全不是数字
 		"1234 notanumber user 1.0 10 Mon Sep 21 11:42:12 2026 /x\n",

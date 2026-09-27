@@ -126,21 +126,21 @@ func TestParseLsofConns_synthetics(t *testing.T) {
 		{
 			name: "解不出的行计数而不是丢掉",
 			in: "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-				"WeChat 587 liuman 315u IPv4 0x1 0t0 TCP 192.168.0.107:53053->117.185.25.42:443 (ESTABLISHED)\n" +
+				"WeChat 587 tester 315u IPv4 0x1 0t0 TCP 192.168.1.160:53053->203.0.113.17:443 (ESTABLISHED)\n" +
 				"brokenline without any shape at all\n" +
-				"node 0 liuman 1u IPv4 0x2 0t0 TCP *:80 (LISTEN)\n", // pid=0 不合法
+				"node 0 tester 1u IPv4 0x2 0t0 TCP *:80 (LISTEN)\n", // pid=0 不合法
 			wantRows: 1, wantSkip: 2, wantState: "ESTABLISHED",
 		},
 		{
 			name: "括号通配 (*:*) 是远端不是状态",
 			in: "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-				"named 100 liuman 5u IPv4 0x3 0t0 UDP 127.0.0.1:53 (*:*)\n",
+				"named 100 tester 5u IPv4 0x3 0t0 UDP 127.0.0.1:53 (*:*)\n",
 			wantRows: 1, wantRemote: "*:*", wantState: "",
 		},
 		{
 			name: "括号通配 (*) 也算远端",
 			in: "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-				"named 100 liuman 5u IPv4 0x3 0t0 UDP 127.0.0.1:53 (*)\n",
+				"named 100 tester 5u IPv4 0x3 0t0 UDP 127.0.0.1:53 (*)\n",
 			wantRows: 1, wantRemote: "*", wantState: "",
 		},
 		{
@@ -152,7 +152,7 @@ func TestParseLsofConns_synthetics(t *testing.T) {
 		{
 			name: "端口超出 65535 ⇒ 不采信",
 			in: "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-				"x 1 u 1 IPv4 0x1 0t0 TCP 1.2.3.4:99999 (LISTEN)\n",
+				"x 1 u 1 IPv4 0x1 0t0 TCP 203.0.113.10:99999 (LISTEN)\n",
 			wantErr: true, wantSkip: 1,
 		},
 	}
@@ -240,10 +240,10 @@ func TestParseLsofListen_realFixture(t *testing.T) {
 
 func TestParseLsofListen_conflict(t *testing.T) {
 	in := "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-		"node    100 liuman 12u IPv4 0x1 0t0 TCP *:3000 (LISTEN)\n" +
-		"python3 200 liuman  3u IPv4 0x2 0t0 TCP *:3000 (LISTEN)\n" +
-		"nginx   300 liuman  6u IPv6 0x3 0t0 TCP *:80 (LISTEN)\n" +
-		"nginx   300 liuman  7u IPv4 0x4 0t0 TCP *:80 (LISTEN)\n"
+		"node    100 tester 12u IPv4 0x1 0t0 TCP *:3000 (LISTEN)\n" +
+		"python3 200 tester  3u IPv4 0x2 0t0 TCP *:3000 (LISTEN)\n" +
+		"nginx   300 tester  6u IPv6 0x3 0t0 TCP *:80 (LISTEN)\n" +
+		"nginx   300 tester  7u IPv4 0x4 0t0 TCP *:80 (LISTEN)\n"
 	ls, err := ParseLsofListen(in)
 	if err != nil {
 		t.Fatal(err)
@@ -277,7 +277,7 @@ func TestParseLsofListen_conflict(t *testing.T) {
 // 常见端口 + 名字像代理 ⇒ 只报观察，绝不写"恶意"。
 func TestParseLsofListen_proxyObservation(t *testing.T) {
 	in := "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-		"mihomo  777 liuman 10u IPv4 0x1 0t0 TCP *:7890 (LISTEN)\n"
+		"mihomo  777 tester 10u IPv4 0x1 0t0 TCP *:7890 (LISTEN)\n"
 	ls, err := ParseLsofListen(in)
 	if err != nil {
 		t.Fatal(err)
@@ -305,7 +305,7 @@ func TestParseLsofListen_negatives(t *testing.T) {
 		{"只有表头", "COMMAND     PID   USER   FD   TYPE DEVICE SIZE/OFF NODE NAME\n", "读不到"},
 		{"空输出", "", "一条连接都没认出来"},
 		{"有连接但没有 LISTEN", "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-			"WeChat 587 liuman 1u IPv4 0x1 0t0 TCP 1.2.3.4:1->5.6.7.8:443 (ESTABLISHED)\n", "读不到"},
+			"WeChat 587 tester 1u IPv4 0x1 0t0 TCP 203.0.113.10:1->203.0.113.54:443 (ESTABLISHED)\n", "读不到"},
 		{"LISTEN 但端口取不出", "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
 			"x 1 u 1 IPv4 0x1 0t0 TCP *:abc (LISTEN)\n", "一条连接都没认出来"},
 	}

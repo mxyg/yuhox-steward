@@ -273,7 +273,7 @@ func scanLoginItems(ctx context.Context, r execx.Runner, rep *Report) {
 
 func scanCrontab(ctx context.Context, r execx.Runner, rep *Report) {
 	stdout, stderr, err := r.Run(ctx, crontabBin, "-l")
-	// 本机实测这句话在 stderr 上并且退 1：`crontab: no crontab for liuman`。
+	// 本机实测这句话在 stderr 上并且退 1：`crontab: no crontab for tester`。
 	// 它是"确实没有"，不是"读不到"，所以先把两路合起来交给解析器判定。
 	combined := stdout
 	if hasNoCrontabSentinel(stderr) {

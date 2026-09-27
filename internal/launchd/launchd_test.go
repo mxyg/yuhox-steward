@@ -15,7 +15,7 @@ func compact(s string) string { return strings.ReplaceAll(s, "\n", "") }
 // 三个必须是：RunAtLoad（登录就起）、KeepAlive 只在异常退出时拉起、
 // 以及**用户级**目录——装成 /Library/LaunchDaemons 就是常驻 root 服务，规格明令禁止。
 func TestRenderShape(t *testing.T) {
-	s := Render("/usr/local/bin/steward", "/Users/liuman/Library/Logs/com.yuhox.steward/agent.log")
+	s := Render("/usr/local/bin/steward", "/Users/tester/Library/Logs/com.yuhox.steward/agent.log")
 	for _, want := range []string{
 		"com.yuhox.steward",
 		"<key>RunAtLoad</key><true/>",
@@ -23,7 +23,7 @@ func TestRenderShape(t *testing.T) {
 		"<key>SuccessfulExit</key><false/>",
 		"<string>/usr/local/bin/steward</string>",
 		"<string>run</string>",
-		"<string>/Users/liuman/Library/Logs/com.yuhox.steward/agent.log</string>",
+		"<string>/Users/tester/Library/Logs/com.yuhox.steward/agent.log</string>",
 	} {
 		if !strings.Contains(compact(s), want) {
 			t.Fatalf("plist 缺 %s\n%s", want, s)
@@ -62,8 +62,8 @@ func TestRenderEscapesPaths(t *testing.T) {
 }
 
 func TestPlistPathIsUserLevel(t *testing.T) {
-	m := Mgr{Home: "/Users/liuman"}
-	want := filepath.Join("/Users/liuman", "Library", "LaunchAgents", "com.yuhox.steward.plist")
+	m := Mgr{Home: "/Users/tester"}
+	want := filepath.Join("/Users/tester", "Library", "LaunchAgents", "com.yuhox.steward.plist")
 	if got := m.PlistPath(); got != want {
 		t.Fatalf("got %s want %s", got, want)
 	}
@@ -197,11 +197,11 @@ func TestLoadedReadsBack(t *testing.T) {
 	f := &execx.Fake{Results: map[string]execx.Result{
 		mkey("print", "gui/501/com.yuhox.steward"): {Stdout: "gui/501/com.yuhox.steward = {\n\tstate = running\n}"},
 	}}
-	m := Mgr{R: f, Home: "/Users/liuman", UID: 501}
+	m := Mgr{R: f, Home: "/Users/tester", UID: 501}
 	if !m.Loaded(context.Background()) {
 		t.Fatal("print 里有这条 label 就是已加载")
 	}
-	m2 := Mgr{R: &execx.Fake{Results: map[string]execx.Result{}}, Home: "/Users/liuman", UID: 501}
+	m2 := Mgr{R: &execx.Fake{Results: map[string]execx.Result{}}, Home: "/Users/tester", UID: 501}
 	if m2.Loaded(context.Background()) {
 		t.Fatal("print 读不出东西不许当已加载")
 	}

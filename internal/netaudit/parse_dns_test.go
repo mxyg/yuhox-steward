@@ -236,8 +236,8 @@ func TestParseDefaultRoute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g != "192.168.0.1" || i != "en0" {
-		t.Errorf("gateway/interface = %q/%q，想要 192.168.0.1/en0", g, i)
+	if g != "192.168.147.184" || i != "en0" {
+		t.Errorf("gateway/interface = %q/%q，想要 192.168.147.184/en0", g, i)
 	}
 	cases := []struct {
 		name      string
@@ -247,7 +247,7 @@ func TestParseDefaultRoute(t *testing.T) {
 		wantErrIn string
 	}{
 		{"没有 gateway（点对点那种）", "route to: default\ndestination: default\n  interface: utun4\n", "", "utun4", "gateway"},
-		{"没有 interface", "route to: default\n    gateway: 10.0.0.1\n", "10.0.0.1", "", "interface"},
+		{"没有 interface", "route to: default\n    gateway: 10.217.106.229\n", "10.217.106.229", "", "interface"},
 		{"route 打错误页", "route: writing to routing socket: not in table\n", "", "", "读不到"},
 		{"空输出", "", "", "", "读不到"},
 	}

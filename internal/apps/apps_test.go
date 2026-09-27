@@ -83,7 +83,7 @@ func TestScan_HappyPath(t *testing.T) {
 		t.Fatalf("该有 1 个应用，got %d", len(rep.Apps))
 	}
 	app := rep.Apps[0]
-	if app.Name != "Audacity" || app.BundleID != "org.audacityteam.audacity" || app.Version != "3.5.1.0" {
+	if app.Name != "Audacity" || app.BundleID != "org.audacityteam.audacity" || app.Version != "203.0.113.42" {
 		t.Errorf("plist 字段没认出来：%+v", app)
 	}
 	if !app.Measured || app.Bytes != 153380*1024 {

@@ -161,8 +161,8 @@ func TestPorts_realFixture(t *testing.T) {
 func TestPorts_conflictReported(t *testing.T) {
 	r := fake(t, map[string]execx.Result{
 		keyListen: {Stdout: "COMMAND PID USER FD TYPE DEVICE SIZE/OFF NODE NAME\n" +
-			"node    100 liuman 12u IPv4 0x1 0t0 TCP *:3000 (LISTEN)\n" +
-			"python3 200 liuman  3u IPv4 0x2 0t0 TCP *:3000 (LISTEN)\n"},
+			"node    100 tester 12u IPv4 0x1 0t0 TCP *:3000 (LISTEN)\n" +
+			"python3 200 tester  3u IPv4 0x2 0t0 TCP *:3000 (LISTEN)\n"},
 	})
 	rep, err := Ports(withCtx(t), r)
 	if err != nil {
@@ -331,8 +331,8 @@ func TestNetwork_fullRead(t *testing.T) {
 	if rep.Resolvers != 7 || len(rep.Nameservers) != 1 || rep.Nameservers[0] != "114.114.114.114" {
 		t.Errorf("解析器 = %d/%v，想要 7/[114.114.114.114]", rep.Resolvers, rep.Nameservers)
 	}
-	if rep.Interface != "en0" || rep.Gateway != "192.168.0.1" {
-		t.Errorf("网卡/网关 = %q/%q，想要 en0/192.168.0.1", rep.Interface, rep.Gateway)
+	if rep.Interface != "en0" || rep.Gateway != "192.168.147.184" {
+		t.Errorf("网卡/网关 = %q/%q，想要 en0/192.168.147.184", rep.Interface, rep.Gateway)
 	}
 	// 这台机器的真相：DNS 写死在 Wi-Fi 上，不是路由器下发的。
 	if !rep.ManualDNS {

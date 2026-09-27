@@ -1,1 +1,1 @@
-/Users/liuman/.npm
+/Users/tester/.npm

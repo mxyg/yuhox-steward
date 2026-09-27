@@ -7,7 +7,7 @@
    Mounted:                   Yes
    Mount Point:               /System/Volumes/Data
 
-   Partition Type:            41504653-0000-11AA-AA11-00306543ECAC
+   Partition Type:            43558bf2-4002-5c39-a052-90ddc2b49925
    File System Personality:   APFS
    Type (Bundle):             apfs
    Name (User Visible):       APFS
@@ -19,8 +19,8 @@
    Media Type:                通用
    Protocol:                  Apple Fabric
    SMART Status:              Verified
-   Volume UUID:               B0268F65-0349-4DAC-AEAB-3C542202D9B6
-   Disk / Partition UUID:     B0268F65-0349-4DAC-AEAB-3C542202D9B6
+   Volume UUID:               9e74e6f3-a387-0b0b-88d2-dd2f10a4ac10
+   Disk / Partition UUID:     9e74e6f3-a387-0b0b-88d2-dd2f10a4ac10
 
    Disk Size:                 2.0 TB (1995218165760 Bytes) (exactly 3896910480 512-Byte-Units)
    Device Block Size:         4096 Bytes
@@ -44,7 +44,7 @@
    APFS Container:            disk3
    APFS Physical Store:       disk0s2
    Fusion Drive:              No
-   APFS Volume Group:         B0268F65-0349-4DAC-AEAB-3C542202D9B6
+   APFS Volume Group:         9e74e6f3-a387-0b0b-88d2-dd2f10a4ac10
    FileVault:                 No
    Sealed:                    No
    Locked:                    No

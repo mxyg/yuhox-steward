@@ -17,7 +17,7 @@ import (
 
 const (
 	domain501   = "gui/501"
-	userPlist   = "/Users/liuman/Library/LaunchAgents/com.example.agent.plist"
+	userPlist   = "/Users/tester/Library/LaunchAgents/com.example.agent.plist"
 	systemPlist = "/Library/LaunchDaemons/com.example.helper.plist"
 )
 
@@ -35,7 +35,7 @@ func userItem() Item {
 	on := true
 	return Item{
 		Kind: "launchAgent", Scope: "user", Label: "com.example.agent", Path: userPlist,
-		Program: "/bin/ls", Owner: "uid=501 user=liuman", RunAtLoad: true, Loaded: &on, Pid: 4242,
+		Program: "/bin/ls", Owner: "uid=501 user=tester", RunAtLoad: true, Loaded: &on, Pid: 4242,
 		LastStatus: "0", Writable: true,
 	}
 }

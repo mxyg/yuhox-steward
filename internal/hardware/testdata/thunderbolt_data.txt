@@ -6,7 +6,7 @@ Thunderbolt/USB4:
       Device Name: MacBook Pro
       UID: 0x05AC12A9D4BAB002
       Route String: 0
-      Domain UUID: 3099D67F-DDE0-45FF-8FDC-3A26C53E627A
+      Domain UUID: 763aede0-b346-8b06-0cd1-9c5243fdab6d
       Port:
           Status: No device connected
           Link Status: 0x100
@@ -19,7 +19,7 @@ Thunderbolt/USB4:
       Device Name: MacBook Pro
       UID: 0x05AC12A9D4BAB001
       Route String: 0
-      Domain UUID: C6040BBC-1AB0-4730-BDA7-28129AAE5E32
+      Domain UUID: db272869-4be2-2f1e-39b9-662376faecf0
       Port:
           Status: No device connected
           Link Status: 0x100
@@ -32,7 +32,7 @@ Thunderbolt/USB4:
       Device Name: MacBook Pro
       UID: 0x05AC12A9D4BAB000
       Route String: 0
-      Domain UUID: 8ED7E62F-919C-4AF2-8630-F0030C4F1CC6
+      Domain UUID: 45787884-93dd-f28d-9112-3c9166e8ab83
       Port:
           Status: No device connected
           Link Status: 0x100

@@ -1,7 +1,7 @@
 Bluetooth:
 
       Bluetooth Controller:
-          Address: 84:2F:57:A2:C3:82
+          Address: 7E:10:E5:2C:DF:B5
           State: On
           Chipset: BCM_4388C2
           Discoverable: Off
@@ -12,27 +12,27 @@ Bluetooth:
           Vendor ID: 0x004C (Apple)
       Not Connected:
           Keychron K10:
-              Address: DC:2C:26:41:09:F9
+              Address: 8C:A4:B1:E9:3F:16
               Vendor ID: 0x05AC
               Product ID: 0x024F
               Firmware Version: 1.0.6
               Minor Type: Keyboard
           lm:
-              Address: 5C:13:CC:BC:EB:C9
+              Address: DA:6A:55:81:10:80
               RSSI: -49
           lmwatch:
-              Address: E4:50:EB:1B:D2:24
+              Address: 27:16:F4:D4:0B:99
           Mi Soundbar:
-              Address: EC:FA:5C:BA:D6:CE
+              Address: A2:27:D8:3D:59:85
               Vendor ID: 0x099A
               Product ID: 0x0500
               Firmware Version: 1.1.11
               Minor Type: Headset
           MX Anywhere 3:
-              Address: F8:D1:05:41:6A:0E
+              Address: 5A:5A:2A:EC:F3:6F
               Minor Type: Mouse
           SHEYIN X7Air:
-              Address: 10:6D:FA:DD:48:0D
+              Address: 65:C2:F7:04:97:C1
               Vendor ID: 0x05D6
               Product ID: 0x000A
               Firmware Version: 2.4.0

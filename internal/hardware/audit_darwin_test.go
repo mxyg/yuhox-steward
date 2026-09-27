@@ -183,7 +183,7 @@ func TestAudit真机抓取的全量形状(t *testing.T) {
 	wantMeasured(t, find, "system.chip", "Apple M4 Max")
 	wantMeasured(t, find, "system.mem", "64 GB")
 	wantMeasured(t, find, "system.os", "15.6")
-	wantMeasured(t, find, "system.serial", "JFGFNWQQ9K")
+	wantMeasured(t, find, "system.serial", "593D54B91D")
 	wantMeasured(t, find, "power.percent", "100%")
 	wantMeasured(t, find, "power.cycles", "263")
 	wantMeasured(t, find, "power.maxcap", "90%")
@@ -259,7 +259,7 @@ func TestAudit序列号被挡住时说读不到(t *testing.T) {
 	// 只挡 profiler：ioreg 还在，应该从第二来源拿到。
 	rep, _ := runAuditWith(t, res)
 	find := findFact(rep.System)
-	f := wantMeasured(t, find, "system.serial", "JFGFNWQQ9K")
+	f := wantMeasured(t, find, "system.serial", "593D54B91D")
 	if !strings.Contains(f.Source, cmdIOReg) {
 		t.Errorf("profiler 被挡时应当改用 ioreg 这个第二来源，来源记成了 %q", f.Source)
 	}
@@ -328,7 +328,7 @@ func TestAudit的profiler整块挂掉时其他四块照常(t *testing.T) {
 	// 靠 profiler 的：序列号走 ioreg 兜底仍然读到；外设清单落读不到。
 	findP := findFact(rep.Periphs)
 	wantUnread(t, findP, "dev.none", "system_profiler")
-	f := wantMeasured(t, findS, "system.serial", "JFGFNWQQ9K")
+	f := wantMeasured(t, findS, "system.serial", "593D54B91D")
 	if !strings.Contains(f.Source, cmdIOReg) {
 		t.Errorf("profiler 挂了要靠 ioreg：%q", f.Source)
 	}
