@@ -31,13 +31,13 @@ const (
 
 // 来源。每一格都要印到界面上：客户有权知道"8.6%"是 statfs 给的还是我们算的。
 const (
-	srcMem     = "memory_pressure -Q（苹果的系统整体空闲内存百分比）"
+	srcMem     = "memory_pressure（苹果的系统整体空闲内存百分比）"
 	srcSwap    = "sysctl -n vm.swapusage"
 	srcDisk    = "statfs 根卷（与 stats 同一趟）"
 	srcBoot    = "launchctl list + ~/Library/LaunchAgents 实扫"
 	srcThermal = "pmset -g therm"
 	srcResid   = "ps 全表 + 我们自己的进程台账"
-	srcLeak    = "~/.steward/samples（常驻服务的采样历史）"
+	srcLeak    = "~/Library/Application Support/com.yuhox.steward/samples（常驻服务的采样历史）"
 )
 
 func gib(n uint64) string { return fmt.Sprintf("%.1f GiB", float64(n)/float64(1<<30)) }

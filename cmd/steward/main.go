@@ -140,6 +140,8 @@ func run(argv []string) error {
 		return c.netCmd(ctx, argv[1:])
 	case "hw":
 		return c.hwCmd(ctx, argv[1:])
+	case "check":
+		return c.checkCmd(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
 	case "actions":
@@ -202,6 +204,10 @@ func usage() {
   hw [status] [--json]       硬件与外设只读审计五块：机器身份 / 电池与温度 / 盘与 SMART /
                              唤醒源与睡眠设置 / 外设。每条自带来源与「读不到（原因）」；
                              这一趟要问 system_profiler 七个类型并翻 pmset 日志，本机实测十几秒
+  check [status] [--json]  体检一趟：七条便宜判据（内存、交换、磁盘余量、常驻启动项、
+                             残留、热告警、泄漏趋势）各带出处与「去哪儿修」。
+                             只判不修——修一律指向别组已经验收过的动作；
+                             贵的两路（磁盘编目 62 秒、应用重复 15 秒）故意不在这趟里，报告会自己说明
   history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
   actions [--json] [--limit 20] 动作台账：什么时候改过哪个系统项、还原了没有（只读）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）
