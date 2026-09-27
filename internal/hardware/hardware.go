@@ -46,7 +46,7 @@ type Report struct {
 	Periphs []Fact   `json:"periphs"` // 5 外设清单
 	Errors  []string `json:"errors"`
 	Line    string   `json:"line"`   // 一句中文，界面直接印
-	TookMs  int64    `json:"tookMs"` // 整趟耗时：pmset -g log 本机就要 11 秒，不藏着
+	TookMs  int64    `json:"tookMs"` // 整趟耗时：唤醒历史那一路单独开花（满载时它一个人就要 39.9 秒）
 }
 
 // BatteryStateNone 是 ParsePmsetBatt/ParsePowerData 给"这台机器根本没有电池"用的状态值。

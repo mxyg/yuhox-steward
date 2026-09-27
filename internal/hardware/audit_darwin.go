@@ -61,9 +61,17 @@ const (
 	// 超了就是接了一串硬盘盒——那种情况必须说"只看了前 N 块"，不能默默少。
 	DiskMax = 6
 
-	logShowBudget     = 5 * time.Second  // 本机实测这条 8 秒还没跑完：给预算而不是干等
-	powerMetricBudget = 4 * time.Second  // 非 root 时它瞬间就拒，给预算是防它在别的机器上卡住
-	pmsetLogBudget    = 40 * time.Second // 本机实测 10~11 秒
+	logShowBudget     = 5 * time.Second // 本机实测这条 8 秒还没跑完：给预算而不是干等
+	powerMetricBudget = 4 * time.Second // 非 root 时它瞬间就拒，给预算是防它在别的机器上卡住
+	// pmsetLogBudget 原来写 40 秒，那是照着"本机 10~11 秒"留的余量。2026-09-28 这台机器满载
+	// 实测 39.9 秒（396,610 行 / 96MB），整份 hw 报告因此跑到 57 秒——界面等不起。
+	// 12 秒是这么定的：空闲的机器（10~11 秒）仍然跑得完；满载的机器在 12 秒处断，
+	// 唤醒历史那一格落"读不到（这一路没跑完）"，其余十六格照常出。
+	pmsetLogBudget = 12 * time.Second
+
+	// uiBudget 是产品侧那条线：I 页一次取数不许超过它。真机活测钉的是同一个常量，
+	// 各来源预算之和也必须装进它——一个事实只写一处。
+	uiBudget = 25 * time.Second
 )
 
 // Audit 跑一次能力矩阵 I 组「硬件与外设」的只读审计。
@@ -88,11 +96,24 @@ func Audit(ctx context.Context, r execx.Runner, home string) (Report, error) {
 		rep.Errors = append(rep.Errors, "家目录没传进来：系统级来源照常读，用户级电源/外设偏好这一趟没查")
 	}
 
-	a.fetchProfiler(ctx) // 一次调用，后面四块都从这份里取段
+	// 唤醒历史那一仗单独开一路：它是这份报告里最慢的来源（`pmset -g log` 满载实测 39.9 秒，
+	// 这里只给它 12 秒），串行排在后面时整份报告要 57 秒，界面等不起。
+	// 两块各自攒事实与错误，最后按固定顺序合并——输出必须和串行时一字不差，
+	// 那条"连跑两遍报告一模一样"的判据钉的就是这个合并顺序。
+	wk := &audit{r: r, rep: &Report{}}
+	wakesDone := make(chan struct{})
+	go func() {
+		defer close(wakesDone)
+		wk.wakes(ctx)
+	}()
+
+	a.fetchProfiler(ctx) // 一次调用，后面三块都从这份里取段
 	a.system(ctx)
 	a.power(ctx)
 	a.disks(ctx)
-	a.wakes(ctx)
+	<-wakesDone
+	rep.Wakes = wk.rep.Wakes
+	rep.Errors = append(rep.Errors, wk.rep.Errors...)
 	a.peripherals()
 
 	rep.Line = lineOf(rep)
@@ -635,8 +656,9 @@ func (a *audit) wakes(ctx context.Context) {
 			withNote("这些是别的软件向系统登记的唤醒：机器半夜自己醒，第一嫌疑人就是它"))
 	}
 
-	// 唤醒历史：`pmset -g log` 本机 35 万行/74MB，而且苹果的事件类型过滤与 -t 时间范围
-	// 在 15.6 上被完全忽略（亲测三种写法输出一字不差），所以只能在管道里用 awk 截尾。
+	// 唤醒历史：`pmset -g log` 本机 396,610 行 / 96MB（2026-09-28 实测跑完要 39.9 秒），
+	// 而且苹果的事件类型过滤与 -t 时间范围在 15.6 上被完全忽略（亲测三种写法输出一字不差），
+	// 所以只能在管道里用 awk 截尾。
 	// awk 额外在 END 里印一行回读标记：标记在，才可以说"这一段真的跑完了"，
 	// 退出码在这里不作证据。
 	script := wakeLogScript()
@@ -644,6 +666,10 @@ func (a *audit) wakes(ctx context.Context) {
 	defer cancel()
 	logOut := a.out(cctx, "唤醒历史读取", cmdSh, "-c", script)
 	wakes, note, lerr := ParsePmsetLog(logOut)
+	// 预算到点时把原因换成一句人话：这一路是被限时掐掉的，不是这台机器没有唤醒记录。
+	if lerr != nil {
+		lerr = errors.New(wakeLogWhy(lerr, cctx.Err() != nil))
+	}
 	srcLog := cmdPmset + " -g log（awk 截尾，最多 " + strconv.Itoa(WakeTailLines) + " 条）"
 	switch {
 	case lerr != nil:
@@ -784,6 +810,22 @@ func wakeLogScript() string {
 		"END{n = c < tail ? c : tail; s = c - n + 1; if (s < 1) s = 1; " +
 		"for (i = s; i <= c; i++) print line[i]; " +
 		"printf \"" + logMarker + " lines=%d matches=%d shown=%d\\n\", NR, c, n}'"
+}
+
+// wakeLogWhy 把"唤醒历史这一格为什么没读到"合成一句话。
+//
+// 单独立一个函数的理由：解析器那句原因（"没有输出""没有回读标记"）讲的是形状，
+// 而预算到点讲的是**为什么**——两句直接套在一起会印成"读不到（读不到（…））"，
+// 客户读到的是套娃，不是解释。到点这一档换成一句完整的人话，没到点时原话不动。
+func wakeLogWhy(lerr error, expired bool) string {
+	if lerr == nil {
+		return ""
+	}
+	if !expired {
+		return lerr.Error()
+	}
+	return fmt.Sprintf("这一路只给了 %v 就被限时掐掉（本机满载实测要 30 秒以上）——是来不及读，不是这台机器没有唤醒记录",
+		pmsetLogBudget)
 }
 
 // syswideFlag 读 `pmset -g assertions` 系统级那一段里某个断言的 0/1。

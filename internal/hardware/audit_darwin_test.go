@@ -8,13 +8,17 @@ package hardware
 // 这些测试锁的是产品的那条红线，不是字段好看：
 //   - 少一个键 ⇒ 只有那一格塌，且它是"读不到（原因）"，不是空串、不是 0；
 //   - 判定出来的"没有"（桌面机没电池、这台没接外接屏）必须和"读不到"分开；
-//   - 一个来源整块挂掉，不许把别的四块一起带走。
+//   - 一个来源整块挂掉，不许把别的四块一起带走；
+//   - 最慢的那一路（唤醒历史）不许排在别人后面把整份报告拖过界面那条线，
+//     且它被限时掐掉时要说"来不及读"，不许说成"这台机器没有唤醒记录"。
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -576,8 +580,8 @@ func TestAudit真机只读跑一遍(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Audit：%v", err)
 	}
-	if took > 25*time.Second {
-		t.Errorf("这一趟跑了 %v，界面上等不起（预算 25 秒）", took)
+	if took > uiBudget {
+		t.Errorf("这一趟跑了 %v，界面上等不起（预算 %v）", took, uiBudget)
 	}
 	t.Logf("真机耗时 %v / TookMs=%d / Line=%s", took.Round(time.Millisecond), rep.TookMs, rep.Line)
 	if len(rep.Errors) > 0 {
@@ -678,4 +682,163 @@ func desktopProfiler(t *testing.T) string {
 		b.WriteString(ln + "\n")
 	}
 	return b.String()
+}
+
+// ------------------------------------------------------- 结构与预算（2026-09-28 加）
+
+// slowRunner 每条命令都睡一段，同时记下"最多有几条命令在同时跑"。
+// 唤醒历史那一条单独给更长的耗时——它对应真机上那条 37 秒的管道。
+type slowRunner struct {
+	inner execx.Runner
+	delay time.Duration
+	// logDelay 只给唤醒历史那条命令，别的命令用 delay。
+	logDelay time.Duration
+	mu       sync.Mutex
+	live     int
+	maxLive  int
+	calls    int
+}
+
+func (s *slowRunner) Run(ctx context.Context, name string, args ...string) (string, string, error) {
+	d := s.delay
+	if keyOf(name, args...) == auditCommands["pmlog"] {
+		d = s.logDelay
+	}
+	s.mu.Lock()
+	s.calls++
+	s.live++
+	if s.live > s.maxLive {
+		s.maxLive = s.live
+	}
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.live--
+		s.mu.Unlock()
+	}()
+	time.Sleep(d)
+	return s.inner.Run(ctx, name, args...)
+}
+
+// 唤醒历史那一路必须和其余四块**同时**跑，不许排在别人后面。
+//
+// 立这一判的理由是实测：`pmset -g log` 在这台机器满载时要 39.9 秒（396,610 行 / 96MB，
+// 2026-09-28 实测；空闲时 10~11 秒），整份 hw 报告实测 57 秒，而界面等不起 25 秒。
+// 只把它的预算调小，仍然会在它跑的时候把所有别的来源堵住——所以并发是结构问题，
+// 得用结构判据来钉：墙钟必须明显低于"顺序跑"的理论值，且同时在跑的命令数必须 ≥2。
+func TestAudit的唤醒历史与其余四块并发(t *testing.T) {
+	slow := &slowRunner{inner: &execx.Fake{Results: baseResults(t)},
+		delay: 60 * time.Millisecond, logDelay: 300 * time.Millisecond}
+	start := time.Now()
+	rep, err := Audit(context.Background(), slow, "/Users/tester")
+	took := time.Since(start)
+	if err != nil {
+		t.Fatalf("Audit：%v", err)
+	}
+	sequential := time.Duration(slow.calls)*slow.delay +
+		(slow.logDelay - slow.delay) // 顺序跑的理论墙钟
+	if slow.maxLive < 2 {
+		t.Errorf("全程最多只有 %d 条命令在跑：唤醒历史这一路还在串行进别人的队伍里", slow.maxLive)
+	}
+	if took*10 > sequential*7 {
+		t.Errorf("墙钟 %v 太接近顺序跑的 %v（判据要 ≤70%%）：并发没生效",
+			took.Round(time.Millisecond), sequential.Round(time.Millisecond))
+	}
+	// 并发之后五块一块不许少——不然这是把唤醒历史挪出去时把别的块弄丢了。
+	for name, s := range map[string][]Fact{
+		"System": rep.System, "Power": rep.Power, "Disks": rep.Disks,
+		"Wakes": rep.Wakes, "Periphs": rep.Periphs,
+	} {
+		if len(s) == 0 {
+			t.Errorf("%s 空了：并发改造把这一块整块丢了", name)
+		}
+	}
+	if len(rep.Errors) == 0 {
+		t.Log("这一趟没有整体性错误（夹具齐时本来就可能没有），不算判据")
+	}
+}
+
+// 并发合并必须留下**确定**的报告：同一份夹具连跑两遍，JSON 除了耗时一个字都不许变。
+// 这条钉的是"两块各自攒事实、最后按固定顺序合并"这件事——顺序写成 append 竞争就是随机输出。
+func TestAudit连跑两遍报告一模一样(t *testing.T) {
+	res := baseResults(t)
+	one, err := Audit(context.Background(), &execx.Fake{Results: res}, "/Users/tester")
+	if err != nil {
+		t.Fatalf("Audit：%v", err)
+	}
+	two, err := Audit(context.Background(), &execx.Fake{Results: res}, "/Users/tester")
+	if err != nil {
+		t.Fatalf("Audit：%v", err)
+	}
+	one.TookMs, two.TookMs = 0, 0
+	a, _ := json.Marshal(one)
+	b, _ := json.Marshal(two)
+	if string(a) != string(b) {
+		t.Errorf("两遍输出了两份不同的报告（合并顺序不确定）：\n第一遍 %d 字节\n第二遍 %d 字节", len(a), len(b))
+	}
+}
+
+// 每条来源的预算加起来，必须装得进界面等不起的那条线。
+// 这一判钉的是一个算术事实：上一版里 pmsetLogBudget 写了 40 秒，而真机活测的预算是 25 秒——
+// 常量自己就把测试判红了，代码和考卷各执一词，早晚要红一个。
+func Test各来源预算加起来不许超过界面那条线(t *testing.T) {
+	sum := pmsetLogBudget + logShowBudget + powerMetricBudget
+	if sum > uiBudget {
+		t.Errorf("三条有预算的来源加起来 %v，超过界面等不起的 %v", sum, uiBudget)
+	}
+	if pmsetLogBudget >= 25*time.Second {
+		t.Errorf("pmsetLogBudget=%v：单这一条就把界面那条线占满了", pmsetLogBudget)
+	}
+}
+
+// 到点这一档的原因必须是一句人话，不能是两句套在一起的话。
+// 真机上印出来过这种形状："读不到（pmset -g log 的抓取没有任何输出——唤醒历史读不到
+// （这一路只给了 12s，…））"：客户读到的是套娃，不是解释。
+func Test唤醒历史到点的原因不许套娃(t *testing.T) {
+	raw := errors.New("pmset -g log 的抓取没有任何输出——唤醒历史读不到")
+	if got := wakeLogWhy(raw, false); got != raw.Error() {
+		t.Errorf("没到点时原话一个字都不许改：%q", got)
+	}
+	got := wakeLogWhy(raw, true)
+	if strings.Contains(got, "读不到") {
+		t.Errorf("这一句外面还要包一层「读不到（…）」，套娃：%q", got)
+	}
+	if !strings.Contains(got, "限时") {
+		t.Errorf("到点必须点名是限时掐掉的，否则客户以为这台机器没有唤醒记录：%q", got)
+	}
+	if !strings.Contains(got, pmsetLogBudget.String()) {
+		t.Errorf("原因里要带上给了多少预算（那才是可核对的数）：%q", got)
+	}
+	if wakeLogWhy(nil, true) != "" {
+		t.Error("没报错就不该拼出一句原因")
+	}
+}
+
+// 唤醒那一支的错误必须合进整份报告。
+//
+// 这条是反证跑出来的洞：把唤醒历史改成并发之后，两支各自攒 Errors、最后合并，
+// 而变异"删掉那一句合并"时全套测试还绿——主干的 Errors 早就有人钉，这一支没人钉，
+// 等于合并可以整块丢货。所以这里专门喂一支只有唤醒那一仗会失败的形状。
+func TestAudit的唤醒分支错误要合进整份报告(t *testing.T) {
+	res := baseResults(t)
+	// 只有 pmlog 这一条挂掉（空输出 + 报错）：这是"整段来源没跑成"的形状。
+	res[auditCommands["pmlog"]] = execx.Result{
+		Stderr: "signal: killed", Err: errors.New("signal: killed")}
+	rep, _ := runAuditWith(t, res)
+
+	var hit string
+	for _, e := range rep.Errors {
+		if strings.Contains(e, "唤醒历史读取") {
+			hit = e
+		}
+	}
+	if hit == "" {
+		t.Errorf("唤醒那一支的整段失败没合进 Errors（并发合并被拆开时就长这样）：%v", rep.Errors)
+	}
+	// 同一件事在格子上也要落"读不到"，不许留空值当"没有唤醒记录"。
+	find := findFact(rep.Wakes)
+	wantUnread(t, find, "wake.history", "没有任何输出")
+	// 别的块不许被这一支带走。
+	findS := findFact(rep.System)
+	wantMeasured(t, findS, "system.model_id", "Mac16,5")
 }
