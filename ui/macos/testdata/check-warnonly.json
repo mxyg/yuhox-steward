@@ -1,0 +1,26 @@
+{
+  "generatedAt": "2026-09-28T01:12:00+08:00",
+  "tookMs": 1980,
+  "items": [
+    {
+      "key": "mem_pressure",
+      "title": "内存压力",
+      "status": "ok",
+      "value": "系统整体空闲内存 90%（线：低于 20% 判紧）",
+      "source": "memory_pressure（苹果的系统整体空闲内存百分比）"
+    },
+    {
+      "key": "disk",
+      "title": "磁盘剩余空间",
+      "status": "warn",
+      "value": "剩 8.1 GiB / 1858.2 GiB（0.4%；线：不足 5% 或不足 10.0 GiB 判紧）",
+      "source": "statfs 根卷（与 stats 同一趟）",
+      "fix": "去 C 组看哪些占地方：从最大的那几条起手",
+      "group": "C"
+    }
+  ],
+  "total": 2,
+  "errors": [],
+  "line": "2 条查完，1 条要紧",
+  "scope": "这一趟只跑便宜的判据"
+}

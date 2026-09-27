@@ -1,0 +1,13 @@
+{
+  "generatedAt": "2026-09-28T01:07:12+08:00",
+  "tookMs": 2010,
+  "items": [],
+  "total": 0,
+  "errors": [
+    "memory_pressure 跑了没出话",
+    "sysctl vm.swapusage 退非 0",
+    "statfs 根卷：Operation not permitted"
+  ],
+  "line": "",
+  "scope": ""
+}

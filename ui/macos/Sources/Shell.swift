@@ -39,6 +39,10 @@ final class Model: ObservableObject {
     /// 只在人按「现在查一次」时跑；跑的时候台上必须挂着"这一趟还在跑"。
     @Published var hwRead: Read<HWReport> = .none
     @Published var hwRunning = ""
+    /// F 组那一趟（七条判据，本机实测 2 秒）。跟着进页取，但**不**跟着 3 秒的 ticker 跑：
+    /// 它两秒一趟，挂在 ticker 上等于让软件自己一直在体检，还把常驻启动项那些读反复问系统要。
+    @Published var checkRead: Read<CheckReport> = .none
+    @Published var checkRunning = ""
     // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
     private var keepDisplayEdited = false
     // 实采流的生死：有人看才开（球/主窗口/面板），没人看就收掉那条子进程。
@@ -122,7 +126,7 @@ final class Model: ObservableObject {
         }
     }
 
-    /// B/C/D/E/I 几页的读：只有停在那一页才取那一趟（disk 那一路要走 du 扫整盘、
+    /// B/C/D/E/F/I 几页的读：只有停在那一页才取那一趟（disk 那一路要走 du 扫整盘、
     /// apps 那一路要走 150 个 bundle，白跑一次就是十几秒的盘）。
     /// 取不到一律 .broken 带一句原因，界面就印"读不到（…）"—— 不许留上一轮的数在台上。
     ///
@@ -151,6 +155,8 @@ final class Model: ObservableObject {
                 }
             } else if page == "I" {
                 self.loadHW(then)
+            } else if page == "F" {
+                self.loadCheck(then)
             } else {
                 DispatchQueue.main.async { then?() }
             }
@@ -217,6 +223,24 @@ final class Model: ObservableObject {
         }
     }
 
+    /// F 页那一趟体检。本机实测 2 秒：比守护那几格贵，比 I 组那趟便宜得多，
+    /// 所以它进页就取，但仍要挂一句"正在查" —— 连点两颗按钮会起两个核心，
+    /// 后回来的那份盖掉先回来的，屏幕上到底是哪一趟没人说得清。
+    func loadCheck(_ then: (() -> Void)? = nil) {
+        DispatchQueue.main.async {
+            if !self.checkRunning.isEmpty { then?(); return }
+            self.checkRunning = "正在体检（七条判据，本机实测约 2 秒）"
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let cr = Core.check()
+            DispatchQueue.main.async {
+                self.checkRunning = ""
+                self.checkRead = cr
+                then?()
+            }
+        }
+    }
+
     /// 实采三份只在主窗口开着的时候取：菜单栏那一屏用不上，每 3 秒白烧三趟核心不值。
     /// 折线/台账各是一趟一次性读；实采那一趟**不**在这里重跑 —— 流一直活着，
     /// 只有流还没出第一个点时才在这儿等一把（等不到照实说"没等到"，不许沿用上一轮、更不许印 0）。
@@ -244,16 +268,28 @@ final class Model: ObservableObject {
         func one<T>(_ name: String, _ r: Read<T>, _ rows: (T) -> Int) -> String {
             switch r {
             case .none: return "\(name)=没取"
-            case .broken(let w): return "\(name)=读不到(" + String(w.prefix(60)).replacingOccurrences(of: "\n", with: " ") + ")"
-            case .value(let v): return "\(name)=\(rows(v))行"
+            case .broken(let w): return "\(name)=读不到(" + oneLine(w) + ")"
+            case .value(let v):
+                let n = rows(v)
+                // 0 行的原文是「拿到的这份报告一条都没有」，不是「没取」「读不到」：
+                // §7 那种「没取|读不到」的字面判据看不见它，会当成过了一页在出数的页。
+                // 这一路是核心返空表/返错 JSON 时长出来的，界面对它印的是另一句话，读数也得单说。
+                return n == 0 ? "\(name)=0行（拿到了，但一条都没有）" : "\(name)=\(n)行"
             }
+        }
+        // 读数是要上屏幕给人看的，也是脚本按 `键=值` 行的语法读的：核心原话里混进换行、`=`、`|`
+        // 都会把这一行的语法顶坏（判据读到自己那一行都分不清哪个是键哪个是值），
+        // 所以三条都折成全角或空格。长度留 120：够看清是哪条命令塌了，又不至于把一行撑成一段。
+        func oneLine(_ s: String) -> String {
+            String(s.prefix(120))
+                .replacingOccurrences(of: "\n", with: " ")
+                .replacingOccurrences(of: "=", with: "＝")
+                .replacingOccurrences(of: "|", with: "｜")
         }
         // status 那一路没有 Read<> 包着（它是 copy + error 两个字段），这里折成同一口径。
         func statusOne() -> String {
             if copy != nil { return "status=有" }
-            if let e = error, !e.isEmpty {
-                return "status=读不到(" + String(e.prefix(60)).replacingOccurrences(of: "\n", with: " ") + ")"
-            }
+            if let e = error, !e.isEmpty { return "status=读不到(" + oneLine(e) + ")" }
             return "status=没取"
         }
         switch page {
@@ -276,6 +312,7 @@ final class Model: ObservableObject {
             return one("hw", hwRead) {
                 $0.system.count + $0.power.count + $0.disks.count + $0.wakes.count + $0.periphs.count
             }
+        case "F": return one("check", checkRead) { $0.items.count }
         default: return "这一页没有实采"
         }
     }
@@ -681,10 +718,10 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             let page = self.nav.selection
             self.model.refresh {
                 self.model.refreshMetrics {
-                    // B/C/D/E/I 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
+                    // B/C/D/E/F/I 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
                     // hw 要问 system_profiler 七类）。
                     // 探针必须走同一条路：不然拍到的是"还没取"那一格，判不出页面本身对不对。
-                    if ["B", "C", "D", "E", "I"].contains(page) {
+                    if ["B", "C", "D", "E", "F", "I"].contains(page) {
                         // 取回来还要等界面铺出来才数树：理由写在 afterSettle 的注释里。
                         self.model.refreshGroups(for: page) { self.afterSettle { self.writeWindowProbe() } }
                     } else {
@@ -731,6 +768,13 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             // buttons 数不到 SwiftUI 的 Button（实测整窗 0 个），controls 又数不到原生的那颗开关
             // （G 页那颗 Toggle 实测 buttons=1 controls=0）。两通道各瞎一半，判"有没有控件"必须两个都看。
             "controls=\(Self.countIds(root, prefix: "ctl-"))",
+            // 屏幕上真铺出来几行结论：数的是每行那颗状态点（chip- 身份的真 NSView）。
+            // 为什么要有这一行：reads= 取的是 model 里那份数据，它只证明"核心的答到界面了"，
+            // 不证明"人看见了"——数据到了却没铺进树，reads 照样报 7 行。
+            // 走过的另一条路在这里记一笔，免得下一个人再走：沿渲染树收 accessibility 文本
+            // （subviews 的 label/value/title 加宿主视图 vended 的 children）本机实测 axn=0、
+            // 一个字都收不到 —— 这一版 SwiftUI 在没有辅助客户端时不铺那棵树。
+            "chips=\(Self.countIds(root, prefix: "chip-"))",
             // 带身份的视图数：SwiftUI 的 .accessibilityIdentifier 落不到 NSView 上（实测 0 个），
             // 所以身份只由 SolidPad 那几块真 NSView 带。这个数是采色判据的死活。
             "ids=\(Self.countNamed(root))",

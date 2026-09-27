@@ -14,6 +14,11 @@ SW="${WORK}/steward-ui"
 SDK="$(/usr/bin/xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
 # 品牌色板真源：采色的期望值只许从这里出，不许从 Brand.swift 取（那等于让被验的东西自己出题）。
 TOKENS="$(cd "${ROOT}/.." && pwd)/05-网站/packages/brand/src/tokens.ts"
+# 「哪几组做完了」只写这一处：§6 的 nav_done 期望值与 §7 的逐页名单都从这里取。
+# 之所以收成一处：F 组进来的这一轮，§7 已经按八组在跑，§6 的判据里还抄着一份 7 ——
+# 两处各抄一遍的期望值，加一组就必然有一处过期。
+DONEPG=(A B C D E F G I)
+UNDONEPG=(H J)
 trap '/bin/rm -rf "${WORK}"' EXIT
 
 FAIL=0
@@ -261,7 +266,7 @@ PY
     for i in 1 2; do
       STEWARD_COLOR_SPEC="${SPEC}" "${SW}" --brand-probe >"${WORK}/b${i}.txt" 2>&1
     done
-    /usr/bin/python3 "${HERE}/s1c_window.py" \
+    STEWARD_NAV_DONE="${#DONEPG[@]}" /usr/bin/python3 "${HERE}/s1c_window.py" \
       "${WORK}/w1.txt" "${WORK}/w2.txt" "${SPEC}" \
       "${WORK}/b1.txt" "${WORK}/b2.txt" \
       "${WORK}/g1.txt" "${WORK}/g2.txt" >"${WORK}/j6.txt" 2>&1
@@ -281,7 +286,7 @@ PY
   fi
 fi
 
-note "7. 十组导航：未做的三组零控件，做了的七组真的在出数"
+note "7. 十组导航：未做的 ${#UNDONEPG[@]} 组零控件，做了的 ${#DONEPG[@]} 组真的在出数"
 if [ ! -x "${SW}" ]; then
   bad "第 6 节界面没编出来，这一节判不了"
 elif [ ! -x "${BIN}" ]; then
@@ -294,7 +299,7 @@ else
   # 退出定时器不等实采：本机实测 `steward disk` 要 62.8 秒、`steward hw` 要 17 秒，
   # 所以慢页单独给足秒数 —— 不然 C 页永远读成"探针文件是空的"。
   PROBE_C=150 PROBE_SLOW=90 PROBE_SECS=45
-  for p in A B C D E F G H I J; do
+  for p in "${DONEPG[@]}" "${UNDONEPG[@]}"; do
     case "${p}" in
       C) s="${PROBE_C}" ;;
       I) s="${PROBE_SLOW}" ;;
@@ -304,7 +309,7 @@ else
       "${SW}" --window-probe "${s}" --page "${p}" >"${WORK}/p${p}.log" 2>&1
   done
   getp() { /usr/bin/sed -n "s/^$2=\(.*\)\$/\1/p" "${WORK}/p$1.txt" 2>/dev/null | /usr/bin/head -1; }  # $1=组号 $2=键
-  for p in F H J; do
+  for p in "${UNDONEPG[@]}"; do
     if [ ! -s "${WORK}/p${p}.txt" ]; then
       bad "${p} 页探针文件是空的（未做页不该取数，跑满 ${PROBE_SECS}s 仍没写读数）"
       continue
@@ -337,28 +342,32 @@ else
   # （没取 / 读不到（原因）/ 拿到 N 行），比视图树个数准：光数树会把"扫砸了"和"扫完就这几行"读成同一个数。
   # 七条导航都过这一关，不再豁免任何一页：A 页吃 status＋stats，G 页吃 status＋悬浮球两档，
   # 它们没有整页扫描，但"核心有没有答话"这一条一样要量得到。
-  for p in A B C D E G I; do
+  for p in "${DONEPG[@]}"; do
     if [ ! -s "${WORK}/p${p}.txt" ]; then bad "${p} 页探针文件是空的（跑满了给它的秒数仍没写读数）"; continue; fi
     PG="$(getp "${p}" page)"; ER="$(getp "${p}" error)"; SL="$(getp "${p}" surface_lines)"
     RD="$(getp "${p}" reads)"
     NA="$(getp "${p}" nav_items)"; V="$(getp "${p}" views)"
-    # 只有整页扫描的那五页要报出「N行」；A/G 的两档不是行，报「有」就是收到了。
+    # 只有整页扫描的那几页要报出「N行」；A/G 的两档不是行，报「有」就是收到了。
     case "${p}" in
-      B|C|D|E|I) rows=yes ;;
-      *)         rows=no ;;
+      B|C|D|E|F|I) rows=yes ;;
+      *)           rows=no ;;
     esac
     if [ "${PG}" != "${p}" ]; then
       bad "${p} 页没停在 ${p}（实测 page=${PG:-无}）"
     elif [ -n "${ER}" ]; then
       bad "${p} 页报着错：error=${ER}"
     elif [ "${V:-0}" -le 102 ] || [ "${NA:-0}" != "10" ]; then
-      # 102 是"这一页还是那棵没铺内容的树"（未做页 F/H/J 实测一律 102）。
+      # 102 是"这一页还是那棵没铺内容的树"（未做页 H/J 实测一律 102）。
       # 真铺出内容的页本机实测 137（G）～1074（C）。
       bad "${p} 页没铺开：views=${V:-0}（未做页那棵树实测 102），左栏 ${NA:-读不到} 行"
     elif [ "${SL:-0}" -lt 1 ]; then
       bad "${p} 页台面一格都没铺（surface_lines=${SL:-0}）：页面在，数据不在"
     elif [ -z "${RD}" ] || [ "${RD}" = "这一页没有实采" ]; then
       bad "${p} 页做了却报「这一页没有实采」：reads 通道自己塌了"
+    elif printf '%s' "${RD}" | /usr/bin/grep -qE '0行'; then
+      # 「核心返了一份空报告」与「核心没答话」「答了但一条都没铺」是第三件事：
+      # 它不含"没取/读不到"那些字，落在下面那条 grep 上会被当成过了一页在出数的页。
+      bad "${p} 页拿到的是空报告：reads=${RD}（一行都没铺出来就不许算这页出了数）"
     elif printf '%s' "${RD}" | /usr/bin/grep -qE '没取|读不到'; then
       bad "${p} 页的实采没落地：reads=${RD}"
     elif [ "${rows}" = yes ] && ! printf '%s' "${RD}" | /usr/bin/grep -qE '[1-9][0-9]*行'; then
@@ -372,21 +381,21 @@ else
   # A 页不在这一串里：它的动作在菜单栏面板，主窗口那一页只摆读数（实测两通道都 0），
   # 把 A 加进来只会让这条判据变成一个永远绕开某页的摆设。
   printf '  · 做了的页控件数（自绘/原生）：'
-  for p in B C D E G I; do
+  for p in B C D E F G I; do
     printf '%s=%s/%s ' "${p}" "$(getp "${p}" controls)" "$(getp "${p}" buttons)"
   done
   printf '\n'
-  for p in B C D E G I; do
+  for p in B C D E F G I; do
     CT="$(getp "${p}" controls)"; BT="$(getp "${p}" buttons)"
     if [ "$(( ${CT:-0} + ${BT:-0} ))" -lt 1 ]; then
       bad "${p} 页一颗真控件都没有（自绘 ${CT:-无} / 原生 ${BT:-无}）：这页是空壳"
     fi
   done
   DONE="$(getp A nav_done)"
-  if [ "${DONE:-0}" = "7" ]; then
-    ok "标「做完了」的组数=7（与能力矩阵一致：A B C D E G I）"
+  if [ "${DONE:-0}" = "${#DONEPG[@]}" ]; then
+    ok "标「做完了」的组数=${#DONEPG[@]}（与这份脚本开头那份名单一致：${DONEPG[*]}）"
   else
-    bad "可进的组数读成 ${DONE:-无}，应为 7 —— 多了就是没做的被当成功能在"
+    bad "可进的组数读成 ${DONE:-无}，应为 ${#DONEPG[@]}（名单：${DONEPG[*]}）—— 多了就是没做的被当成功能在"
   fi
 fi
 
@@ -396,7 +405,7 @@ if [ ! -x "${BIN}" ]; then
 else
   LEAK="${WORK}/wordleak.txt"
   : > "${LEAK}"
-  for cmd in status apps boot disk hw net procs; do
+  for cmd in status apps boot disk hw net procs check; do
     if ! "${BIN}" "${cmd}" --json >"${WORK}/wl_${cmd}.json" 2>"${WORK}/wl_${cmd}.err"; then
       printf 'BAD %s 命令退非 0：%s\n' "${cmd}" "$(/usr/bin/head -1 "${WORK}/wl_${cmd}.err")" >> "${LEAK}"
     fi
@@ -411,6 +420,73 @@ note "7c. 身份泄漏：仓库里不许有这台机器的 MAC / UUID / 序列�
 IDLEAK="${WORK}/idleak.txt"
 /usr/bin/python3 "${HERE}/idleak.py" > "${IDLEAK}" 2>&1
 feed "${IDLEAK}"
+
+note "7d. F 页五档形状：报告换成另一种形状时，屏幕上印的到底是哪一句"
+# 上一节吃的是**真核心**，它一年里只会给 F 页喂一种形状；而这一页最容易做错的地方恰恰是
+# 「形状变了之后印哪句话」：空表印成「没事」、整条缺判语印成「没事」、命令没答话印成「0 行」——
+# 三种都把人的判断往「这台机器没问题」那边推，而真机器一趟都不给这三种形状，只能靠替身核心喂。
+# 五份夹具各钉一个变异目标，灯色的期望值按档从品牌真源取：报告里有读不到的条目→alarm，
+# 只有要紧→warn。两档喂同一个色就等于「颜色不跟着判语走」，pagef.py 里那条交叉判专门抓它。
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+elif [ ! -f "${TOKENS}" ]; then
+  bad "品牌真源 tokens.ts 找不到：这一节的期望灯色没有出处"
+else
+  FIX7D="${UI}/testdata"
+  FC="$(/usr/bin/python3 - "${TOKENS}" <<'PY'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+def g(k):
+    m = re.search(r"\b" + k + r":\s*'#([0-9A-Fa-f]{6})'", src)
+    if not m:
+        print("真源里找不到 token " + k, file=sys.stderr)
+        sys.exit(1)
+    return m.group(1).upper()
+print("%s %s" % (g("alarm"), g("warn")))
+PY
+)"
+  ALARM="${FC%% *}"; WARN="${FC##* }"
+  if [ -z "${ALARM}" ] || [ -z "${WARN}" ] || [ "${ALARM}" = "${WARN}" ]; then
+    bad "灯色期望值没取干净（alarm=${ALARM:-空} warn=${WARN:-空}）"
+  else
+    ok "灯色取自真源：alarm=${ALARM} warn=${WARN}"
+    /bin/chmod +x "${FIX7D}/fake-core.sh"
+    printf 'protecting' > "${WORK}/fake-state"
+    for c in "ok:check-ok.json:${ALARM}" \
+             "warnonly:check-warnonly.json:${WARN}" \
+             "nostatus:check-nostatus.json:${ALARM}" \
+             "empty:check-empty.json:${ALARM}" \
+             "nojson:check-garbage.txt:${ALARM}"; do
+      name="${c%%:*}"; rest="${c#*:}"; fx="${rest%%:*}"; want="${rest##*:}"
+      if [ ! -f "${FIX7D}/${fx}" ]; then
+        printf 'BAD %s 档的夹具不存在：%s（加了档忘了配考卷）\n' "${name}" "${fx}" \
+          > "${WORK}/f_${name}.txt"
+        continue
+      fi
+      STEWARD_COLOR_SPEC="state-check=${want}" STEWARD_PROBE_OUT="${WORK}/f_${name}.txt" \
+      STEWARD_CORE="${FIX7D}/fake-core.sh" FAKE_STATE="${WORK}/fake-state" \
+      FAKE_CHECK="${FIX7D}/${fx}" FAKE_STATS="${FIX7D}/stats-ok.json" \
+      FAKE_HIST="${FIX7D}/history-ok.json" FAKE_LEDGER="${FIX7D}/ledger-mixed.json" \
+        "${SW}" --window-probe 12 --page F >"${WORK}/f_${name}.log" 2>&1
+    done
+    J7D="${WORK}/j7d.txt"
+    /usr/bin/python3 "${HERE}/pagef.py" \
+      "${WORK}/f_ok.txt" "${WORK}/f_warnonly.txt" "${WORK}/f_nostatus.txt" \
+      "${WORK}/f_empty.txt" "${WORK}/f_nojson.txt" > "${J7D}" 2>&1
+    feed "${J7D}"
+    # 考卷自检：§7 那条「空报告」的闸和界面实际印的那句是两处代码。界面把措辞改一个字
+    # （比如去掉那个 0），§7 的 grep 就悄悄瞎了 —— 后面 B/C/D/E/I 五页拿到空表全算过。
+    # 这一条拿的是刚才那一跑的真读数，不是手抄的字符串：抄来的那句改了也算绿，等于没测。
+    ZR="$(/usr/bin/sed -n 's/^reads=\(.*\)$/\1/p' "${WORK}/f_empty.txt" 2>/dev/null | /usr/bin/head -1)"
+    if [ -z "${ZR}" ]; then
+      bad "空报告那一档没有读数（f_empty.txt 里 reads= 是空的），§7 的空闸没法自检"
+    elif printf '%s' "${ZR}" | /usr/bin/grep -qE '0行'; then
+      ok "§7 的空报告闸对得上这一页的原话（reads=${ZR}）"
+    else
+      bad "§7 那条「0行」的闸抓不到这一页现在印的句子（reads=${ZR}）：措辞一改闸就关上了"
+    fi
+  fi
+fi
 
 note "8. 悬浮球：三档读数（读不到那一档不许冒充 0）"
 FIX="${UI}/testdata"

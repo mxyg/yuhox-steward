@@ -36,7 +36,7 @@ struct SolidPad: NSViewRepresentable {
     }
 }
 
-// === 十组：已做的（A/B/C/G）可进，其余灰显 + mono 角标"未做" ===
+// === 十组：已做的（A/B/C/D/E/F/G/I）可进，其余灰显 + mono 角标"未做" ===
 struct NavGroup: Identifiable {
     let code: String        // A~J，与能力矩阵同号
     let title: String
@@ -54,9 +54,7 @@ let navGroups: [NavGroup] = [
     NavGroup(code: "C", title: "空间与垃圾", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "D", title: "装与卸", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "E", title: "网络", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "F", title: "体检与修复", done: false,
-             note: "按症状的规则引擎，改完能回滚。",
-             batch: "S4", canDoNow: "动过哪些系统项、还原了没有 —— A 页下面那份台账就是它的底。"),
+    NavGroup(code: "F", title: "体检与修复", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "G", title: "界面与悬浮球", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "H", title: "桌面与窗口", done: false,
              note: "多桌面与窗口布局整理。",
@@ -100,6 +98,7 @@ struct MainWindow: View {
                             else if nav.selection == "C" { diskPage }
                             else if nav.selection == "D" { appsPage }
                             else if nav.selection == "E" { netPage }
+                            else if nav.selection == "F" { checkPage }
                             else if nav.selection == "I" { hwPage }
                             else if nav.selection == "G" { uiPage }
                             else { placeholderPage }
@@ -121,10 +120,12 @@ struct MainWindow: View {
                     .padding(.top, Brand.M.titleStrip)
             }
         }
-        // 进 B/C 那一页才取那一趟实采：这两路比守护那几格贵（disk 要走 du/find 扫盘），
+        // 进 B/C/F 那一页才取那一趟实采：这些路比守护那几格贵（disk 要走 du/find 扫盘），
         // 挂在 3 秒的 ticker 上等于让软件自己把盘烧了；人停在哪一页，只跑那一页的那一趟。
+        // F 只有 2 秒，但它是"问一趟系统"而不是"读一份已有的账"：跟着 ticker 跑
+        // 等于每 3 秒向 memory_pressure / launchctl / ps 各要一次答案，而答案两秒内不会变。
         .onChange(of: nav.selection) { code in
-            if code == "B" || code == "C" { model.refreshGroups(for: code) }
+            if code == "B" || code == "C" || code == "F" { model.refreshGroups(for: code) }
         }
         .background(Brand.C.canvas)
         // NSHostingView 会把内容压在标题栏底下（实测内容高 692 = 720-28），
@@ -241,15 +242,18 @@ struct MainWindow: View {
         }
     }
 
-    // === B 进程与启动项 / C 空间与垃圾 / D 装与卸 / E 网络：判定在核心那一侧，这里只铺行 ===
-    // 为什么进页才取：disk 与 apps 那两路要走扫盘和 150 个 bundle，跟着 3 秒的 ticker 跑会把盘烧在自扫上。
+    // === B 进程与启动项 / C 空间与垃圾 / D 装与卸 / E 网络 / F 体检：判定在核心那一侧，这里只铺行 ===
+    // 为什么进页才取：disk 那一路要走扫盘和 150 个 bundle，跟着 3 秒的 ticker 跑会把盘烧在自扫上。
     private var procsPage: some View { ProcsPage(model: model, onAction: onGroup) }
     private var diskPage: some View { DiskPage(model: model, onAction: onGroup) }
     private var appsPage: some View { AppsPage(model: model, onAction: onGroup) }
     private var netPage: some View { NetPage(model: model) }
     private var hwPage: some View { HWPage(model: model) }
+    /// F 页那条「去 B 组」的小片子要走导航：别的页没有跳组的需要，只有这一页的每条结论
+    /// 都带着"该去哪儿修"，而那一个地方是同一扇窗口的另一页。
+    private var checkPage: some View { CheckPage(model: model, onJump: { nav.selection = $0 }) }
 
-    // === 未做的六组：一行说明 + 排第几批 + 现在能做什么，零控件 ===
+    // === 没做的两组（H 桌面与窗口 / J 安全）：一行说明 + 排第几批 + 现在能做什么，零控件 ===
     @ViewBuilder private var placeholderPage: some View {
         let g = navGroups.first { $0.code == nav.selection }
         Card(title: "\(g?.code ?? "") · \(g?.title ?? "")") {

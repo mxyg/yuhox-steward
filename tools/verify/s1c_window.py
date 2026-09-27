@@ -7,6 +7,7 @@
 #
 # 容差不拍脑袋给：同一输入连跑两遍，量出本机渲染抖动，容差 = 抖动 + 2。
 # 打印协议（s1c.sh 按前缀分派）：OK <一句> / BAD <一句> / INFO <一句>。
+import os
 import re
 import sys
 
@@ -72,9 +73,17 @@ def main(p1, p2, spec, b1=None, b2=None, gp1=None, gp2=None):
     w, h = num(p1, "frame_w"), num(p1, "frame_h")
     (ok if (w, h) == (1040, 720) else bad)("窗口 %dx%d（规格 §6 起屏 1040×720）" % (w, h))
 
-    # nav_done 的期望值来自能力矩阵里标了「做完了」的组（A B C D E G I），不是从代码里的
-    # done: true 数出来的 —— 让被验的东西自己出题，就等于把导航吹成什么样都算对。
-    for key, want in (("nav_items", 10), ("nav_done", 7), ("surface_lines", 4)):
+    # nav_done 的期望值来自能力矩阵里标了「做完了」的那几组，由 s1c.sh 把它自己那份
+    # 「逐页开壳要跑的组」的个数经 STEWARD_NAV_DONE 传过来 —— 既不是从代码里的 done: true 数出来的
+    # （让被验的东西自己出题，导航吹成什么样都算对），也不是这里再抄一份数字（两处各抄一遍，
+    # 加一组就得改两处：F 组进来的这一轮，§7 已经按八组在跑，这里还按 7 报红）。
+    want_done_raw = os.environ.get("STEWARD_NAV_DONE", "")
+    try:
+        want_done = int(want_done_raw)
+    except ValueError:
+        bad("nav_done 没有可用的期望值（STEWARD_NAV_DONE=%r）：这一条等于没判" % want_done_raw)
+        want_done = -1
+    for key, want in (("nav_items", 10), ("nav_done", want_done), ("surface_lines", 4)):
         got = num(p1, key, -1)
         (ok if got == want else bad)("%s=%d（应为 %d）" % (key, got, want))
 

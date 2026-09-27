@@ -1,0 +1,63 @@
+{
+  "generatedAt": "2026-09-28T01:04:28+08:00",
+  "tookMs": 2147,
+  "items": [
+    {
+      "key": "mem_pressure",
+      "title": "内存压力",
+      "status": "ok",
+      "value": "系统整体空闲内存 90%（线：低于 20% 判紧）",
+      "source": "memory_pressure（苹果的系统整体空闲内存百分比）"
+    },
+    {
+      "key": "swap",
+      "title": "交换分区",
+      "status": "ok",
+      "value": "系统还没开出交换分区（内存够用，正常）",
+      "source": "sysctl -n vm.swapusage"
+    },
+    {
+      "key": "disk",
+      "title": "磁盘剩余空间",
+      "status": "ok",
+      "value": "剩 902.2 GiB / 1858.2 GiB（48.6%；线：不足 5% 或不足 10.0 GiB 判紧）",
+      "source": "statfs 根卷（与 stats 同一趟）"
+    },
+    {
+      "key": "boot_items",
+      "title": "常驻启动项",
+      "status": "ok",
+      "value": "用户域里 9 条 plist 写着开机自己起（线：12 条以上判多），其中此刻在跑 3 条；系统域 38 条不计（改不动，也不拿它吓人）",
+      "source": "launchctl list + ~/Library/LaunchAgents 实扫"
+    },
+    {
+      "key": "residual",
+      "title": "残留进程",
+      "status": "unread",
+      "value": "还没标记过任何进程（台账是空的），这一条无从判起 —— 在 B 组退过应用之后它就有的判了",
+      "source": "ps 全表 + 我们自己的进程台账"
+    },
+    {
+      "key": "thermal",
+      "title": "系统热告警",
+      "status": "ok",
+      "value": "没有过热告警记录（pmset -g therm 原话：No thermal warning level has been recorded）",
+      "source": "pmset -g therm"
+    },
+    {
+      "key": "leak_trend",
+      "title": "内存泄漏趋势",
+      "status": "warn",
+      "value": "ffmpeg 在这段采样里内存占比从 1.7% 涨到 5.1%（跨 7 小时、100 个点）（线：涨 ≥3 个百分点且 ≥25%）",
+      "source": "~/Library/Application Support/com.yuhox.steward/samples（常驻服务的采样历史）",
+      "fix": "去 B 组盯这一家的内存：确认是涨不是波动之后，退掉它再看还剩多少",
+      "group": "B"
+    }
+  ],
+  "total": 7,
+  "errors": [
+    "pmset -g thermlog 跑不动：这条没查"
+  ],
+  "line": "7 条查完，判了 6 条，1 条要紧，1 条读不到",
+  "scope": "这一趟只跑便宜的判据（内存、交换、磁盘余量、常驻启动项、残留、热告警、泄漏趋势）；磁盘垃圾编目与应用重复不在这一趟，去 C 组、D 组各按一次"
+}

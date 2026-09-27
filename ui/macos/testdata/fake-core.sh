@@ -46,6 +46,9 @@ case "${1:-} ${2:-}" in
     /usr/bin/printf '已按窗口 %.1fs 采完\n' 1.5 ;;
   "history --json"*) [ -f "${FAKE_HIST:-}" ] && /bin/cat "${FAKE_HIST}" ;;
   "actions --json"*) [ -f "${FAKE_LEDGER:-}" ] && /bin/cat "${FAKE_LEDGER}" ;;
+  # F 页那一份体检报告：内容由 ${FAKE_CHECK} 指过来。五档（正常 / 只有一条要紧 / 整条缺判语 /
+  # 空表 / 压根不是 JSON）是故意分开给的 —— 界面对这五档印的是五句不同的话，给一份就只考得到其中一句。
+  "check --json") [ -f "${FAKE_CHECK:-}" ] && /bin/cat "${FAKE_CHECK}" ;;
   "lid on") no_change || echo protecting > "${STATE}" ;;
   "lid off") echo off > "${STATE}" ;;
   "keepawake on") no_change || echo true > "${STATE}.ka" ;;

@@ -323,6 +323,71 @@ struct HWReport: Codable {
     var empty: Bool { system.isEmpty && power.isEmpty && disks.isEmpty && wakes.isEmpty && periphs.isEmpty }
 }
 
+// === F 组「体检与修复」 ===
+
+/// 一条体检结论。status 只认核心那三个词（ok / warn / unread）：
+/// 缺这个字段、或者词对不上，一律按「读不到」摆 —— 把一条没判出来的事印成"没事"，
+/// 是这一页唯一一种能把人直接骗走的错（反过来把人吓一跳，代价远小于此）。
+struct CheckItem: Codable, Identifiable {
+    enum K: String, CodingKey { case key, title, status, value, source, fix, group }
+    let key: String
+    let title: String
+    let status: String
+    let value: String
+    let source: String
+    let fix: String
+    let group: String
+    var id: String { key.isEmpty ? title : key }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        key = try c.decodeIfPresent(String.self, forKey: .key) ?? ""
+        title = try c.decodeIfPresent(String.self, forKey: .title) ?? ""
+        status = try c.decodeIfPresent(String.self, forKey: .status) ?? ""
+        value = try c.decodeIfPresent(String.self, forKey: .value) ?? ""
+        source = try c.decodeIfPresent(String.self, forKey: .source) ?? ""
+        fix = try c.decodeIfPresent(String.self, forKey: .fix) ?? ""
+        group = try c.decodeIfPresent(String.self, forKey: .group) ?? ""
+    }
+}
+
+/// 一趟体检。items 塌成空表与"核心一条都没判"是同一句话，所以这里只留一份 empty：
+/// 界面上那一格见到空表就印「这一路没读到」，绝不印成"这台机器一切正常"。
+struct CheckReport: Codable {
+    enum K: String, CodingKey {
+        case generatedAt, tookMs, items, total, errors, line, scope
+    }
+    let items: [CheckItem]
+    let total: Int
+    let errors: [String]
+    let line: String
+    let scope: String
+    let tookMs: Int64
+    let generatedAt: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        items = (try? c.decode([CheckItem].self, forKey: .items)) ?? []
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        scope = try c.decodeIfPresent(String.self, forKey: .scope) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+        generatedAt = try c.decodeIfPresent(String.self, forKey: .generatedAt) ?? ""
+    }
+
+    var empty: Bool { items.isEmpty }
+
+    /// 这一趟里最该先看的判语：读不到排在要紧前面（一条没判出来的事比一条判坏了的事更该先看见）。
+    /// 判的材料全是核心带回来的 status，这里只挑最坏的那一个，不新起一套判定；
+    /// 全都判过没事就返 nil —— 界面那一格不点灯，也不许补一颗看着安全的绿。
+    var worst: String? {
+        if items.contains(where: { $0.status != "ok" && $0.status != "warn" }) { return "unread" }
+        if items.contains(where: { $0.status == "warn" }) { return "warn" }
+        return nil
+    }
+}
+
 extension Core {
     static func procs() -> Read<ProcsReport> {
         read(["procs", "--json"], { (try? JSONDecoder().decode(ProcsReport.self, from: $0)) })
@@ -347,6 +412,12 @@ extension Core {
     /// 所以它只在人按「现在查一次」时跑，不跟着每次刷新。
     static func hw() -> Read<HWReport> {
         read(["hw", "--json"], { (try? JSONDecoder().decode(HWReport.self, from: $0)) })
+    }
+    /// F 组那一趟：七条便宜的判据一趟走完，本机实测 2 秒。
+    /// 贵的那两条（磁盘垃圾编目 62 秒、应用重复 15 秒）核心自己不带，这里也不逼它带 ——
+    /// 那两路是 C/D 两页的活，体检页只把它们指过去。
+    static func check() -> Read<CheckReport> {
+        read(["check", "--json"], { (try? JSONDecoder().decode(CheckReport.self, from: $0)) })
     }
     /// 残留是按包名**推**出来的位置清单，所以一次只问一个应用：
     /// 一次给全机器推一遍会把别人的支持目录也报成"这个应用的残留"。
