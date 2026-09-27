@@ -87,3 +87,22 @@ extension Mark {
         points(pts, scale: s, dx: 0, dy: 0, flipY: false)
     }
 }
+
+/// 标志自采：把**产品真正上屏的那段视图代码**铺进离屏宿主视图，再读它自己的像素。
+/// 为什么探针不自己照几何画一遍：那等于出题的人和答题的人是同一个 ——
+/// `Brand.C.xi` 被写成绀的那一轮，只有走这段真代码才看得见（上一批就是这么漏的）。
+/// 期望值仍然由脚本从 tokens.ts 传进来（STEWARD_COLOR_SPEC），这里一个色值都不写。
+/// 采样点挑在多边形内部、且不与另一色重叠的地方：压在边上的像素两色都不站。
+func markProbe() -> String {
+    let h = Mark.boxH, w = Mark.boxW
+    let v = NSHostingView(rootView: MarkColor(height: h).frame(width: w, height: h))
+    v.frame = NSRect(x: 0, y: 0, width: w, height: h)
+    let spec = Shell.colorSpec()
+    // (画布坐标 → 视图比例)：top-down 的 y 减掉占位框原点，再换成 spotReading 那把"从下往上"的尺子。
+    func spot(_ name: String, cx: CGFloat, cy: CGFloat) -> String {
+        guard let raw = spec[name] else { return "\(name)=无规格" }
+        return "\(name)=\(Shell.spotReading(v, fx: (cx - Mark.boxX) / w, fy: 1 - (cy - Mark.boxY) / h, spec: raw))"
+    }
+    // 曦：带内一点（两条 45° 边之间，不在横梁也不在右柱上）。绀：左柱内部。
+    return [spot("mark_xi", cx: 70, cy: 43), spot("mark_gan", cx: 38, cy: 76)].joined(separator: "\n")
+}

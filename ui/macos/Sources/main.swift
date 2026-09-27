@@ -53,6 +53,10 @@ case "--ball-probe":
     // 只印三档读数，不开窗口：这一半判据不需要渲染，也不需要任何人去点。
     // "-"＝这一份还没取到（球刚起来），跟"给了但解不出"是两档，fixture() 已经分开说。
     print(ballProbe(fixture(argv.count > 1 ? argv[1] : "-", StatsSnapshot.decode)))
+case "--brand-probe":
+    // 曦金/绀两色从渲染像素回读：这两支是品牌最要紧的两块面，
+    // 而主按钮走的是 xiRaw，采它抓不到 SwiftUI 那一支 xi 被改色。
+    print(markProbe())
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)

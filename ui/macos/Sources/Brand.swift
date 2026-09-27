@@ -12,7 +12,7 @@ enum Brand {
         // 那一条路要 UInt32。判据读的是渲染结果，不是这里写的字。
         static let gan = Color(hex: 0x1F3557)        // 绀：结构与正文墨色基准
         static let xiRaw: UInt32 = 0xE8A33D          // 曦金：唯一的强调色。禁作状态色
-        static let xi = Color(hex: 0x1F3557) // 改坏：主按钮不再是曦金
+        static let xi = Color(hex: xiRaw)            // 同一支的两个门面：SwiftUI 侧走这条
         static let xiLit = Color(hex: 0xF2B75C)      // 深底上的曦金
         static let xiInk = Color(hex: 0x92610D)      // 浅底上的曦金字
         static let onXi = Color(hex: 0x101B2E)       // 曦金底上的字

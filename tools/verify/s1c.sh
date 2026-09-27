@@ -208,8 +208,10 @@ def g(k):
         print("真源里找不到 token " + k, file=sys.stderr)
         sys.exit(1)
     return m.group(1).upper()
-print("deck=%s,sidebar=%s,card=%s,mainAction=%s,state-lid=%s,state-ledger=%s"
-      % (g("shaft"), g("shaft"), g("surface"), g("xi"), g("ok"), g("alarm")))
+print("deck=%s,sidebar=%s,card=%s,mainAction=%s,state-lid=%s,state-ledger=%s,"
+      "mark_xi=%s,mark_gan=%s"
+      % (g("shaft"), g("shaft"), g("surface"), g("xi"), g("ok"), g("alarm"),
+         g("xi"), g("gan")))
 PY
 )"
   if [ -z "${SPEC}" ]; then
@@ -227,8 +229,15 @@ PY
       FAKE_LEDGER="${UI}/testdata/ledger-mixed.json" \
         "${SW}" --window-probe 6 >"${WORK}/w${i}.log" 2>&1
     done
+    # 标志那两笔（曦/绀）走另一条路：把产品自己的视图代码离屏铺一次，再采它自己的像素。
+    # 主按钮采的是 xiRaw、状态点采的是 tonePad —— 两处都不碰 Brand.C.xi，
+    # 上一批"把 xi 改成绀"的变异四条采色全绿，缺的就是这一条。
+    for i in 1 2; do
+      STEWARD_COLOR_SPEC="${SPEC}" "${SW}" --brand-probe >"${WORK}/b${i}.txt" 2>&1
+    done
     /usr/bin/python3 "${HERE}/s1c_window.py" \
-      "${WORK}/w1.txt" "${WORK}/w2.txt" "${SPEC}" >"${WORK}/j6.txt" 2>&1
+      "${WORK}/w1.txt" "${WORK}/w2.txt" "${SPEC}" \
+      "${WORK}/b1.txt" "${WORK}/b2.txt" >"${WORK}/j6.txt" 2>&1
     JR=$?
     if [ ! -s "${WORK}/j6.txt" ]; then
       bad "判据程序没出结论（退出 ${JR}）：空输出不等于全绿"

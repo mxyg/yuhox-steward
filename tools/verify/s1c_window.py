@@ -54,7 +54,7 @@ def num(d, key, default=0):
         return default
 
 
-def main(p1, p2, spec):
+def main(p1, p2, spec, b1=None, b2=None):
     if "window" not in p1:
         bad("探针没写出读数（文件里连 window= 都没有）：这一节后面每一条都是空的")
         return
@@ -100,8 +100,17 @@ def main(p1, p2, spec):
 
     spots1, spots2 = kv(p1.get("colors")), kv(p2.get("colors"))
     jitter = 0
-    for name, val in spots1.items():
-        other = spots2.get(name, "")
+    # 抖动按"这一趟里所有按同一把尺子量的两处"一起测：标志探针量的是自己那两笔，
+    # 不并进来的话它的容差就只能靠窗口那边猜。
+    merged1 = dict(spots1)
+    merged2 = dict(spots2)
+    if b1 is not None:
+        marks1 = {k: v for k, v in b1.items() if k.startswith("mark_")}
+        merged1.update(marks1)
+        if b2 is not None:
+            merged2.update({k: v for k, v in b2.items() if k.startswith("mark_")})
+    for name, val in merged1.items():
+        other = merged2.get(name, "")
         if "/" not in val or "/" not in other:
             continue
         try:
@@ -143,6 +152,29 @@ def main(p1, p2, spec):
     if len(spots1) < 4:
         bad("采色点只报了 %d 处，应为 4 处" % len(spots1))
 
+    # 标志自采：曦那一笔走的是 Brand.C.xi（SwiftUI 那支），主按钮走 xiRaw，两处不同源。
+    # 上一批的变异（把 xi 写成绀）第 6 节四条全绿 —— 覆盖洞就在这儿补。
+    if b1 is None:
+        bad("没跑标志探针：Brand.C.xi 这一支没人从像素回读")
+    else:
+        for name in ("mark_xi", "mark_gan"):
+            r = b1.get(name)
+            if r is None:
+                bad("标志探针没报 %s（探针自己塌了，不是判据没过）" % name)
+            elif r in ("unavailable",) or "无规格" in r or "无换算" in r:
+                bad("%s 采不到或没外部规格：%s" % (name, r))
+            else:
+                check(name, r)
+        x = (b1.get("mark_xi") or "").split("/")[0]
+        g = (b1.get("mark_gan") or "").split("/")[0]
+        if len(x) == 6 and len(g) == 6:
+            if x == g:
+                bad("标志上曦与绀读出同一个色（%s）：那一笔光没了，或者整张标志只铺了一支色" % x)
+            else:
+                ok("标志上曦（%s）与绀（%s）是两种颜色" % (x, g))
+        else:
+            bad("标志两色有一个没采到（曦=%s 绀=%s）：同色判据没跑成，不许算过" % (x or "无", g or "无"))
+
     dots_raw = p1.get("stateDots")
     dots = kv(dots_raw)
     if not dots_raw or dots_raw == "none":
@@ -172,7 +204,10 @@ def main(p1, p2, spec):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("用法：s1c_window.py <探针1> <探针2> <色规格>")
+    if len(sys.argv) not in (4, 6):
+        print("用法：s1c_window.py <探针1> <探针2> <色规格> [<标志探针1> <标志探针2>]")
         sys.exit(2)
-    main(parse(sys.argv[1]), parse(sys.argv[2]), kv(sys.argv[3]))
+    a = sys.argv[1:]
+    main(parse(a[0]), parse(a[1]), kv(a[2]),
+         parse(a[3]) if len(a) > 3 else None,
+         parse(a[4]) if len(a) > 4 else None)
