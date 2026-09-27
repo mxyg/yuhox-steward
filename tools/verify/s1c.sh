@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# S1-c 的真机验收。第一批：实采面（第 0～4 节）；第二批：品牌真源与主窗口（第 5～7 节）。
+# S1-c 的真机验收。第一批：实采面（第 0～4 节）；第二批：品牌真源与主窗口（第 5～7 节，含 7b 人读文案）；
+# 第三批：悬浮球（第 8～10 节）。
 # 跑不出绿就不许说"采到了"，也不许说"界面做到了"。
 # 口径：能机判的全机判；界面的判据一律读**渲染结果**，不读代码里写的字。
 set -uo pipefail
@@ -20,6 +21,22 @@ note() { printf '\n=== %s ===\n' "$1"; }
 ok()   { printf '  ✓ %s\n' "$1"; }
 bad()  { printf '  ✗ %s\n' "$1"; FAIL=1; }
 skip() { printf '  · %s\n' "$1"; }
+# 判据程序（s1c_ball.py 那一类）统一按 OK/BAD/INFO 前缀说话，这里分派到计数器上。
+# 空输出单独判红：一次都没出结论和全绿长成一个样，不许混。
+feed() {  # $1=判据输出文件
+  if [ ! -s "$1" ]; then
+    bad "判据程序没出任何结论（$1 是空的）：空输出不等于全绿"
+    return
+  fi
+  while IFS= read -r line; do
+    case "${line}" in
+      'OK '*)   ok "${line#OK }" ;;
+      'BAD '*)  bad "${line#BAD }" ;;
+      'INFO '*) printf '  · %s\n' "${line#INFO }" ;;
+      *)        printf '  %s\n' "${line}" ;;
+    esac
+  done < "$1"
+}
 
 note "0. 中文 locale 冒烟（本机 bash 3.2 会把全角标点算进变量名）"
 if LC_ALL=zh_CN.UTF-8 /bin/bash -c 'set -u; X=1; echo "值=${X}，好"' | /usr/bin/grep -q '值=1，好'; then
@@ -222,12 +239,21 @@ PY
     printf 'protecting' > "${WORK}/fake-state"
     # 固定输入跑两遍：第二遍专供量本机渲染抖动（同一处两次的通道差）。
     # 容差不许拍脑袋给，先测噪声再定 —— 不然 0 是"没差"还是"被容掉了"分不清。
-    for i in 1 2; do
-      STEWARD_COLOR_SPEC="${SPEC}" STEWARD_PROBE_OUT="${WORK}/w${i}.txt" \
+    #
+    # 两页各跑一遍，各量各的：A 页（默认页）上有台面与那两颗状态灯，
+    # 主行动那颗曦金底现在住在 G 页 —— 「开机常驻」原来是 A 页的一块，按
+    # 「不常用的功能不许占默认版面」搬走了。判据一条都不减：
+    # 换页不等于换考卷，拿 G 页的文件去查状态灯就会查了个空（我踩过一次）。
+    probe_window() {
+      STEWARD_COLOR_SPEC="${SPEC}" STEWARD_PROBE_OUT="$1" \
       STEWARD_CORE="${UI}/testdata/fake-core.sh" FAKE_STATE="${WORK}/fake-state" \
       FAKE_STATS="${UI}/testdata/stats-ok.json" FAKE_HIST="${UI}/testdata/history-ok.json" \
       FAKE_LEDGER="${UI}/testdata/ledger-mixed.json" \
-        "${SW}" --window-probe 6 >"${WORK}/w${i}.log" 2>&1
+        "${SW}" --window-probe 6 "${@:3}" >"$2" 2>&1
+    }
+    for i in 1 2; do
+      probe_window "${WORK}/w${i}.txt" "${WORK}/w${i}.log"
+      probe_window "${WORK}/g${i}.txt" "${WORK}/g${i}.log" --page G
     done
     # 标志那两笔（曦/绀）走另一条路：把产品自己的视图代码离屏铺一次，再采它自己的像素。
     # 主按钮采的是 xiRaw、状态点采的是 tonePad —— 两处都不碰 Brand.C.xi，
@@ -237,7 +263,8 @@ PY
     done
     /usr/bin/python3 "${HERE}/s1c_window.py" \
       "${WORK}/w1.txt" "${WORK}/w2.txt" "${SPEC}" \
-      "${WORK}/b1.txt" "${WORK}/b2.txt" >"${WORK}/j6.txt" 2>&1
+      "${WORK}/b1.txt" "${WORK}/b2.txt" \
+      "${WORK}/g1.txt" "${WORK}/g2.txt" >"${WORK}/j6.txt" 2>&1
     JR=$?
     if [ ! -s "${WORK}/j6.txt" ]; then
       bad "判据程序没出结论（退出 ${JR}）：空输出不等于全绿"
@@ -254,37 +281,128 @@ PY
   fi
 fi
 
-note "7. 十组导航：未做的八组零控件（防「导航栏把没做的播成做了」）"
+note "7. 十组导航：未做的三组零控件，做了的七组真的在出数"
 if [ ! -x "${SW}" ]; then
   bad "第 6 节界面没编出来，这一节判不了"
+elif [ ! -x "${BIN}" ]; then
+  bad "核心没编出来：这一节要用真核心逐页开壳，判不了"
 else
-  # 这条判据是**单向**的：自定义 ButtonStyle 不落 NSButton，所以"做了的页"读 0 也正常，
-  # 它只能判"未做的页不许有真控件"。反方向要靠人看截图，别把它读成"有控件=做完了"。
-  for p in B C D E F H I J; do
+  # 控件有两个通道，两边都得看：controls= 数带 ctl- 身份的真 NSView（我们自绘的卡片按钮），
+  # buttons= 数落成真 NSButton/NSSwitch 的（G 页那颗开关走的是这条）。
+  # 上一版只数 buttons=，对自绘卡片全瞎（实测整窗 0 颗）；反过来只数 controls= 又会把
+  # G 页那颗真开关判成"没有控件"。两个都是 0 才叫零控件。
+  # 退出定时器不等实采：本机实测 `steward disk` 要 62.8 秒、`steward hw` 要 17 秒，
+  # 所以慢页单独给足秒数 —— 不然 C 页永远读成"探针文件是空的"。
+  PROBE_C=150 PROBE_SLOW=90 PROBE_SECS=45
+  for p in A B C D E F G H I J; do
+    case "${p}" in
+      C) s="${PROBE_C}" ;;
+      I) s="${PROBE_SLOW}" ;;
+      *) s="${PROBE_SECS}" ;;
+    esac
     STEWARD_PROBE_OUT="${WORK}/p${p}.txt" STEWARD_CORE="${BIN}" \
-      "${SW}" --window-probe 6 --page "${p}" >"${WORK}/p${p}.log" 2>&1
-    V="$(/usr/bin/sed -n 's/^views=\([0-9]*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
-    BT="$(/usr/bin/sed -n 's/^buttons=\([0-9]*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
-    PG="$(/usr/bin/sed -n 's/^page=\(.*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
-    NA="$(/usr/bin/sed -n 's/^nav_items=\([0-9]*\)$/\1/p' "${WORK}/p${p}.txt" | /usr/bin/head -1)"
+      "${SW}" --window-probe "${s}" --page "${p}" >"${WORK}/p${p}.log" 2>&1
+  done
+  getp() { /usr/bin/sed -n "s/^$2=\(.*\)\$/\1/p" "${WORK}/p$1.txt" 2>/dev/null | /usr/bin/head -1; }  # $1=组号 $2=键
+  for p in F H J; do
+    if [ ! -s "${WORK}/p${p}.txt" ]; then
+      bad "${p} 页探针文件是空的（未做页不该取数，跑满 ${PROBE_SECS}s 仍没写读数）"
+      continue
+    fi
+    V="$(getp "${p}" views)"; CT="$(getp "${p}" controls)"; BT="$(getp "${p}" buttons)"
+    PG="$(getp "${p}" page)"; PW="$(getp "${p}" page_wanted)"; NA="$(getp "${p}" nav_items)"
     if [ "${PG}" != "${p}" ]; then
-      bad "${p} 页没停在 ${p}（实测 page=${PG:-无}）：探针数的是别的页"
+      # 两个读数成对才分得清是谁的锅：开壳时就停错＝界面自己的导航缺陷；
+      # 时就停对了、读的时候变了＝这一跑里有事件打到了这个窗口上。
+      if [ "${PW}" = "${p}" ]; then
+        bad "${p} 页没停在 ${p}（实测 page=${PG:-无}）：这一跑里页面自己挪了（时停在 ${PW}）"
+      else
+        bad "${p} 页没停在 ${p}（实测 page=${PG:-无}，探针自己要求的是 page_wanted=${PW:-无}）：开壳时就没停对"
+      fi
     elif [ "${V:-0}" -lt 30 ]; then
-      bad "${p} 页视图树只有 ${V:-0} 个：树是空的，buttons=0 是假绿"
-    elif [ "${BT:-1}" != "0" ]; then
-      bad "${p} 页（未做）数出 ${BT} 颗 NSButton：不许有按不动的假控件"
+      bad "${p} 页视图树只有 ${V:-0} 个：树是空的，控件读 0 是假绿"
+    elif [ "${CT:-1}" != "0" ] || [ "${BT:-1}" != "0" ]; then
+      bad "${p} 页（未做）数出 ${CT} 个自绘控件 / ${BT} 颗原生按钮：不许有按不动的假控件"
     elif [ "${NA:-0}" != "10" ]; then
       bad "${p} 页左栏只渲染出 ${NA:-读不到} 行，应为 10"
+    elif [ "$(getp "${p}" reads)" != "这一页没有实采" ]; then
+      # 未做页不许去取数：它一取就动盘（disk 那一路 62.8 秒）、起动子进程，
+      # 而这些页面上没有一处能看结果的地方 —— 白跑一趟机器。
+      bad "${p} 页（未做）却去取了实采：reads=$(getp "${p}" reads)"
     else
-      ok "${p} 页零控件、停在位、左栏十行齐"
+      ok "${p} 页（未做）零控件、停在位、左栏十行齐、没去取数"
     fi
   done
-  DONE="$(/usr/bin/sed -n 's/^nav_done=\([0-9]*\)$/\1/p' "${WORK}/w1.txt" | /usr/bin/head -1)"
-  if [ "${DONE:-0}" = "2" ]; then
-    ok "标「做完了」的组数=2（与能力矩阵一致：A、G）"
+  # 做了的页：判「这一页真拿到了核心读数并铺出来了」。判据读 reads= 那一行——它是实采状态本身
+  # （没取 / 读不到（原因）/ 拿到 N 行），比视图树个数准：光数树会把"扫砸了"和"扫完就这几行"读成同一个数。
+  # 七条导航都过这一关，不再豁免任何一页：A 页吃 status＋stats，G 页吃 status＋悬浮球两档，
+  # 它们没有整页扫描，但"核心有没有答话"这一条一样要量得到。
+  for p in A B C D E G I; do
+    if [ ! -s "${WORK}/p${p}.txt" ]; then bad "${p} 页探针文件是空的（跑满了给它的秒数仍没写读数）"; continue; fi
+    PG="$(getp "${p}" page)"; ER="$(getp "${p}" error)"; SL="$(getp "${p}" surface_lines)"
+    RD="$(getp "${p}" reads)"
+    NA="$(getp "${p}" nav_items)"; V="$(getp "${p}" views)"
+    # 只有整页扫描的那五页要报出「N行」；A/G 的两档不是行，报「有」就是收到了。
+    case "${p}" in
+      B|C|D|E|I) rows=yes ;;
+      *)         rows=no ;;
+    esac
+    if [ "${PG}" != "${p}" ]; then
+      bad "${p} 页没停在 ${p}（实测 page=${PG:-无}）"
+    elif [ -n "${ER}" ]; then
+      bad "${p} 页报着错：error=${ER}"
+    elif [ "${V:-0}" -le 102 ] || [ "${NA:-0}" != "10" ]; then
+      # 102 是"这一页还是那棵没铺内容的树"（未做页 F/H/J 实测一律 102）。
+      # 真铺出内容的页本机实测 137（G）～1074（C）。
+      bad "${p} 页没铺开：views=${V:-0}（未做页那棵树实测 102），左栏 ${NA:-读不到} 行"
+    elif [ "${SL:-0}" -lt 1 ]; then
+      bad "${p} 页台面一格都没铺（surface_lines=${SL:-0}）：页面在，数据不在"
+    elif [ -z "${RD}" ] || [ "${RD}" = "这一页没有实采" ]; then
+      bad "${p} 页做了却报「这一页没有实采」：reads 通道自己塌了"
+    elif printf '%s' "${RD}" | /usr/bin/grep -qE '没取|读不到'; then
+      bad "${p} 页的实采没落地：reads=${RD}"
+    elif [ "${rows}" = yes ] && ! printf '%s' "${RD}" | /usr/bin/grep -qE '[1-9][0-9]*行'; then
+      # 「0 行」和「拿不到行数」都算没出数：核心返空表时界面会印一句空态话，树也是满的。
+      bad "${p} 页的实采没报出行数：reads=${RD}（一行都没铺出来就不许算这页做了）"
+    else
+      ok "${p} 页真出数：views=${V} 台面 ${SL} 格 reads=${RD}"
+    fi
+  done
+  # 未做页两个通道都读 0 的镜像判据：真做过、带动作的页至少得有一颗按得动的控件。
+  # A 页不在这一串里：它的动作在菜单栏面板，主窗口那一页只摆读数（实测两通道都 0），
+  # 把 A 加进来只会让这条判据变成一个永远绕开某页的摆设。
+  printf '  · 做了的页控件数（自绘/原生）：'
+  for p in B C D E G I; do
+    printf '%s=%s/%s ' "${p}" "$(getp "${p}" controls)" "$(getp "${p}" buttons)"
+  done
+  printf '\n'
+  for p in B C D E G I; do
+    CT="$(getp "${p}" controls)"; BT="$(getp "${p}" buttons)"
+    if [ "$(( ${CT:-0} + ${BT:-0} ))" -lt 1 ]; then
+      bad "${p} 页一颗真控件都没有（自绘 ${CT:-无} / 原生 ${BT:-无}）：这页是空壳"
+    fi
+  done
+  DONE="$(getp A nav_done)"
+  if [ "${DONE:-0}" = "7" ]; then
+    ok "标「做完了」的组数=7（与能力矩阵一致：A B C D E G I）"
   else
-    bad "可进的组数读成 ${DONE:-无}，应为 2 —— 多了就是没做的被当成功能在"
+    bad "可进的组数读成 ${DONE:-无}，应为 7 —— 多了就是没做的被当成功能在"
   fi
+fi
+
+note "7b. 人读文案：核心回来的每一句字符串里不许有工程内部词"
+if [ ! -x "${BIN}" ]; then
+  bad "核心没编出来，这一节判不了"
+else
+  LEAK="${WORK}/wordleak.txt"
+  : > "${LEAK}"
+  for cmd in status apps boot disk hw net procs; do
+    if ! "${BIN}" "${cmd}" --json >"${WORK}/wl_${cmd}.json" 2>"${WORK}/wl_${cmd}.err"; then
+      printf 'BAD %s 命令退非 0：%s\n' "${cmd}" "$(/usr/bin/head -1 "${WORK}/wl_${cmd}.err")" >> "${LEAK}"
+    fi
+  done
+  /usr/bin/python3 "${HERE}/wordleak.py" "${WORK}"/wl_*.json >> "${LEAK}" 2>&1
+  feed "${LEAK}"
 fi
 
 note "8. 悬浮球：三档读数（读不到那一档不许冒充 0）"
@@ -308,7 +426,9 @@ else
   ball_case "${FIX}/stats-ok.json"      "mem_arc=180.0/360.0"
   ball_case "${FIX}/stats-ok.json"      "down_arc=22.5/360.0"
   ball_case "${FIX}/stats-ok.json"      "up_arc=77.4/360.0"
-  ball_case "${FIX}/stats-ok.json"      "center=CPU 24.5%"
+  # 球心只印数（"24.5%"），"CPU" 三个字在那么小一颗球上排不下：哪一环是 CPU 由环的颜色与
+  # 展开卡上的标签说。这条期望跟着改成 24.5% —— 数字本身仍然是夹具算出来的那个。
+  ball_case "${FIX}/stats-ok.json"      "center=24.5%"
   ball_case "${FIX}/stats-net-err.json" "down_arc=hidden"
   ball_case "${FIX}/stats-net-err.json" "net_arrow_hidden=1"
   ball_case "${FIX}/stats-net-err.json" "cpu_arc=88.2/360.0"
@@ -316,7 +436,7 @@ else
   # 这一份演的是"核心给了零却没写 error"：分母是 0 时半圈都不许画。
   # 上一行抓不住这种（那块本来就带 error），去掉 total>0 那道守卫只有这条会红。
   ball_case "${FIX}/stats-mem-zero.json" "mem_arc=hidden"
-  ball_case "${FIX}/stats-mem-zero.json" "center=CPU 24.5%"
+  ball_case "${FIX}/stats-mem-zero.json" "center=24.5%"
   ball_case "-"                         "cpu_arc=hidden"
   ball_case "-"                         "center=读不到"
   ball_case "-"                         "why=还没取到实采"
@@ -354,23 +474,60 @@ PY
       bad "球壳探针第一遍没出读数（空文件）：后面每一条都是空的"
     fi
     /usr/bin/python3 "${HERE}/s1c_ball.py" \
-      "${WORK}/ball1.txt" "${WORK}/ball2.txt" "${BSPEC}" >"${WORK}/j9.txt" 2>&1
-    JR=$?
-    if [ ! -s "${WORK}/j9.txt" ]; then
-      bad "判据程序没出结论（退出 ${JR}）：空输出不等于全绿"
-      [ -f "${WORK}/j9.txt" ] && /usr/bin/head -5 "${WORK}/j9.txt" | /usr/bin/sed 's/^/    /'
-    fi
-    while IFS= read -r line; do
-      case "${line}" in
-        'OK '*)   ok "${line#OK }" ;;
-        'BAD '*)  bad "${line#BAD }" ;;
-        'INFO '*) printf '  · %s\n' "${line#INFO }" ;;
-        *)        printf '  %s\n' "${line}" ;;
-      esac
-    done < "${WORK}/j9.txt"
+      "${WORK}/ball1.txt" "${WORK}/ball2.txt" "${BSPEC}" nohide=由第10节判 \
+      >"${WORK}/j9.txt" 2>&1
+    feed "${WORK}/j9.txt"
   fi
 fi
 
-printf '\n本脚本覆盖 S1-c 三批：实采面（0～4）、品牌与主窗口（5～7）、悬浮球（8～9）。\n'
+note "10. 让路：合盖或有人全屏时球要藏起来，撤了理由还得回来"
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  # 正例必须是自己造出来的：只跑日常桌面那一趟读到 none，
+  # 「确实没人全屏」和「检测永远不亮」两种情况在读数上一模一样。
+  FSFIX="${WORK}/steward-fs-win"
+  if [ -z "${SDK}" ]; then
+    bad "没有 SDK，编不了整屏替身：正例那一趟判不了"
+  elif ! /usr/bin/xcrun swiftc -target arm64-apple-macos13.0 -sdk "${SDK}" \
+        "${UI}/testdata/fullscreen-window.swift" -o "${FSFIX}" >"${WORK}/fswin-build.log" 2>&1; then
+    bad "整屏替身编不出来"
+    /usr/bin/head -10 "${WORK}/fswin-build.log" | /usr/bin/sed 's/^/    /'
+  else
+    ok "整屏替身编出来了（另一个进程的 layer-0 整屏窗口）"
+    # $1=档（lid/fullscreen/auto） $2=读数落哪 $3=要不要旁边摆替身
+    FS_ALIVE=0
+    hide_pass() {
+      local pid=""
+      if [ "$3" = "with-fs" ]; then
+        # 替身自己掐秒退出、不靠我们杀：SIGTERM 会把它的 stdout 缓冲整个丢掉，
+        # 那样连"它到底起没起"都留不下证据。探针这段时间只当旁边有人全屏。
+        "${FSFIX}" 12 >"${WORK}/fswin.log" 2>&1 &
+        pid="$!"
+        /bin/sleep 2
+        if kill -0 "${pid}" 2>/dev/null; then FS_ALIVE=1; fi
+      fi
+      "${SW}" --ball-shell "${FIX}/stats-ok.json" --secs 3 --hide "$1" >"$2" 2>&1
+      if [ -n "${pid}" ]; then wait "${pid}" 2>/dev/null || true; fi
+    }
+    hide_pass lid           "${WORK}/h-lid.txt"        no-fs
+    hide_pass fullscreen    "${WORK}/h-fs.txt"         no-fs
+    hide_pass auto          "${WORK}/h-auto-none.txt"  no-fs
+    hide_pass auto          "${WORK}/h-auto-fs.txt"    with-fs
+    # 替身真在不在，单独报一行：正例读成 none 时分得清是检测坏了还是替身根本没起来。
+    if [ "${FS_ALIVE}" = "1" ]; then
+      ok "整屏替身当时活着（$(/usr/bin/head -1 "${WORK}/fswin.log" 2>/dev/null)）"
+    else
+      bad "整屏替身没起来：正例那一趟判不了，下面读到 none 不算检测通过"
+    fi
+    /usr/bin/python3 "${HERE}/s1c_ball.py" --hide-only \
+      "lid=${WORK}/h-lid.txt" "fullscreen=${WORK}/h-fs.txt" \
+      "auto-none=${WORK}/h-auto-none.txt" "auto-fs=${WORK}/h-auto-fs.txt" \
+      >"${WORK}/j10.txt" 2>&1
+    feed "${WORK}/j10.txt"
+  fi
+fi
+
+printf '\n本脚本覆盖 S1-c 三批：实采面（0～4）、品牌与主窗口（5～7）、悬浮球（8～10）。\n'
 printf '退出码 %s\n' "${FAIL}"
 exit "${FAIL}"

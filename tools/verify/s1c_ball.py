@@ -57,7 +57,8 @@ def num(d, key, default=None):
         return default
 
 
-def main(p1, p2, spec):
+def main(p1, p2, spec, hides=None):
+    hides = hides or {}
     if "panel" not in p1:
         bad("探针没写出读数（文件里连 panel= 都没有）：这一节后面每一条都是空的")
         return
@@ -222,23 +223,132 @@ def main(p1, p2, spec):
     else:
         ok("松手贴到%s边（drag_edge=%s）" % (p1.get("drag_edge", "?"), p1.get("drag_edge", "?")))
 
+    # 焦点这一条判的是"球不接手前台"，不是"全机器没人换前台"：这台机器上别的 App
+    # 随时会把前台拿走（实测：探针跑着跑着前台从访达变成终端 App），那不该算球的账。
+    # 钉死的是：起点必须有"别人"在前台（focus_setup）、点完之后前台不许是我们自己
+    # （focus_mine 由探针报出，判据不许靠猜我们叫什么）、并且它没成为 key window。
+    mine = p1.get("focus_mine", "")
     if num(p1, "focus_setup", -1) != 1:
         bad("没能把别的 App 弄成前台（focus_setup=%s）：这一条现在是自证，不算判过"
             % p1.get("focus_setup", "读不到"))
+    elif not mine:
+        bad("探针没报 focus_mine：判不了「球抢没抢焦点」这一条，不许靠猜我们叫什么")
     else:
         b, a = p1.get("frontmost_before", "?"), p1.get("frontmost_after", "?")
-        if b == a and b not in ("?", "steward-ball", "steward-ui", "无"):
-            ok("点球前后前台都是「%s」（没抢走别人的焦点）" % b)
+        if a in ("?", ""):
+            bad("点完球前台读成「%s」：焦点去哪了都不知道，这一条不算判过" % (a or "空"))
+        elif a == mine or b == mine:
+            bad("点球把自己变成了前台（点前 %s、点后 %s，我们叫 %s）："
+                "一颗读数球不该每次点击都打断别人" % (b, a, mine))
         else:
-            bad("点球把前台从「%s」换成了「%s」" % (b, a))
+            ok("点一下球：前台还是别人的 App（%s），球自己没接手前台也没成为 key window" % a)
+            if b != a:
+                info("前台在这一跑里从「%s」换成了「%s」：机器上别的 App 动的，不是球接的手" % (b, a))
     if num(p1, "click_became_key", -1) != 0:
         bad("点一下球之后它成了 key window（click_became_key=1）")
     else:
         ok("点一下不会成为 key window")
 
+    # === 让路（第 10 节另判；第 9 节明确传 nohide=1 表示"这一档由下一节判"） ===
+    if hides.get("nohide"):
+        info("让路（合盖/全屏）这一档由第 10 节判，这里没喂读数——是明确跳过的，不是没判")
+    else:
+        hide_criteria(hides)
+
+
+def hide_criteria(hides):
+    """每一趟都是三段：不藏 → 按这一档的理由藏 → 放回来。
+    "藏了还得回来"和"藏得住"是两条判据，只看后者会放过一颗藏了就不见的球。"""
+    def seq(tag, want_hidden, want_reason, why):
+        """want_reason=None 表示"理由必须以 fullscreen: 开头"（真实检测里名字不固定）。"""
+        h = hides.get(tag)
+        if h is None:
+            bad("%s：这一趟读数没喂进来（缺档不等于跳过）" % why)
+            return
+        if not any(k.startswith("hide_case_") for k in h):
+            bad("%s：这一趟里没有 hide_case_ 读数，探针根本没跑注入那一档" % why)
+            return
+        want_visible = "0" if want_hidden == "1" else "1"
+
+        def eq(key, want, label):
+            got = h.get(key)
+            if got is None:
+                bad("%s：没有 %s 这一行" % (label, key))
+            elif want is not None and got != want:
+                bad("%s：%s 读到 %s，应为 %s" % (label, key, got, want))
+            elif want is None and not got.startswith("fullscreen:"):
+                bad("%s：%s 读到 %s，应为 fullscreen:<谁>" % (label, key, got))
+            else:
+                ok("%s：%s=%s" % (label, key, got))
+
+        eq("hide_case_hidden", want_hidden, "%s 藏这一档" % why)
+        eq("hide_case_visible", want_visible, "%s 窗口在不在" % why)
+        eq("hide_case_hide_reason", want_reason, "%s 理由" % why)
+        eq("hide_none_hidden", "0", "%s 起点（没理由时不许藏）" % why)
+        eq("hide_none_visible", "1", "%s 起点可见" % why)
+        eq("hide_back_hidden", "0", "%s 回来" % why)
+        eq("hide_back_visible", "1", "%s 回来后窗口真的在" % why)
+
+    if not hides:
+        bad("一趟让路读数都没有：合盖/全屏这两条根本没判")
+        return
+    seq("lid", "1", "lid", "合盖")
+    seq("fullscreen", "1", "fullscreen:探针注入", "全屏（注入档）")
+
+    f = hides.get("auto-fs")
+    if f is None:
+        bad("正例那趟（旁边真有一颗整屏窗口）没喂进来：只有负例的话，"
+            "「检测永远不亮」和「确实没有全屏」长成一个样")
+    else:
+        fr = f.get("fullscreen_real") or ""
+        if not fr.startswith("active("):
+            bad("正例没让检测亮：fullscreen_real=%s（替身窗口就在旁边整屏铺着）" % (fr or "无"))
+        else:
+            ok("正例：检测读到 %s" % fr)
+        seq("auto-fs", "1", None, "全屏（真实检测）")
+
+    a = hides.get("auto-none")
+    if a is None:
+        bad("负例那趟（日常桌面 auto）没喂进来")
+    else:
+        fr = a.get("fullscreen_real")
+        if fr is None:
+            bad("负例没有 fullscreen_real 读数")
+        elif fr != "none":
+            bad("日常桌面上检测读成了 %s：桌面/程序坞被误判成全屏了（噪声基线没过）" % fr)
+        else:
+            ok("日常桌面负例：fullscreen_real=none（没误判）")
+        if a.get("hide_case_hidden") != "0":
+            bad("负例这一趟球被藏了（hide_case_hidden=%s）：没全屏也该露着"
+                % a.get("hide_case_hidden"))
+        else:
+            ok("负例这一趟球照常露着（hide_case_hidden=0）")
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("用法：s1c_ball.py <探针1> <探针2> <色规格>")
+    args = [a for a in sys.argv[1:]]
+    only_hide = "--hide-only" in args
+    if only_hide:
+        args.remove("--hide-only")
+    if len(args) < (0 if only_hide else 4):
+        print("用法：s1c_ball.py <探针1> <探针2> <色规格> [--hide-only] [档=读数文件 ...]")
+        print("      s1c_ball.py --hide-only [档=读数文件 ...]")
         sys.exit(2)
-    main(parse(sys.argv[1]), parse(sys.argv[2]), kv(sys.argv[3]))
+    hides = {}
+    rest = args
+    if not only_hide:
+        rest = args[3:]
+    for a in rest:
+        if "=" not in a:
+            print("BAD 让路档写法不对（应为 档=文件）：%s" % a)
+            sys.exit(0)
+        tag, path = a.split("=", 1)
+        if tag == "nohide":
+            # 第 9 节用它明确表态："让路这一档由第 10 节判"，不是忘了喂。
+            hides[tag] = {"skipped": path}
+            continue
+        hides[tag] = parse(path)
+    if only_hide:
+        hide_criteria(hides)
+    else:
+        main(parse(args[0]), parse(args[1]), kv(args[2]), hides)

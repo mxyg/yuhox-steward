@@ -54,7 +54,7 @@ def num(d, key, default=0):
         return default
 
 
-def main(p1, p2, spec, b1=None, b2=None):
+def main(p1, p2, spec, b1=None, b2=None, gp1=None, gp2=None):
     if "window" not in p1:
         bad("探针没写出读数（文件里连 window= 都没有）：这一节后面每一条都是空的")
         return
@@ -72,7 +72,9 @@ def main(p1, p2, spec, b1=None, b2=None):
     w, h = num(p1, "frame_w"), num(p1, "frame_h")
     (ok if (w, h) == (1040, 720) else bad)("窗口 %dx%d（规格 §6 起屏 1040×720）" % (w, h))
 
-    for key, want in (("nav_items", 10), ("nav_done", 2), ("surface_lines", 4)):
+    # nav_done 的期望值来自能力矩阵里标了「做完了」的组（A B C D E G I），不是从代码里的
+    # done: true 数出来的 —— 让被验的东西自己出题，就等于把导航吹成什么样都算对。
+    for key, want in (("nav_items", 10), ("nav_done", 7), ("surface_lines", 4)):
         got = num(p1, key, -1)
         (ok if got == want else bad)("%s=%d（应为 %d）" % (key, got, want))
 
@@ -83,27 +85,39 @@ def main(p1, p2, spec, b1=None, b2=None):
 
     # 溢出：铺面必须待在宿主里。左栏被推到负 x、台面被切在窗外，都只能量出来。
     # frames 的格式是 "name=x,yxWxH"，逗号在值里也出现，所以整串按正则抠，不走 kv()。
-    content = p1.get("content", "")
-    cw = int(content.split("x")[0]) if "x" in content else 0
-    over = []
-    found = re.findall(r"([a-zA-Z][-\w]*)=(-?\d+),(-?\d+)x(\d+)x(\d+)", p1.get("frames", ""))
-    if not found:
-        bad("frames 一个读数都没有（%s）：溢出判据是空的" % (p1.get("frames", "无") or "无"))
-    for name, xs, ys, ws, hs in found:
-        x, fw = int(xs), int(ws)
-        if x < 0 or (cw and x + fw > cw + 1):
-            over.append("%s x=%d 宽=%d（宿主宽 %d）" % (name, x, fw, cw))
-    if over:
-        bad("有面铺到窗外（SwiftUI 按内容的理想宽把布局铺走了）：" + "；".join(over))
-    else:
-        ok("%d 处铺面都在宿主宽度内（content=%s）" % (len(found), content or "读不到"))
+    # 两页各查一遍：G 页那一颗主按钮搬过去之后，它的铺面就只在 G 页量得到。
+    pages = [("A 页", p1)]
+    if gp1 is not None:
+        pages.append(("G 页", gp1))
+    for label, pv in pages:
+        content = pv.get("content", "")
+        cw = int(content.split("x")[0]) if "x" in content else 0
+        over = []
+        found = re.findall(r"([a-zA-Z][-\w]*)=(-?\d+),(-?\d+)x(\d+)x(\d+)", pv.get("frames", ""))
+        if not found:
+            bad("%s frames 一个读数都没有（%s）：溢出判据是空的" % (label, pv.get("frames", "无") or "无"))
+        for name, xs, ys, ws, hs in found:
+            x, fw = int(xs), int(ws)
+            if x < 0 or (cw and x + fw > cw + 1):
+                over.append("%s x=%d 宽=%d（宿主宽 %d）" % (name, x, fw, cw))
+        if over:
+            bad("%s 有面铺到窗外（SwiftUI 按内容的理想宽把布局铺走了）：" % label + "；".join(over))
+        elif found:
+            ok("%s %d 处铺面都在宿主宽度内（content=%s）" % (label, len(found), content or "读不到"))
 
     spots1, spots2 = kv(p1.get("colors")), kv(p2.get("colors"))
+    # 主行动那颗（曦金底）现在住在 G 页，所以四块面分两页采：
+    # A 页有台面/左栏/卡片与那两颗状态灯，G 页有 mainAction。
+    # 少跑一页就是有一块面没人回读 —— 那一格要红，不许拿另一页的数顶上。
+    gspots1 = kv(gp1.get("colors")) if gp1 is not None else {}
+    gspots2 = kv(gp2.get("colors")) if gp2 is not None else {}
     jitter = 0
     # 抖动按"这一趟里所有按同一把尺子量的两处"一起测：标志探针量的是自己那两笔，
     # 不并进来的话它的容差就只能靠窗口那边猜。
     merged1 = dict(spots1)
     merged2 = dict(spots2)
+    merged1.update(gspots1)
+    merged2.update(gspots2)
     if b1 is not None:
         marks1 = {k: v for k, v in b1.items() if k.startswith("mark_")}
         merged1.update(marks1)
@@ -114,10 +128,10 @@ def main(p1, p2, spec, b1=None, b2=None):
         if "/" not in val or "/" not in other:
             continue
         try:
-            g1, g2 = rgb(val.split("/")[0]), rgb(other.split("/")[0])
+            c1, c2 = rgb(val.split("/")[0]), rgb(other.split("/")[0])
         except ValueError:
             continue
-        jitter = max(jitter, max(abs(a - b) for a, b in zip(g1, g2)))
+        jitter = max(jitter, max(abs(a - b) for a, b in zip(c1, c2)))
     tol = jitter + 2
     info("同一输入连跑两遍的最大通道抖动=%d → 容差 %d" % (jitter, tol))
 
@@ -139,18 +153,23 @@ def main(p1, p2, spec, b1=None, b2=None):
             ok("%s 实测 %s ＝ 真源 %s（通道差 %d ≤ %d）" % (name, got, exp, d, tol))
         return got
 
-    for name in ("deck", "sidebar", "mainAction", "card"):
-        r = spots1.get(name)
-        if r is None:
-            bad("探针没报 %s 的采色：这块面没铺上，或者身份丢了" % name)
+    faces = (("deck", spots1, "A 页"), ("sidebar", spots1, "A 页"),
+             ("card", spots1, "A 页"), ("mainAction", gspots1, "G 页"))
+    for name, src, page in faces:
+        r = src.get(name)
+        if not src:
+            bad("%s 住在 %s，那一页的探针一个采色都没出：这块面这一趟没人从像素回读" % (name, page))
+        elif r is None:
+            bad("探针没报 %s 的采色（%s）：这块面没铺上，或者身份丢了" % (name, page))
         elif r in ("missing", "unavailable"):
             bad("%s 采不到（%s）：按身份找不到这块面" % (name, r))
         elif "无规格" in r or "无换算" in r:
             bad("%s 没有外部规格（%s）：不许拿代码里的值补上" % (name, r))
         else:
             check(name, r)
-    if len(spots1) < 4:
-        bad("采色点只报了 %d 处，应为 4 处" % len(spots1))
+    if len(spots1) < 3:
+        bad("A 页采色点只报了 %d 处，应为 3 处（台面/左栏/卡片；mainAction 在 G 页，另算）"
+            % len(spots1))
 
     # 标志自采：曦那一笔走的是 Brand.C.xi（SwiftUI 那支），主按钮走 xiRaw，两处不同源。
     # 上一批的变异（把 xi 写成绀）第 6 节四条全绿 —— 覆盖洞就在这儿补。
@@ -184,7 +203,7 @@ def main(p1, p2, spec, b1=None, b2=None):
         if set(dots) != want:
             bad("状态点集合是 %s，应为 %s（替身核心喂「保护中 + 有未还原台账」，两颗都必须在）"
                 % (sorted(dots), sorted(want)))
-        gold = spots1.get("mainAction", "").split("/")[0]
+        gold = gspots1.get("mainAction", "").split("/")[0]
         for name in sorted(dots):
             r = dots[name]
             if "无规格" in r or r in ("missing", "unavailable"):
@@ -204,10 +223,13 @@ def main(p1, p2, spec, b1=None, b2=None):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (4, 6):
-        print("用法：s1c_window.py <探针1> <探针2> <色规格> [<标志探针1> <标志探针2>]")
+    if len(sys.argv) not in (4, 6, 8):
+        print("用法：s1c_window.py <A页探针1> <A页探针2> <色规格> "
+              "[<标志探针1> <标志探针2> [<G页探针1> <G页探针2>]]")
         sys.exit(2)
     a = sys.argv[1:]
     main(parse(a[0]), parse(a[1]), kv(a[2]),
          parse(a[3]) if len(a) > 3 else None,
-         parse(a[4]) if len(a) > 4 else None)
+         parse(a[4]) if len(a) > 4 else None,
+         parse(a[6]) if len(a) > 6 else None,
+         parse(a[7]) if len(a) > 7 else None)
