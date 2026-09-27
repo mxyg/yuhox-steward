@@ -278,6 +278,41 @@ else
   fi
 fi
 
-printf '\n本脚本覆盖 S1-c 前两批：实采面（0～4 节）+ 品牌真源与主窗口（5～7 节）。悬浮球排在第三批。\n'
+note "8. 悬浮球：三档读数（读不到那一档不许冒充 0）"
+FIX="${UI}/testdata"
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  # 期望值是手算的：CPU 24.5% → 88.2 度、内存 32/64 GiB → 半圈、
+  # 网速 1.25/4.3 MB/s 按 20 MB/s 满档 → 22.5 与 77.4 度。
+  # 手算写在这儿是为了让「界面自己算的数」和「我们认的数」是两回事。
+  ball_case() {  # $1=fixture $2=期望那一行
+    "${SW}" --ball-probe "$1" > "${WORK}/ball.out" 2>&1 || true
+    if /usr/bin/grep -qxF "$2" "${WORK}/ball.out"; then
+      ok "$(/usr/bin/basename "$1") → $2"
+    else
+      bad "$(/usr/bin/basename "$1") 没印出「$2」"
+      /usr/bin/head -8 "${WORK}/ball.out" | /usr/bin/sed 's/^/    /'
+    fi
+  }
+  ball_case "${FIX}/stats-ok.json"      "cpu_arc=88.2/360.0"
+  ball_case "${FIX}/stats-ok.json"      "mem_arc=180.0/360.0"
+  ball_case "${FIX}/stats-ok.json"      "down_arc=22.5/360.0"
+  ball_case "${FIX}/stats-ok.json"      "up_arc=77.4/360.0"
+  ball_case "${FIX}/stats-ok.json"      "center=CPU 24.5%"
+  ball_case "${FIX}/stats-net-err.json" "down_arc=hidden"
+  ball_case "${FIX}/stats-net-err.json" "net_arrow_hidden=1"
+  ball_case "${FIX}/stats-net-err.json" "cpu_arc=88.2/360.0"
+  ball_case "${FIX}/stats-mem-err.json" "mem_arc=hidden"
+  # 这一份演的是"核心给了零却没写 error"：分母是 0 时半圈都不许画。
+  # 上一行抓不住这种（那块本来就带 error），去掉 total>0 那道守卫只有这条会红。
+  ball_case "${FIX}/stats-mem-zero.json" "mem_arc=hidden"
+  ball_case "${FIX}/stats-mem-zero.json" "center=CPU 24.5%"
+  ball_case "-"                         "cpu_arc=hidden"
+  ball_case "-"                         "center=读不到"
+  ball_case "-"                         "why=还没取到实采"
+fi
+
+printf '\n本脚本覆盖 S1-c 三批：实采面（0～4）、品牌与主窗口（5～7）、悬浮球读数（8）。\n'
 printf '退出码 %s\n' "${FAIL}"
 exit "${FAIL}"

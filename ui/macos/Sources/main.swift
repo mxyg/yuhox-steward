@@ -49,6 +49,10 @@ case "--probe-live":
     print(metricsProbe(st, stats: Core.stats(),
                        history: Core.history(minutes: 5),
                        ledger: Core.actions(limit: 20)))
+case "--ball-probe":
+    // 只印三档读数，不开窗口：这一半判据不需要渲染，也不需要任何人去点。
+    // "-"＝这一份还没取到（球刚起来），跟"给了但解不出"是两档，fixture() 已经分开说。
+    print(ballProbe(fixture(argv.count > 1 ? argv[1] : "-", StatsSnapshot.decode)))
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)
