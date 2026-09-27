@@ -142,6 +142,8 @@ func run(argv []string) error {
 		return c.hwCmd(ctx, argv[1:])
 	case "check":
 		return c.checkCmd(ctx, argv[1:])
+	case "windows":
+		return c.windowsCmd(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
 	case "actions":
@@ -208,6 +210,10 @@ func usage() {
                              残留、热告警、泄漏趋势）各带出处与「去哪儿修」。
                              只判不修——修一律指向别组已经验收过的动作；
                              贵的两路（磁盘编目 62 秒、应用重复 15 秒）故意不在这趟里，报告会自己说明
+  windows [status] [--json]  桌面与窗口只读一趟：屏幕上摊着哪些窗、属于哪几家、
+                             有没有窗跑到所有显示器范围外、有没有窗画不出东西、几块屏各多大。
+                             判定只针对 0 层普通应用窗；窗标题要屏幕录制权限，没给就报读不到。
+                             只看不动：不改别人的窗口层级、不移动不缩放（苹果没给公开手段）
   history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
   actions [--json] [--limit 20] 动作台账：什么时候改过哪个系统项、还原了没有（只读）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）

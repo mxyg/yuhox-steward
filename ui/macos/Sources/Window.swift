@@ -38,7 +38,7 @@ struct SolidPad: NSViewRepresentable {
 
 // === 十组：已做的（A/B/C/D/E/F/G/I）可进，其余灰显 + mono 角标"未做" ===
 struct NavGroup: Identifiable {
-    let code: String        // A~J，与能力矩阵同号
+    let code: String        // A~J。侧栏字母≠能力矩阵小节字母：对应表在 docs/能力矩阵.md「侧栏那一格 ↔ 本文那一节」
     let title: String
     let done: Bool
     let note: String        // 这一组将来管什么
