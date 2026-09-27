@@ -405,6 +405,13 @@ else
   feed "${LEAK}"
 fi
 
+note "7c. 身份泄漏：仓库里不许有这台机器的 MAC / UUID / 序列号 / 网卡地址 / 用户名"
+# 名单不写死：idleak.py 当场问系统要本机身份，再拿这些值去扫受版本控制的文件。
+# 下一批夹具抓回来带了新的身份（卷 UUID、蓝牙地址），这一节自己就会长眼睛。
+IDLEAK="${WORK}/idleak.txt"
+/usr/bin/python3 "${HERE}/idleak.py" > "${IDLEAK}" 2>&1
+feed "${IDLEAK}"
+
 note "8. 悬浮球：三档读数（读不到那一档不许冒充 0）"
 FIX="${UI}/testdata"
 if [ ! -x "${SW}" ]; then
