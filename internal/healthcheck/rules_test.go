@@ -24,6 +24,10 @@ func TestMemoryRule(t *testing.T) {
 		{"吃紧", 12, "", StatusWarn, []string{"12%", "20%"}},
 		{"正好在线上", 20, "", StatusOK, []string{"20%"}},
 		{"读不到", -1, "memory_pressure 退 0 但一个字没印", StatusUnread, []string{"读不到", "一个字没印"}},
+		// -1 是上游"读不到"的记号，它可能带着错误文案来，也可能只带这一个数来
+		// （命令退 0、百分比那行没认出来）。少了这条，"没给出百分比"那一支就是死代码，
+		// 而 -1 会一路走到 `freePct < 20` 上，界面印出"空闲内存 -1% —— 内存耗尽"。
+		{"负号单独到来", -1, "", StatusUnread, []string{"读不到", "没给出百分比"}},
 		// 0 是最坏的一种谎：命令挂了的机器上界面会印出"空闲 0% —— 内存耗尽"。
 		{"零不是判据", 0, "", StatusWarn, []string{"0%"}},
 	}
@@ -65,6 +69,9 @@ func TestSwapRule(t *testing.T) {
 		{"用得少", 16 * gib, 2 * gib, "", StatusOK, "12.5%"},
 		{"用满一半", 16 * gib, 9 * gib, "", StatusWarn, "56.2%"},
 		{"读不到", 0, 0, "sysctl 没答", StatusUnread, "读不到"},
+		// 总量 0 而用量非 0：这不是"交换用满了"，是这条读数不自洽，
+		// 拿它算百分比就是除零。
+		{"有用量没总量", 0, 4 * gib, "", StatusUnread, "这条不判"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -102,6 +109,10 @@ func TestDiskRule(t *testing.T) {
 		{"小盘见底", 128 * gib, 9 * gib, "", StatusWarn, "9.0 GiB"},
 		{"大盘按比例紧", 926 * gib, 20 * gib, "", StatusWarn, "2.2%"},
 		{"读不到", 0, 0, "statfs 挂", StatusUnread, "读不到"},
+		// 下面两条钉的是"数不自洽"那一族：命令退 0、字段也齐，但两个数互相打脸。
+		// 少了它们，分母是 0 的除法会印出一个 NaN 百分比，而剩余比总量大会判成"空间充足"。
+		{"总量为零", 0, 0, "", StatusUnread, "总量读到 0"},
+		{"剩余比总量还大", 100 * gib, 200 * gib, "", StatusUnread, "不自洽"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
