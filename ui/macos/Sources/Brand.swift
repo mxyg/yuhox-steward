@@ -15,10 +15,13 @@ enum Brand {
         static let xi = Color(hex: xiRaw)            // 同一支的两个门面：SwiftUI 侧走这条
         static let xiLit = Color(hex: 0xF2B75C)      // 深底上的曦金
         static let xiInk = Color(hex: 0x92610D)      // 浅底上的曦金字
-        static let onXi = Color(hex: 0x101B2E)       // 曦金底上的字
+        static let onXiRaw: UInt32 = 0x101B2E        // 曦金底上的字（AppKit 那颗按钮要 Raw）
+        static let onXi = Color(hex: onXiRaw)        // 曦金底上的字
         static let ink = Color(hex: 0x101B2E)
-        static let ink2 = Color(hex: 0x33496B)
-        static let muted = Color(hex: 0x5B6980)
+        static let ink2Raw: UInt32 = 0x33496B
+        static let ink2 = Color(hex: ink2Raw)
+        static let mutedRaw: UInt32 = 0x5B6980
+        static let muted = Color(hex: mutedRaw)
         static let faint = Color(hex: faintRaw)
         // 悬浮球那几支也要 Raw：球的判据读的是它自己画出来的像素（探针把球面采成位图），
         // 按视图身份采色那一条路要 UInt32。理由同 shaftRaw，别处再写一遍十六进制就算破口。
@@ -96,6 +99,21 @@ enum Brand {
         return Font(n).weight(weight)
     }
 
+    /// AppKit 那一侧的字：同一条"品牌字没注册上就退系统字"的规矩，只写一遍。
+    /// 为什么单列：卡上那三颗按钮是真 NSView（SwiftUI 的按钮在这块面板里既采不到身份也点不着，
+    /// 实测无障碍树 elements=0），它们要 NSFont，而 NSFont 接不了 SwiftUI 的 weight。
+    static func nsFace(_ family: String, _ size: CGFloat, _ weight: NSFont.Weight) -> NSFont {
+        NSFont(name: family, size: size) ?? .systemFont(ofSize: size, weight: weight)
+    }
+
+    enum NSF {
+        static let caption = Brand.nsFace(Brand.familyText, Brand.S.caption, .regular)
+        static let ui = Brand.nsFace(Brand.familyText, Brand.S.ui, .regular)
+    }
+
+    /// NSColor 也从同一批 Raw 出：色值在 Brand.swift 之外再写一遍就算破口（含 AppKit 侧）。
+    static func ns(_ raw: UInt32, _ alpha: CGFloat = 1) -> NSColor { NSColor(hex: raw, alpha: alpha) }
+
     // 中文行高 ≥1.7 倍：系统字默认约 1.2 倍，SwiftUI 的 lineSpacing 是"额外加的那一段"，
     // 所以按 size*1.7-size 给。多行说明文字挤在一起最费眼，这一档不许各视图自己算。
     enum L {
@@ -117,6 +135,10 @@ enum Brand {
         static let navWidth: CGFloat = 216
         static let cardBorder: CGFloat = 1
         static let ballDiameter: CGFloat = 80
+        // 展开卡那一块面的尺寸：球只答"现在有多忙"，点开要答"谁在烧"，
+        // 五行进程榜 + 一行守护一句结论，260 高放得下且不会盖住大半屏。
+        static let ballCardW: CGFloat = 300
+        static let ballCardH: CGFloat = 260
         // 悬浮球盘面的不透明度：球要让人看出桌面在它后面，但字得读得清。
         // 0.92 是"扫一眼不打扰"那一档；这条只在球壳用，别处不许再写一遍。
         static let ballAlpha: CGFloat = 0.92

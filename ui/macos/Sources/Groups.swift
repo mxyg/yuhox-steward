@@ -1,0 +1,771 @@
+import AppKit
+import Foundation
+
+// B 组（进程与启动项）与 C 组（空间与垃圾）的读入层。
+//
+// 这里一个字都不判：能不能动手、动手后成没成、释放了多少，全部由核心回读出来带着走
+// （`procs`/`boot`/`disk` 三条 --json 命令里就有人读那一句 `line`）。
+// 界面只做两件事：把行铺出来、把按钮的可用性照抄核心给的标志位。
+// 为什么不给界面写"看着安全就可以点"：上一批的教训是 0 会被读成"没问题"，
+// 按钮同理 —— 核心没判过的东西，界面无权替它放行。
+
+// === 契约结构体：键名与 Go 侧的 json tag 一一对死 ===
+// 不用 convertFromSnakeCase：那批 tag 是混合风格（cpuPct 是驼峰、lastStatus 也是，
+// 而 pids 里没分隔符），自动转换会把"一个都不缺"变成"看运气"。显式 CodingKeys 才对得上。
+
+struct ProcRow: Codable, Identifiable {
+    enum K: String, CodingKey {
+        case pid, ppid, user, cpuPct, rssKB, started, comm, args
+    }
+    let pid: Int
+    let ppid: Int
+    let user: String
+    let cpuPct: Double
+    let rssKB: UInt64
+    let started: String
+    let comm: String
+    let args: String
+
+    var id: Int { pid }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? -1
+        ppid = try c.decodeIfPresent(Int.self, forKey: .ppid) ?? -1
+        user = try c.decodeIfPresent(String.self, forKey: .user) ?? ""
+        cpuPct = try c.decodeIfPresent(Double.self, forKey: .cpuPct) ?? 0
+        rssKB = try c.decodeIfPresent(UInt64.self, forKey: .rssKB) ?? 0
+        started = try c.decodeIfPresent(String.self, forKey: .started) ?? ""
+        comm = try c.decodeIfPresent(String.self, forKey: .comm) ?? ""
+        args = try c.decodeIfPresent(String.self, forKey: .args) ?? ""
+    }
+}
+
+struct ProcApp: Codable, Identifiable {
+    enum K: String, CodingKey {
+        case name, pids, count, cpuPct, rssKB, path, critical, guardNote, primaryPid, primaryNote
+    }
+    let name: String
+    let pids: [Int]
+    let count: Int
+    let cpuPct: Double
+    let rssKB: UInt64
+    let path: String
+    /// 核心的闸门结论：true 表示这颗进程不许我们动手（系统关键进程白名单，代码里那张表）。
+    let critical: Bool
+    /// 不许动手时给人看的那一句，来自核心，界面不自己编。
+    let guardNote: String
+    /// 这一组里"退它就等于退这个应用"的那一个；0 = 核心判不出来（多个独立根或互相收养）。
+    /// 界面不许拿 pids 的第一个顶上去：那是 ps 的行序，不是主进程。
+    let primaryPid: Int
+    let primaryNote: String
+
+    var id: String { name }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        pids = try c.decodeIfPresent([Int].self, forKey: .pids) ?? []
+        count = try c.decodeIfPresent(Int.self, forKey: .count) ?? 0
+        cpuPct = try c.decodeIfPresent(Double.self, forKey: .cpuPct) ?? 0
+        rssKB = try c.decodeIfPresent(UInt64.self, forKey: .rssKB) ?? 0
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        critical = try c.decodeIfPresent(Bool.self, forKey: .critical) ?? true
+        guardNote = try c.decodeIfPresent(String.self, forKey: .guardNote) ?? ""
+        primaryPid = try c.decodeIfPresent(Int.self, forKey: .primaryPid) ?? 0
+        primaryNote = try c.decodeIfPresent(String.self, forKey: .primaryNote) ?? ""
+    }
+}
+
+struct ResidualRow: Codable, Identifiable {
+    enum K: String, CodingKey { case pid, state, detail, reclaimable, name }
+    let pid: Int
+    let state: String
+    let detail: String
+    let reclaimable: Bool
+    let name: String
+
+    var id: Int { pid }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? -1
+        state = try c.decodeIfPresent(String.self, forKey: .state) ?? ""
+        detail = try c.decodeIfPresent(String.self, forKey: .detail) ?? ""
+        reclaimable = try c.decodeIfPresent(Bool.self, forKey: .reclaimable) ?? false
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+    }
+}
+
+struct ProcsReport: Codable {
+    enum K: String, CodingKey {
+        case apps, procs, residual, errors, pressureFreePct, pressureNote, pressureErr,
+             countLine, tookMs
+    }
+    let apps: [ProcApp]
+    let procs: [ProcRow]
+    let residual: [ResidualRow]
+    let errors: [String]
+    /// 内存压力三个读数：freePct 只有在 measured 为真时才是实测值，所以另带一句错误。
+    let pressureFreePct: Int
+    let pressureNote: String
+    let pressureErr: String
+    let countLine: String
+    let tookMs: Int64
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        apps = try c.decodeIfPresent([ProcApp].self, forKey: .apps) ?? []
+        procs = try c.decodeIfPresent([ProcRow].self, forKey: .procs) ?? []
+        residual = try c.decodeIfPresent([ResidualRow].self, forKey: .residual) ?? []
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        pressureFreePct = try c.decodeIfPresent(Int.self, forKey: .pressureFreePct) ?? -1
+        pressureNote = try c.decodeIfPresent(String.self, forKey: .pressureNote) ?? ""
+        pressureErr = try c.decodeIfPresent(String.self, forKey: .pressureErr) ?? ""
+        countLine = try c.decodeIfPresent(String.self, forKey: .countLine) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+    }
+}
+
+struct BootRow: Codable, Identifiable {
+    enum K: String, CodingKey {
+        case kind, scope, label, path, program, owner, runAtLoad, keepAlive, loaded,
+             pid, lastStatus, writable, schedule, note
+    }
+    let kind: String
+    let scope: String
+    let label: String
+    let path: String
+    let program: String
+    let owner: String
+    let runAtLoad: Bool
+    let keepAlive: Bool
+    /// nil＝这一趟判不了它在不在跑；true/false＝launchctl 回读里看见了/没看见。
+    let loaded: Bool?
+    let pid: Int
+    let lastStatus: String
+    let writable: Bool
+    let schedule: String
+    let note: String
+
+    var id: String { scope + "|" + (label.isEmpty ? path : label) }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? ""
+        scope = try c.decodeIfPresent(String.self, forKey: .scope) ?? ""
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        program = try c.decodeIfPresent(String.self, forKey: .program) ?? ""
+        owner = try c.decodeIfPresent(String.self, forKey: .owner) ?? ""
+        runAtLoad = try c.decodeIfPresent(Bool.self, forKey: .runAtLoad) ?? false
+        keepAlive = try c.decodeIfPresent(Bool.self, forKey: .keepAlive) ?? false
+        loaded = try c.decodeIfPresent(Bool.self, forKey: .loaded)
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? 0
+        lastStatus = try c.decodeIfPresent(String.self, forKey: .lastStatus) ?? ""
+        writable = try c.decodeIfPresent(Bool.self, forKey: .writable) ?? false
+        schedule = try c.decodeIfPresent(String.self, forKey: .schedule) ?? ""
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+struct BootReport: Codable {
+    enum K: String, CodingKey { case items, unread, errors, source, line }
+    let items: [BootRow]
+    let unread: [String]
+    let errors: [String]
+    let source: String
+    let line: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        items = try c.decodeIfPresent([BootRow].self, forKey: .items) ?? []
+        unread = try c.decodeIfPresent([String].self, forKey: .unread) ?? []
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        source = try c.decodeIfPresent(String.self, forKey: .source) ?? ""
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+    }
+}
+
+struct JunkRow: Codable, Identifiable {
+    enum K: String, CodingKey { case key, name, paths, bytes, measured, why, reclaim, note }
+    let key: String
+    let name: String
+    let paths: [String]
+    let bytes: UInt64
+    let measured: Bool
+    let why: String
+    /// "trash"＝可以移到废纸篓（进得去、回得来）；"report-only"／"needs-admin"＝只许说，不许动。
+    let reclaim: String
+    let note: String
+
+    var id: String { key }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        key = try c.decodeIfPresent(String.self, forKey: .key) ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        paths = try c.decodeIfPresent([String].self, forKey: .paths) ?? []
+        bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
+        measured = try c.decodeIfPresent(Bool.self, forKey: .measured) ?? false
+        why = try c.decodeIfPresent(String.self, forKey: .why) ?? ""
+        reclaim = try c.decodeIfPresent(String.self, forKey: .reclaim) ?? "report-only"
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+struct LargeRow: Codable, Identifiable {
+    enum K: String, CodingKey { case path, bytes, modTime }
+    let path: String
+    let bytes: UInt64
+    let modTime: String
+    var id: String { path }
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
+        modTime = try c.decodeIfPresent(String.self, forKey: .modTime) ?? ""
+    }
+}
+
+struct DiskReport: Codable {
+    enum K: String, CodingKey {
+        case entries, large, dupes, snapshots, snapNote, volumeTotal, volumeFree,
+             volumeMeasured, volumeErr, errors, line, tookMs, dupRan
+    }
+    let entries: [JunkRow]
+    let large: [LargeRow]
+    /// 重复文件只到"候选"这一层：成对的文件里没有"哪个是原件"的证据，替人选就是替人猜。
+    let dupes: [[LargeRow]]
+    let snapshots: [String]
+    let snapNote: String
+    let volumeTotal: UInt64
+    let volumeFree: UInt64
+    let volumeMeasured: Bool
+    let volumeErr: String
+    let errors: [String]
+    let line: String
+    let tookMs: Int64
+    /// 「这一趟到底查没查重复」。没有这个字段，dupes 空数组会被读成「这台机器没有重复文件」，
+    /// 而真实情况多半是根本没跑那一趟 —— 找重复要把整棵树走一遍，只在人按那颗按钮时跑。
+    let dupRan: Bool
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        entries = try c.decodeIfPresent([JunkRow].self, forKey: .entries) ?? []
+        large = try c.decodeIfPresent([LargeRow].self, forKey: .large) ?? []
+        dupes = try c.decodeIfPresent([[LargeRow]].self, forKey: .dupes) ?? []
+        snapshots = try c.decodeIfPresent([String].self, forKey: .snapshots) ?? []
+        snapNote = try c.decodeIfPresent(String.self, forKey: .snapNote) ?? ""
+        volumeTotal = try c.decodeIfPresent(UInt64.self, forKey: .volumeTotal) ?? 0
+        volumeFree = try c.decodeIfPresent(UInt64.self, forKey: .volumeFree) ?? 0
+        volumeMeasured = try c.decodeIfPresent(Bool.self, forKey: .volumeMeasured) ?? false
+        volumeErr = try c.decodeIfPresent(String.self, forKey: .volumeErr) ?? ""
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+        // 缺这个字段一律按「没查」处理：默认值要选那句假话最少的一边
+        // （说成「查过、没有」= 告诉用户这台机器没有重复文件，而它多半有一堆）。
+        dupRan = try c.decodeIfPresent(Bool.self, forKey: .dupRan) ?? false
+    }
+}
+
+// === I 组「硬件与外设」 ===
+
+/// 一条硬件事实。measured=false 时核心保证 value 是空的、note 是「读不到（原因）」，
+/// 界面就照这个印 —— 这一格最忌讳的是把"没量出来"排在一个数该站的位置上。
+struct HWFact: Codable, Identifiable {
+    enum K: String, CodingKey { case key, label, value, measured, source, note }
+    let key: String
+    let label: String
+    let value: String
+    let measured: Bool
+    let source: String
+    let note: String
+    var id: String { key.isEmpty ? label : key }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        key = try c.decodeIfPresent(String.self, forKey: .key) ?? ""
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        value = try c.decodeIfPresent(String.self, forKey: .value) ?? ""
+        // 缺 measured 一律按"没量出来"处理：反过来会把一条没证据的事实印成读数。
+        measured = try c.decodeIfPresent(Bool.self, forKey: .measured) ?? false
+        source = try c.decodeIfPresent(String.self, forKey: .source) ?? ""
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+/// 五块各塌各的：温度读不到不许把电池健康一起带走，所以这里是五个独立数组，
+/// 不是一个"哪里塌了整份就没了"的大结构。
+struct HWReport: Codable {
+    enum K: String, CodingKey {
+        case system, power, disks, wakes, periphs, errors, line, tookMs
+    }
+    let system: [HWFact]
+    let power: [HWFact]
+    let disks: [HWFact]
+    let wakes: [HWFact]
+    let periphs: [HWFact]
+    let errors: [String]
+    let line: String
+    let tookMs: Int64
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        func facts(_ k: K) -> [HWFact] { (try? c.decode([HWFact].self, forKey: k)) ?? [] }
+        system = facts(.system)
+        power = facts(.power)
+        disks = facts(.disks)
+        wakes = facts(.wakes)
+        periphs = facts(.periphs)
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+    }
+
+    /// 认不得的一块（全空）与"这块真的没有条目"是两句话：五块全空就是这一路没读到。
+    var empty: Bool { system.isEmpty && power.isEmpty && disks.isEmpty && wakes.isEmpty && periphs.isEmpty }
+}
+
+extension Core {
+    static func procs() -> Read<ProcsReport> {
+        read(["procs", "--json"], { (try? JSONDecoder().decode(ProcsReport.self, from: $0)) })
+    }
+    static func boot() -> Read<BootReport> {
+        read(["boot", "--json"], { (try? JSONDecoder().decode(BootReport.self, from: $0)) })
+    }
+    /// dupes=true 才带上 --dupes：找重复要把整棵树走一遍再哈希，
+    /// 让它跟着每次「重新扫」跑等于每次刷新都在客户机上开一趟分钟级 IO。
+    static func disk(dupes: Bool = false) -> Read<DiskReport> {
+        var args = ["disk", "--json"]
+        if dupes { args.append("--dupes") }
+        return read(args, { (try? JSONDecoder().decode(DiskReport.self, from: $0)) })
+    }
+    static func apps() -> Read<AppsReport> {
+        read(["apps", "--json"], { (try? JSONDecoder().decode(AppsReport.self, from: $0)) })
+    }
+    static func net() -> Read<NetReport> {
+        read(["net", "--json"], { (try? JSONDecoder().decode(NetReport.self, from: $0)) })
+    }
+    /// I 组那一趟：system_profiler 一次问七类 + pmset -g log，本机实测 17 秒，
+    /// 所以它只在人按「现在查一次」时跑，不跟着每次刷新。
+    static func hw() -> Read<HWReport> {
+        read(["hw", "--json"], { (try? JSONDecoder().decode(HWReport.self, from: $0)) })
+    }
+    /// 残留是按包名**推**出来的位置清单，所以一次只问一个应用：
+    /// 一次给全机器推一遍会把别人的支持目录也报成"这个应用的残留"。
+    static func residue(bundleID: String) -> Read<ResidueReport> {
+        read(["apps", "residue", "--bundle-id", bundleID, "--json"],
+             { (try? JSONDecoder().decode(ResidueReport.self, from: $0)) })
+    }
+}
+
+// === D 组「装与卸」 ===
+//
+// 和 B/C 同一套契约：核心已经把「读不到」判完了，界面只负责把它原样摆出来。
+// 所以每个字段都带缺省值——少一个键就整份解不出来，等于让核心的一个新增字段把客户机上的界面打回空白。
+
+struct AppRow: Codable, Identifiable {
+    enum K: String, CodingKey {
+        case name, bundleId, path, version, bytes, measured, system, signed, arch, modified, removable, note
+    }
+    let name: String
+    let bundleId: String
+    let path: String
+    let version: String
+    let bytes: UInt64
+    let measured: Bool
+    let system: Bool
+    let signed: String
+    let arch: String
+    let modified: String
+    let removable: Bool
+    let note: String
+    var id: String { path.isEmpty ? name : path }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        bundleId = try c.decodeIfPresent(String.self, forKey: .bundleId) ?? ""
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        version = try c.decodeIfPresent(String.self, forKey: .version) ?? ""
+        bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
+        measured = try c.decodeIfPresent(Bool.self, forKey: .measured) ?? false
+        system = try c.decodeIfPresent(Bool.self, forKey: .system) ?? false
+        signed = try c.decodeIfPresent(String.self, forKey: .signed) ?? "读不到（核心没给这一栏）"
+        arch = try c.decodeIfPresent(String.self, forKey: .arch) ?? ""
+        modified = try c.decodeIfPresent(String.self, forKey: .modified) ?? ""
+        removable = try c.decodeIfPresent(Bool.self, forKey: .removable) ?? false
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+struct AppsReport: Codable {
+    enum K: String, CodingKey {
+        case apps, duplicates, errors, line, tookMs, systemCount, userCount
+    }
+    let apps: [AppRow]
+    let duplicates: [[AppRow]]
+    let errors: [String]
+    let line: String
+    let tookMs: Int64
+    let systemCount: Int
+    let userCount: Int
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        apps = try c.decodeIfPresent([AppRow].self, forKey: .apps) ?? []
+        duplicates = try c.decodeIfPresent([[AppRow]].self, forKey: .duplicates) ?? []
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+        systemCount = try c.decodeIfPresent(Int.self, forKey: .systemCount) ?? 0
+        userCount = try c.decodeIfPresent(Int.self, forKey: .userCount) ?? 0
+    }
+}
+
+struct ResidueRow: Codable, Identifiable {
+    enum K: String, CodingKey { case key, path, exists, bytes, measured, why, reclaim, note }
+    let key: String
+    let path: String
+    let exists: Bool
+    let bytes: UInt64
+    let measured: Bool
+    let why: String
+    let reclaim: String
+    let note: String
+    var id: String { path }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        key = try c.decodeIfPresent(String.self, forKey: .key) ?? ""
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        exists = try c.decodeIfPresent(Bool.self, forKey: .exists) ?? false
+        bytes = try c.decodeIfPresent(UInt64.self, forKey: .bytes) ?? 0
+        measured = try c.decodeIfPresent(Bool.self, forKey: .measured) ?? false
+        why = try c.decodeIfPresent(String.self, forKey: .why) ?? ""
+        reclaim = try c.decodeIfPresent(String.self, forKey: .reclaim) ?? "report-only"
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+}
+
+/// apps residue 那一趟的出口：count 是「按包名推出来的位置数」，present 才是「这台机器上真存在的」。
+/// 两个数必须分开摆——只印前者等于把一份猜测清单说成 discoveries。
+struct ResidueReport: Codable {
+    enum K: String, CodingKey { case bundleId, residue, count, present, line }
+    let bundleId: String
+    let residue: [ResidueRow]
+    let count: Int
+    let present: Int
+    let line: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        bundleId = try c.decodeIfPresent(String.self, forKey: .bundleId) ?? ""
+        residue = try c.decodeIfPresent([ResidueRow].self, forKey: .residue) ?? []
+        count = try c.decodeIfPresent(Int.self, forKey: .count) ?? 0
+        present = try c.decodeIfPresent(Int.self, forKey: .present) ?? 0
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+    }
+}
+
+// === E 组「网络」 ===
+
+struct ConnRow: Codable {
+    enum K: String, CodingKey { case proto, user, command, pid, local, remote, state }
+    let proto: String
+    let user: String
+    let command: String
+    let pid: Int
+    let local: String
+    let remote: String
+    let state: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        proto = try c.decodeIfPresent(String.self, forKey: .proto) ?? ""
+        user = try c.decodeIfPresent(String.self, forKey: .user) ?? ""
+        command = try c.decodeIfPresent(String.self, forKey: .command) ?? ""
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? 0
+        local = try c.decodeIfPresent(String.self, forKey: .local) ?? ""
+        remote = try c.decodeIfPresent(String.self, forKey: .remote) ?? ""
+        state = try c.decodeIfPresent(String.self, forKey: .state) ?? ""
+    }
+}
+
+/// `in` 是 Swift 的关键字，字段名换成 bytesIn/bytesOut，键名靠 CodingKey 对上核心那份 JSON。
+struct TalkRow: Codable, Identifiable {
+    enum K: String, CodingKey { case name, pid, iface, bytesIn = "in", bytesOut = "out" }
+    let name: String
+    let pid: Int
+    let iface: String
+    let bytesIn: UInt64
+    let bytesOut: UInt64
+    var id: String { "\(pid)" }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? 0
+        iface = try c.decodeIfPresent(String.self, forKey: .iface) ?? ""
+        bytesIn = try c.decodeIfPresent(UInt64.self, forKey: .bytesIn) ?? 0
+        bytesOut = try c.decodeIfPresent(UInt64.self, forKey: .bytesOut) ?? 0
+    }
+}
+
+struct ListenRow: Codable, Identifiable {
+    enum K: String, CodingKey { case port, proto, pids, commands, family, conflict, note, binds }
+    let port: Int
+    let proto: String
+    let pids: [Int]
+    let commands: [String]
+    let family: String
+    let conflict: Bool
+    let note: String
+    let binds: [String]
+    var id: String { "\(proto):\(port)" }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        port = try c.decodeIfPresent(Int.self, forKey: .port) ?? 0
+        proto = try c.decodeIfPresent(String.self, forKey: .proto) ?? ""
+        pids = try c.decodeIfPresent([Int].self, forKey: .pids) ?? []
+        commands = try c.decodeIfPresent([String].self, forKey: .commands) ?? []
+        family = try c.decodeIfPresent(String.self, forKey: .family) ?? ""
+        conflict = try c.decodeIfPresent(Bool.self, forKey: .conflict) ?? false
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+        binds = try c.decodeIfPresent([String].self, forKey: .binds) ?? []
+    }
+}
+
+struct ProxyRow: Codable, Identifiable {
+    enum K: String, CodingKey { case kind, enabled, server, port, pac, service }
+    let kind: String
+    let enabled: Bool
+    let server: String
+    let port: String
+    let pac: String
+    let service: String
+    var id: String { "\(service)/\(kind)" }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? ""
+        enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        server = try c.decodeIfPresent(String.self, forKey: .server) ?? ""
+        port = try c.decodeIfPresent(String.self, forKey: .port) ?? ""
+        pac = try c.decodeIfPresent(String.self, forKey: .pac) ?? ""
+        service = try c.decodeIfPresent(String.self, forKey: .service) ?? ""
+    }
+}
+
+/// 每一路各是一个自己的小报告，句子由核心写好，界面不重拼。
+/// 这四个为什么是非可选字段：核心此刻就在往 JSON 里写它们，缺一个字段是形状变了，
+/// 让整份报告解不出来（页面于是显示"读不到"）比把缺的那个默成 0 诚实得多。
+struct ConnTable: Codable {
+    let rows: [ConnRow]
+    let skipped: Int
+    let source: String
+    let errors: [String]
+    let line: String
+}
+
+struct PortTable: Codable {
+    let listeners: [ListenRow]
+    let conflicts: Int
+    let errors: [String]
+    let line: String
+}
+
+struct DnsTable: Codable {
+    let resolvers: Int
+    let nameservers: [String]
+    let `interface`: String
+    let manualDns: Bool
+    let proxies: [ProxyRow]
+    let gateway: String
+    let sources: [String]
+    let errors: [String]
+    let line: String
+}
+
+struct AggTable: Codable {
+    enum K: String, CodingKey { case ifaces, inBytes = "in", outBytes = "out", line }
+    let ifaces: [String]
+    let inBytes: UInt64
+    let outBytes: UInt64
+    let line: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        ifaces = try c.decode([String].self, forKey: .ifaces)
+        inBytes = try c.decode(UInt64.self, forKey: .inBytes)
+        outBytes = try c.decode(UInt64.self, forKey: .outBytes)
+        line = try c.decode(String.self, forKey: .line)
+    }
+}
+
+/// 四路各走各的：某一路整个不在 JSON 里、或者里面的形状不认识＝这一路没答话，解成 nil。
+/// 页面必须把 nil 印成"这一路没读到"。把 nil 默成空数组就是在替机器宣布"没有"——
+/// 而这一路里的每一个数都会被读成事实。
+///
+/// 松紧的分界就画在这里：整路要么认得、要么 nil（所以路内的字段不许再各自兜默认值），
+/// 但一路认不出来不许把别的路一起打回空白。
+struct NetReport: Codable {
+    enum K: String, CodingKey {
+        case conns, ports, dns, talk, talkRan, talkNote, agg, errors, line, tookMs
+    }
+    let conns: ConnTable?
+    let ports: PortTable?
+    let dns: DnsTable?
+    let talk: [TalkRow]
+    /// talkRan 和 C 页那个 dupRan 一个道理：nettop 没跑成时 talk 是空的，
+    /// 而空列表会被界面读成「这台机器上没有应用在走流量」。
+    let talkRan: Bool
+    /// 这一路数字的口径（累计字节、给不出网卡那一列）。它不是故障，所以不并进 errors：
+    /// 并进那一栏就会被印成橙色告警，客户以为读不到，而它明明读到了。
+    let talkNote: String
+    let agg: AggTable?
+    let errors: [String]
+    let line: String
+    let tookMs: Int64
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        // `(try? ...) ?? nil` 是把"抛异常"折成"这一路 nil"的写法，不是笔误。
+        conns = (try? c.decode(ConnTable.self, forKey: .conns)) ?? nil
+        ports = (try? c.decode(PortTable.self, forKey: .ports)) ?? nil
+        dns = (try? c.decode(DnsTable.self, forKey: .dns)) ?? nil
+        agg = (try? c.decode(AggTable.self, forKey: .agg)) ?? nil
+        talk = (try? c.decode([TalkRow].self, forKey: .talk)) ?? []
+        // 认不出来时一律按「没跑成」处理：宁可少说一句，也不替机器宣布「没有应用在走流量」。
+        talkRan = (try? c.decode(Bool.self, forKey: .talkRan)) ?? false
+        talkNote = try c.decodeIfPresent(String.self, forKey: .talkNote) ?? ""
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+    }
+}
+
+// === 动手：三条命令各一个，成没成一律看核心回读带回来的那句 ===
+enum GroupAction {
+    /// 优雅退出：发 SIGTERM 等它自己收；当场强杀：SIGKILL 立刻断。两档必须并排给（老板口径）。
+    case quit(pid: Int, grace: Bool)
+    case bootSet(label: String, path: String, on: Bool)
+    case trash(keys: [String])
+    /// 卸载走的也是"移到废纸篓"，不是 rm：一次点错要能拖回去。
+    /// 路径一条条给，核心那边还有一道位置白名单——界面从来不自作主张凑清单。
+    case uninstall(paths: [String])
+
+    var args: [String] {
+        switch self {
+        case .quit(let pid, let grace):
+            return ["procs", "kill", "--pid", String(pid), "--mode", grace ? "grace" : "force", "--json"]
+        case .bootSet(let label, let path, let on):
+            var a = ["boot", on ? "enable" : "disable", "--label", label, "--json"]
+            if !path.isEmpty { a += ["--path", path] }
+            return a
+        case .trash(let keys):
+            var a = ["disk", "trash", "--json"]
+            for k in keys { a += ["--key", k] }
+            return a
+        case .uninstall(let paths):
+            var a = ["apps", "uninstall", "--json"]
+            for p in paths { a += ["--path", p] }
+            return a
+        }
+    }
+
+    /// 按下去之前该给人看的那一句：动手的范围与后果由核心的判定决定，这里只复述它给的理由。
+    func confirm(_ r: Confirmation) -> String {
+        switch self {
+        case .quit(let pid, let grace):
+            return grace
+                ? "要优雅退出 pid \(pid)（发 TERM 等它自己收摊，收不掉会照实说）"
+                : "要当场强杀 pid \(pid)（发 KILL 立刻断，没保存的东西会丢）"
+        case .bootSet(let label, _, let on):
+            return on ? "要启用启动项 \(label)（只动用户域，改完回读 launchctl 确认）"
+                      : "要停用启动项 \(label)（只动用户域，plist 文件不删，随时能启回来）"
+        case .trash(let keys):
+            return "要把这 \(keys.count) 项移到废纸篓（不是直接删，废纸篓里的东西还能拖回去；清空废纸篓得你自己动手）"
+        case .uninstall(let paths):
+            return "要把这 \(paths.count) 个位置移到废纸篓（不是直接删，还能拖回去；每一条都要过核心那道位置白名单，不让动的会原样把理由退回）"
+        }
+    }
+}
+
+struct Confirmation {
+    var line: String
+    var tone: Tone
+}
+
+// 核心那三条命令的回读形状：只取一句给人看的话，别的都留在日志里。
+struct ActionResult: Codable {
+    enum K: String, CodingKey { case line, ok }
+    let line: String
+    let ok: Bool
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? "核心没给结论"
+        ok = try c.decodeIfPresent(Bool.self, forKey: .ok) ?? false
+    }
+}
+
+extension Model {
+    /// 组页面的动作为什么走这一条：动作层（Actions.swift）的枚举只服务守护那几颗，
+    /// B/C 每一颗都带着 pid／label／key 这类只在这里有意义的参数，
+    /// 硬塞进那个枚举只会让守护的动作层长出一堆 nil。规矩不变：跑完必须再读一次核心。
+    func runGroupAction(_ a: GroupAction) {
+        busy = true
+        notice = nil
+        DispatchQueue.global(qos: .userInitiated).async {
+            var text = "核心没答话"
+            switch Core.run(a.args) {
+            case .no(let e):
+                text = "起不动核心：\(e)"
+            case .ok(let out):
+                text = Model.line(from: out)
+            }
+            DispatchQueue.main.async {
+                self.busy = false
+                self.notice = text
+                self.refreshGroups(for: a.readPage)
+            }
+        }
+    }
+
+    /// 从核心输出里取那句结论：优先取 JSON 里的 line，取不到就原样带出 stdout 的首行。
+    /// 为什么不只取 JSON：命令可能既回一个对象又补一行解释（时长被守卫收起那类），
+    /// 只信其中一个会把另一句吞掉。
+    static func line(from out: String) -> String {
+        if let start = out.firstIndex(of: "{") {
+            var depth = 0, inStr = false, esc = false
+            var i = start
+            while i < out.endIndex {
+                let ch = out[i]
+                if inStr {
+                    if esc { esc = false } else if ch == "\\" { esc = true } else if ch == "\"" { inStr = false }
+                } else if ch == "\"" { inStr = true }
+                else if ch == "{" { depth += 1 }
+                else if ch == "}" {
+                    depth -= 1
+                    if depth == 0 {
+                        let r = String(out[start...i]).data(using: .utf8).flatMap { try? JSONDecoder().decode(ActionResult.self, from: $0) }
+                        if let r = r, !r.line.isEmpty { return r.line }
+                        break
+                    }
+                }
+                i = out.index(after: i)
+            }
+        }
+        let first = out.split(separator: "\n").first.map(String.init) ?? ""
+        return first.isEmpty ? "核心没给结论（一个字都没回）" : first
+    }
+}
+
+extension GroupAction {
+    var readPage: String {
+        switch self {
+        case .quit: return "B"
+        case .bootSet: return "B"
+        case .trash: return "C"
+        case .uninstall: return "D"
+        }
+    }
+}

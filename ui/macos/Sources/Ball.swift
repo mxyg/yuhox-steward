@@ -1,4 +1,5 @@
 import AppKit
+import CoreGraphics
 import Foundation
 
 // 悬浮性能球的读数层。直径 80 的球要回答两问：现在有多忙、刚才有没有人在烧。
@@ -41,7 +42,9 @@ func ballRead(_ r: Read<StatsSnapshot>) -> BallRead {
     }
     // 球心只回答一问：现在有多忙。忙到几档由 CPU 说；CPU 塌了才退到内存，
     // 两问都塌了就一句"读不到"——不许拿上一轮的数接着显示。
-    if let c = b.cpuFrac { b.center = String(format: "CPU %.1f%%", c * 100) }
+    // CPU 那一档不写"CPU"三个字：外圈曦金环就是它（规格 §7），带上标签会把百分号挤到环上（截图实测）。
+    // 退到内存时必须标出来 —— 那个数不是外圈那一环，不标就是骗人。
+    if let c = b.cpuFrac { b.center = String(format: "%.1f%%", c * 100) }
     else if let m = b.memFrac { b.center = String(format: "内存 %.0f%%", m * 100) }
     else { b.why = "CPU 与内存都读不到"; b.dead = true }
     return b
@@ -100,6 +103,11 @@ final class BallView: NSView {
     }
     /// 松手那一下才回调（落档 + 持久化）。拖动期间一次都不许叫它。
     var onSettle: (() -> Void)?
+    /// 没拖动的那一下＝一次"点"：展开/收起卡由这一条说（球要能用，不能只是一块表）。
+    var onClick: (() -> Void)?
+    /// 开始拖的那一下：先把展开卡收回去，再跟手 —— 拖一整块 380×260 的手感不是拖一颗球。
+    var onDragStart: (() -> Void)?
+    weak var shell: BallShell?
 
     private var grabDX: CGFloat = 0
     private var grabDY: CGFloat = 0
@@ -199,24 +207,28 @@ final class BallView: NSView {
     }
 
     // === 拖动：跟手，且只有松手那一下才落档 ===
+    // 抓的是**球**而不是面板：展开卡开着的时候面板比球大得多，
+    // 按面板左下角算偏移会把球甩到指针左边 300 点之外。
     override func mouseDown(with e: NSEvent) {
         guard let w = window else { return }
         let p = w.convertPoint(toScreen: e.locationInWindow)
-        grabDX = p.x - w.frame.origin.x
-        grabDY = p.y - w.frame.origin.y
+        let bo = shell?.ballOrigin() ?? w.frame.origin
+        grabDX = p.x - bo.x
+        grabDY = p.y - bo.y
         dragged = false
     }
 
     override func mouseDragged(with e: NSEvent) {
         guard let w = window else { return }
+        if !dragged { onDragStart?() }        // 只在第一下：收起展开卡，之后每下都跟手
         let p = w.convertPoint(toScreen: e.locationInWindow)
-        w.setFrameOrigin(BallShell.clamp(NSPoint(x: p.x - grabDX, y: p.y - grabDY), to: w.screen))
-        dragged = true        // 每一下都直接改 frame：中途一次都不写盘、不落档
+        shell?.moveBall(to: NSPoint(x: p.x - grabDX, y: p.y - grabDY))
+        dragged = true                        // 中途一次都不写盘、不落档
     }
 
     override func mouseUp(with e: NSEvent) {
-        guard dragged else { return }
-        onSettle?()
+        if dragged { onSettle?(); return }
+        onClick?()
     }
 }
 
@@ -227,12 +239,44 @@ final class BallShell {
     let view = BallView(frame: NSRect(origin: .zero,
                                       size: NSSize(width: Brand.M.ballDiameter,
                                                    height: Brand.M.ballDiameter)))
+    /// 球与展开卡是同一块面板上的两个子视图：卡开合只改这一块的尺寸，
+    /// 球自己的屏幕位置由 setExpanded 反过来算给球 —— 绝不让球"为了摆卡"而跳一下。
+    let container = NSView()
+    var cardHost: NSView?
+    private(set) var expanded = false
+
+    init() {
+        container.frame = view.frame
+        container.addSubview(view)
+        view.shell = self
+    }
+
     /// 位置就存这一条："屏幕号,x,y"（x/y 相对那块屏幕自己左下角，点单位）。
     static let frameKey = "ball.frame"
     /// 贴边留白：走品牌间距的一半（8＝16/2），不另立一把尺子。
     static let edgeMargin: CGFloat = Brand.M.gap / 2
+    /// 球与卡之间那一条缝：贴边留白的一半，球面与卡面不许粘连。
+    static let cardGap: CGFloat = 4
 
     var isOpen: Bool { panel != nil }
+
+    /// 球此刻在屏幕上的左下角（展开时它不在面板原点上）。
+    func ballOrigin() -> NSPoint {
+        guard let p = panel else { return .zero }
+        return NSPoint(x: p.frame.origin.x + view.frame.minX, y: p.frame.origin.y + view.frame.minY)
+    }
+
+    /// 球心在**窗口坐标**里：展开后面板是 384×260、球坐在角上，
+    /// 拿"面板中心"当球心点第二下会点到卡上（上一轮 ball_second_click_collapsed=0 就是这么来的）。
+    func ballCenter() -> NSPoint { NSPoint(x: view.frame.midX, y: view.frame.midY) }
+
+    /// 把球挪到某个屏幕点：面板跟着走，卡开着也不动球的相对位置。
+    func moveBall(to pt: NSPoint) {
+        guard let p = panel else { return }
+        p.setFrameOrigin(BallShell.clampPanelOrigin(NSPoint(x: pt.x - view.frame.minX,
+                                                            y: pt.y - view.frame.minY),
+                                                    ballRel: view.frame.origin, to: p.screen))
+    }
 
     /// 诊断用（STEWARD_BALL_PROFILE=1）：整张位图的色值直方图（还原预乘后取前 12 档）。
     /// 「底环到底画没画」= 那个色值在不在表里，比逐点扫一圈更直接。
@@ -322,7 +366,8 @@ final class BallShell {
             return p.isVisible
         }
         guard let screen = BallShell.targetScreen() else { return false }
-        let p = BallPanel(contentRect: view.frame,
+        let size = NSSize(width: Brand.M.ballDiameter, height: Brand.M.ballDiameter)
+        let p = BallPanel(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.borderless, .nonactivatingPanel],
                           backing: .buffered, defer: false)
         p.isOpaque = false
@@ -334,18 +379,166 @@ final class BallShell {
         p.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         p.ignoresMouseEvents = false
         p.isReleasedWhenClosed = false
-        p.contentView = view
+        p.contentView = container
         view.onSettle = { [weak self] in self?.settle() }
+        view.onClick = { [weak self] in self?.onClick?() }
+        view.onDragStart = { [weak self] in self?.setExpanded(false) }
+        cardHost?.isHidden = !expanded
+        if expanded { installCard() }
         if let r = read { view.read = r }
-        p.setFrameOrigin(BallShell.clamp(BallShell.restoreOrigin(in: screen), to: screen))
+        let o = BallShell.clamp(BallShell.restoreOrigin(in: screen), to: screen)
+        p.setFrameOrigin(o)
+        view.setFrameOrigin(.zero)
+        container.frame = NSRect(origin: .zero, size: size)
         p.orderFront(nil)
         panel = p
         return p.isVisible
     }
 
+    /// 点了一下球（不是拖动）：开合展开卡由调用方定（BallController）。
+    var onClick: (() -> Void)?
+
+    /// 装上展开卡的内容视图（内容是谁、吃什么数据由 BallController 说，壳只管摆）。
+    func install(_ host: NSView) {
+        cardHost?.removeFromSuperview()
+        cardHost = host
+        host.isHidden = !expanded
+        if expanded { installCard() }
+        // 没展开时先不摆位：球自己那一块 80×80 的面板里没有卡的位置可给。
+    }
+
+    private func installCard() {
+        guard let p = panel, let host = cardHost else { return }
+        if host.superview !== container { container.addSubview(host) }
+        let b = Brand.M.ballDiameter
+        let cw = Brand.M.ballCardW, ch = Brand.M.ballCardH
+        // 球在面板左边 → 卡摊在球右边（朝向跟它贴的那条边，别默认横排压一条横幅）。
+        let onRight = view.frame.minX < cw
+        host.frame = NSRect(x: onRight ? b + Self.cardGap : 0, y: 0, width: cw, height: ch)
+        host.isHidden = false
+        container.frame = NSRect(origin: .zero, size: p.frame.size)
+    }
+
+    /// 展开/收起。球的屏幕位置**一点都不能动**（用户刚把它摆在那儿）：
+    /// 面板变大之后往哪边长、球在面板里第几格，全部反过来由"球现在在哪"算。
+    func setExpanded(_ on: Bool) {
+        guard let p = panel, let screen = p.screen ?? NSScreen.main else { expanded = false; return }
+        if on == expanded {
+            if on { installCard() }
+            return
+        }
+        let b = Brand.M.ballDiameter
+        let cw = Brand.M.ballCardW, ch = Brand.M.ballCardH
+        let ballHere = ballOrigin()
+        expanded = on
+        guard on else {
+            cardHost?.isHidden = true
+            container.frame = NSRect(x: 0, y: 0, width: b, height: b)
+            view.setFrameOrigin(.zero)
+            p.setFrameOrigin(BallShell.clamp(ballHere, to: screen))
+            return
+        }
+        guard cardHost != nil else { expanded = false; return }
+        // 横向：往屏内那一边长。球贴右沿 → 卡摊在左边；贴左沿 → 摊在右边。
+        let fitsRight = ballHere.x + b + Self.cardGap + cw <= screen.frame.maxX - Self.edgeMargin
+        let fitsLeft = ballHere.x - Self.cardGap - cw >= screen.frame.minX + Self.edgeMargin
+        let onRight = fitsRight || !fitsLeft
+        var ox = onRight ? ballHere.x : ballHere.x - Self.cardGap - cw
+        ox = min(max(ox, screen.frame.minX + Self.edgeMargin),
+                 max(screen.frame.minX + Self.edgeMargin, screen.frame.maxX - Self.edgeMargin - (cw + Self.cardGap + b)))
+        let relX = min(max(ballHere.x - ox, 0), cw + Self.cardGap)
+        // 竖向：球心尽量对齐卡心；卡出界就挪卡，球留在原地（球在卡里的偏移可给 0..ch-b）。
+        var oy = ballHere.y + b / 2 - ch / 2
+        let lo = screen.frame.minY + Self.edgeMargin
+        let hi = max(lo, screen.frame.maxY - Self.edgeMargin - ch)
+        oy = min(max(oy, lo), hi)
+        let relY = min(max(ballHere.y - oy, 0), ch - b)
+        p.setFrame(NSRect(x: ox.rounded(), y: oy.rounded(), width: cw + Self.cardGap + b, height: ch),
+                   display: true)
+        container.frame = NSRect(x: 0, y: 0, width: cw + Self.cardGap + b, height: ch)
+        view.setFrameOrigin(NSPoint(x: relX.rounded(), y: relY.rounded()))
+        installCard()
+    }
+
+    /// 关一颗球（不是销毁：位置与视图都留着，让路之后再开回来）。
+    /// 收起态一起清：下次开回来是 80×80 的球，不许留着"上一回是展开的"这个状态。
     func close() {
+        expanded = false
+        cardHost?.isHidden = true
+        view.setFrameOrigin(.zero)
+        container.frame = NSRect(x: 0, y: 0, width: Brand.M.ballDiameter, height: Brand.M.ballDiameter)
         panel?.orderOut(nil)
         panel = nil
+    }
+
+    // === 让路（规格 §7：合盖与全屏两种） ===
+    /// 全屏问到的三种答案分开：`none` 是"问过，没有"，`unknown` 是"没问成"。
+    /// 合成一个 Bool 就会把"没问成"当成"没有"——那是个会悄悄放 balls 出来的洞。
+    enum FullscreenState: Equatable {
+        case none
+        case active(String)       // 那个整屏窗口是谁（印进探针读数，好复核误判）
+        case unknown(String)      // 问不到的原因，一句话
+    }
+
+    /// 有没有别的 App 正整屏干活：在屏窗口里 layer==0（普通窗口层）、
+    /// 尺寸铺满某块屏、且不是自家 pid。
+    /// 口径先在这台机器上量过再定（把桌面/程序坞误判成全屏会让球永远出不来）。
+    static func fullscreenState() -> FullscreenState {
+        let mine = ProcessInfo.processInfo.processIdentifier
+        let sizes = NSScreen.screens.map { $0.frame.size }
+        guard !sizes.isEmpty else { return .unknown("一块屏都数不到") }
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID)
+                as? [[String: Any]] else {
+            return .unknown("CGWindowListCopyWindowInfo 没给结果")
+        }
+        if list.isEmpty { return .unknown("窗口列表空（这时候多半是问不到，不是真没有）") }
+        for w in list {
+            guard let pid = w[kCGWindowOwnerPID as String] as? Int, Int32(pid) != mine else { continue }
+            guard let layer = w[kCGWindowLayer as String] as? Int, layer == 0 else { continue }
+            guard let b = w[kCGWindowBounds as String] as? [String: Any],
+                  let ww = b["Width"] as? CGFloat, let hh = b["Height"] as? CGFloat else { continue }
+            // 铺满才算：差 1pt 以内按整屏（缩放屏上取整会差这么一点）。
+            let full = sizes.contains { abs($0.width - ww) <= 1 && abs($0.height - hh) <= 1 }
+            guard full else { continue }
+            let name = (w[kCGWindowOwnerName as String] as? String) ?? "?"
+            // 桌面那层（Wallpaper/Desktop）不是"有人在全屏干活"，程序坞同理。
+            if name == "WindowServer" || name == "Dock" || name == "WallpaperEngine" { continue }
+            return .active(name)
+        }
+        return .none
+    }
+
+    /// 让路的理由只有这两条，判定只写在这一个地方：视图、ticker、探针都走它。
+    /// `unknown` 时选"露出来"：问不到就把球藏起来，用户看到的是一颗凭空白消失的球。
+    static func hideReason(lidClosed: Bool, fullscreen: FullscreenState) -> String? {
+        if lidClosed { return "lid" }
+        if case .active(let who) = fullscreen { return "fullscreen:\(who)" }
+        return nil
+    }
+
+    /// 按两条理由摆一次状态，返回**回读到的**那两行（hidden 与 isVisible 由窗口自己说）。
+    /// 调用方拿着这个印进探针，不许拿"我以为设成了什么"当读数。
+    /// `why` 是理由的完整写法（含 unknown 的原因），单独印一行，别让"为什么藏"混进 0/1 里。
+    @discardableResult
+    func applyVisibility(lidClosed: Bool, fullscreen: FullscreenState) -> String {
+        let reason = BallShell.hideReason(lidClosed: lidClosed, fullscreen: fullscreen)
+        if reason != nil {
+            panel?.orderOut(nil)
+        } else if let p = panel {
+            p.orderFront(nil)
+        }
+        let visible = panel?.isVisible ?? false
+        return "hidden=\(reason == nil ? 0 : 1)\nhide_reason=\(reason ?? "none")"
+            + "\nvisible=\(visible ? 1 : 0)\nfullscreen_asked=\(BallShell.text(fullscreen))"
+    }
+
+    /// 把"问到了什么"原样印出来（含是谁、含为什么没问成），判据才复核得了误判。
+    static func text(_ s: FullscreenState) -> String {
+        switch s {
+        case .none: return "none"
+        case .active(let who): return "active(\(who))"
+        case .unknown(let w): return "unknown(\(w))"
+        }
     }
 
     /// 读数：每一条都是"按完之后实测到的那颗窗口/那块面"的状态，不是我以为开出来的样子。
@@ -390,11 +583,12 @@ final class BallShell {
                                              eventNumber: 0, clickCount: 1, pressure: 1) else { return }
             p.sendEvent(e)
         }
-        // 焦点：在球上"点一下"（按下+松开，不带位移）。点之前之后，系统认为在前台干活的那个
-        // App 必须还是原来那个 —— 抢走焦点的悬浮球等于每一次点击都打断别人。
-        // 但这一条必须先有个"别人"：我们自己的进程起球时它就在前台，
-        // 前后都读到 steward-ball 是**自证**（什么也没判）。所以先把访达真正推到前台，
-        // 回读确认到位了才点；确认不了就报 focus_setup=0，判据那边这一条要印出来而不是算过。
+        // 焦点：在球上"点一下"（按下+松开，不带位移）。这一条判的是**球不接手前台**：
+        // 点完之后系统认为在前干活的 App 不许是我们自己 —— 抢焦点的悬浮球等于每一次点击都打断别人。
+        // 两件事得分开：①得先有个"别人"在前台，前后都读到我们自己是**自证**（什么也没判），
+        // 所以先把访达真正推上去，回读确认到位才点，确认不了报 focus_setup=0；
+        // ②点完之后前台不许变成我们自己 —— 这一台机器上别的进程随时会换前台（实测：探针跑着跑着
+        // 前台从访达变成了终端 App，球一个像素没碰它），所以"换成了别的 App"只报读数、不判红。
         let mine = NSRunningApplication.current.localizedName ?? "?"
         func front() -> String { NSWorkspace.shared.frontmostApplication?.localizedName ?? "?" }
         // 访达一定在跑（Dock 就是它拉的），找不到就报 focus_setup=0，不硬拉第三方 App。
@@ -414,6 +608,13 @@ final class BallShell {
         RunLoop.current.run(until: Date().addingTimeInterval(0.1))
         let front2 = front()
         let clickedKey = p.isKeyWindow ? 1 : 0
+        // 点那一下必须是**有用**的：展开卡开出来了没有、球有没有被挪位（展开不许动球）。
+        let expandedAfter = shell.expanded
+        let ballKept = abs(shell.ballOrigin().x - origin0.x) < 1 && abs(shell.ballOrigin().y - origin0.y) < 1
+        // 再点一下收回：一条道走两个方向，只判"打得开"等于没判收起。
+        send(.leftMouseDown, c)
+        send(.leftMouseUp, c)
+        let collapsedAgain = !shell.expanded
         // 拖动：窗口坐标里的指针每走一步，frame 就得已经改过一次（跟手）。
         var frames = Set<String>([rid(origin0)])
         var l = c
@@ -440,15 +641,23 @@ final class BallShell {
             "frontmost_before=\(front1)",
             "frontmost_after=\(front2)",
             "focus_setup=\(setupOK ? 1 : 0)",
+            // 自己的名字也报出去：判据那边不许靠猜"我们叫啥"来认焦点有没有被球抢走。
+            // （NSApp.isActive 在这儿没用：accessory + 非激活面板下它前后都读 1，量不到东西。）
+            "focus_mine=\(mine)",
             "click_became_key=\(clickedKey)",
+            "click_expanded=\(expandedAfter ? 1 : 0)",
+            "click_ball_moved=\(ballKept ? 0 : 1)",
+            "click_collapsed_again=\(collapsedAgain ? 1 : 0)",
+            "card_size=\(Int(Brand.M.ballCardW.rounded()))x\(Int(Brand.M.ballCardH.rounded()))",
         ]
     }
 
     /// 松手那一下：贴着最近的那条竖边落档，再把位置写盘。
     /// 朝向要跟它贴的那条边（展开卡朝哪边摊开由这一条决定），不许默认横排压一条横幅。
     func settle() {
+        setExpanded(false)     // 落档判的是那颗球贴哪条边，不是那一整块 380×260
         guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
-        let f = p.frame
+        let f = p.frame        // 收起态下面板就是球
         let mid = screen.frame.midX
         let x = f.midX < mid ? screen.frame.minX + BallShell.edgeMargin
                              : screen.frame.maxX - f.width - BallShell.edgeMargin
@@ -458,11 +667,13 @@ final class BallShell {
         save()
     }
 
+    /// 存的是**球**在屏幕内的偏移：外接屏被拔掉时这条记录按屏号作废（restoreOrigin 判）。
     func save() {
-        guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
+        guard panel != nil, let screen = panel?.screen ?? NSScreen.main else { return }
+        let bo = ballOrigin()
         let num = (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
-        let x = (p.frame.origin.x - screen.frame.minX).rounded()
-        let y = (p.frame.origin.y - screen.frame.minY).rounded()
+        let x = (bo.x - screen.frame.minX).rounded()
+        let y = (bo.y - screen.frame.minY).rounded()
         UserDefaults.standard.set("\(num),\(Int(x)),\(Int(y))", forKey: Self.frameKey)
     }
 
@@ -482,6 +693,12 @@ final class BallShell {
         let w = Brand.M.ballDiameter
         return NSPoint(x: min(max(p.x, s.frame.minX + edgeMargin), s.frame.maxX - w - edgeMargin),
                        y: min(max(p.y, s.frame.minY + edgeMargin), s.frame.maxY - w - edgeMargin))
+    }
+
+    /// 同上，但传的是**面板**原点：展开卡开着时面板比球大，clamp 的仍然是那颗球。
+    static func clampPanelOrigin(_ o: NSPoint, ballRel: NSPoint, to screen: NSScreen?) -> NSPoint {
+        let b = BallShell.clamp(NSPoint(x: o.x + ballRel.x, y: o.y + ballRel.y), to: screen)
+        return NSPoint(x: b.x - ballRel.x, y: b.y - ballRel.y)
     }
 
     // === 自绘自采：球面那块视图自己的位图 ===
@@ -589,7 +806,7 @@ final class BallShell {
 
 /// 验收：把球真开出来一次，量它自己。不靠任何人去点，也不吃桌面截图。
 /// 走的就是产品路径（NSApplication + 真 NSPanel + 那块自绘视图），只是多活几秒再收。
-func runBallProbe(_ read: BallRead, secs: Double, drag: Bool) -> Never {
+func runBallProbe(_ read: BallRead, secs: Double, drag: Bool, hide: String? = nil) -> Never {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     let shell = BallShell()
@@ -601,8 +818,9 @@ func runBallProbe(_ read: BallRead, secs: Double, drag: Bool) -> Never {
         if ProcessInfo.processInfo.environment["STEWARD_BALL_PROFILE"] == "1" {
             print(BallShell.profile(shell.view), terminator: "")
         }
-        let out = opened ? shell.probe(spec: Shell.colorSpec(), drag: drag)
+        var out = opened ? shell.probe(spec: Shell.colorSpec(), drag: drag)
                          : "panel=open-failed\n"
+        if let h = hide, opened { out += "\n" + hideSequence(shell, injected: h) }
         let file = ProcessInfo.processInfo.environment["STEWARD_PROBE_OUT"] ?? "/tmp/steward-ball-probe.txt"
         try? out.write(toFile: file, atomically: true, encoding: .utf8)
         print(out, terminator: "")
@@ -611,3 +829,27 @@ func runBallProbe(_ read: BallRead, secs: Double, drag: Bool) -> Never {
     app.run()
     exit(0)
 }
+
+/// 让路三段量一遍：不藏 → 按注入的那条藏 → 再放回来。
+/// 只测"藏"是不够的 —— 一颗藏了就不回来的球，比不藏更坏。
+func hideSequence(_ shell: BallShell, injected: String) -> String {
+    func one(_ tag: String, _ lid: Bool, _ fs: BallShell.FullscreenState) -> String {
+        shell.applyVisibility(lidClosed: lid, fullscreen: fs)
+            .split(separator: "\n")
+            .map { "hide_\(tag)_\($0)" }
+            .joined(separator: "\n") + "\n"
+    }
+    var out = "fullscreen_real=\(BallShell.text(BallShell.fullscreenState()))\n"
+    out += one("none", false, .none)
+    switch injected {
+    case "lid": out += one("case", true, .none)
+    case "fullscreen": out += one("case", false, .active("探针注入"))
+    // auto＝不注入，让检测自己答。正例（旁边真有一颗整屏窗口）与负例（日常桌面）
+    // 都走这一档：只看日常那趟读到 none，分不清"真的没有"和"永远读不到"。
+    case "auto": out += one("case", false, BallShell.fullscreenState())
+    default: out += "hide_case_bad=\(injected)\n"
+    }
+    out += one("back", false, .none)
+    return out
+}
+

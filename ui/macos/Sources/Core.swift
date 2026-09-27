@@ -99,7 +99,13 @@ extension Core {
         case .no(let e):
             return .broken(e)
         case .ok(let text):
-            guard let data = jsonObject(text) else { return .broken("核心没答一个完整的 JSON 对象") }
+            guard let data = jsonObject(text) else {
+                // 把核心原本那句带出来：这一路最常见的塌法是"命令还没有这条子命令"
+                // 与"参数不对"，压成一句"没答 JSON"就等于把人往错的方向指。
+                let first = text.split(separator: "\n").first.map(String.init) ?? ""
+                return .broken(first.isEmpty ? "核心没答一个完整的 JSON 对象（一个字都没回）"
+                                             : "核心没答 JSON：" + first)
+            }
             guard let v = into(data) else { return .broken("核心 JSON 缺字段（界面与核心版本不匹配）") }
             return .value(v)
         }

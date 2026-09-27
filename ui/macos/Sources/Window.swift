@@ -36,7 +36,7 @@ struct SolidPad: NSViewRepresentable {
     }
 }
 
-// === 十组：A/G 可进，其余灰显 + mono 角标"未做" ===
+// === 十组：已做的（A/B/C/G）可进，其余灰显 + mono 角标"未做" ===
 struct NavGroup: Identifiable {
     let code: String        // A~J，与能力矩阵同号
     let title: String
@@ -50,18 +50,10 @@ struct NavGroup: Identifiable {
 // 批次口径抄 specs/2026-09-26-steward-s1c §2 的全局批次地图，别在这里另起一套。
 let navGroups: [NavGroup] = [
     NavGroup(code: "A", title: "运行与守护", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "B", title: "进程与启动项", done: false,
-             note: "进程树与归组、孤儿进程识别与两档处置、登录项与后台常驻审计。",
-             batch: "S2", canDoNow: "这一页现在只答得上「谁在阻止休眠」那一条（A 页的实测断言）。"),
-    NavGroup(code: "C", title: "空间与垃圾", done: false,
-             note: "空间地图、缓存与开发垃圾、本地快照。",
-             batch: "S2", canDoNow: "磁盘剩多少读得到（实采那块），但这一批一颗清理按钮都不摆。"),
-    NavGroup(code: "D", title: "装与卸", done: false,
-             note: "装前/装后快照追残留、批量卸载、多版本、软件中心。",
-             batch: "S3", canDoNow: "现在能动的只有本产品自己的常驻核心（A 页那颗）。"),
-    NavGroup(code: "E", title: "网络", done: false,
-             note: "流量与连接表、端口冲突、DNS 与代理体检。",
-             batch: "S4", canDoNow: "网速是实采读数（台面与折线），连接表还没有。"),
+    NavGroup(code: "B", title: "进程与启动项", done: true, note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "C", title: "空间与垃圾", done: true, note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "D", title: "装与卸", done: true, note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "E", title: "网络", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "F", title: "体检与修复", done: false,
              note: "按症状的规则引擎，改完能回滚。",
              batch: "S4", canDoNow: "动过哪些系统项、还原了没有 —— A 页下面那份台账就是它的底。"),
@@ -69,9 +61,7 @@ let navGroups: [NavGroup] = [
     NavGroup(code: "H", title: "桌面与窗口", done: false,
              note: "多桌面与窗口布局整理。",
              batch: "S3", canDoNow: "这一批在这里没有可做的；回到菜单栏的入口在标题栏右侧。"),
-    NavGroup(code: "I", title: "硬件与外设", done: false,
-             note: "SMART、坏点、外设、耗电与唤醒源体检。",
-             batch: "S5", canDoNow: "电源与电量走 status 那份实测值（合盖保护的守卫条件之一）。"),
+    NavGroup(code: "I", title: "硬件与外设", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "J", title: "安全", done: false,
              note: "流氓软件特征、主页劫持、签名异常、自启来源审计。",
              batch: "S5", canDoNow: "这一批一条都不做，也不留半颗控件。"),
@@ -85,7 +75,12 @@ struct MainWindow: View {
     @ObservedObject var model: Model
     @ObservedObject var nav: Nav
     let onAction: (Action) -> Void
+    /// B/C 两组那几颗带参数的按钮走的出口：与 onAction 同一条规矩 —— 跑完必须再读一次核心。
+    let onGroup: (GroupAction) -> Void
     let onBackToMenuBar: () -> Void
+    let onBall: (Bool) -> Void
+    /// 守护那一块默认收起：它是"要动手时才看"的东西，不是一直盯的内容（老板原话）。
+    @State private var guardOpen = false
 
     var body: some View {
         HStack(spacing: 0) {
@@ -101,6 +96,11 @@ struct MainWindow: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: Brand.M.gap) {
                             if nav.selection == "A" { runPage }
+                            else if nav.selection == "B" { procsPage }
+                            else if nav.selection == "C" { diskPage }
+                            else if nav.selection == "D" { appsPage }
+                            else if nav.selection == "E" { netPage }
+                            else if nav.selection == "I" { hwPage }
                             else if nav.selection == "G" { uiPage }
                             else { placeholderPage }
                         }
@@ -121,6 +121,11 @@ struct MainWindow: View {
                     .padding(.top, Brand.M.titleStrip)
             }
         }
+        // 进 B/C 那一页才取那一趟实采：这两路比守护那几格贵（disk 要走 du/find 扫盘），
+        // 挂在 3 秒的 ticker 上等于让软件自己把盘烧了；人停在哪一页，只跑那一页的那一趟。
+        .onChange(of: nav.selection) { code in
+            if code == "B" || code == "C" { model.refreshGroups(for: code) }
+        }
         .background(Brand.C.canvas)
         // NSHostingView 会把内容压在标题栏底下（实测内容高 692 = 720-28），
         // 顶上那一条露的是窗口底色 —— 深底在红绿灯下面断一截。让内容铺满，
@@ -129,24 +134,61 @@ struct MainWindow: View {
     }
 
     // === A 运行与守护 ===
-    // 两列：左边那颗面板是按 380 的菜单栏 popover 排的，摊到 752 的整宽里右半边全空
-    // （截图实测：一张卡占满宽、内容只用到左六成）。左右各一列，卡片才填得住这 824。
+    // 版面按"什么要一直看、什么要动手才看"分：
+    // 台面四格 + 实采详情是常看的，占满宽度；守护那四块（说明 + 时长 + 按钮）不是常看的内容，
+    // 平时收成一条状态行，展开才占版面（老板原话：不要上面守护一直占着空间）。
+    // 展开时把台账挪到右边一列 —— 展开多出来的高度正好填掉台账那一块，两列都不空。
     @ViewBuilder private var runPage: some View {
-        HStack(alignment: .top, spacing: Brand.M.gap) {
-            VStack(alignment: .leading, spacing: Brand.M.gap) {
+        VStack(alignment: .leading, spacing: Brand.M.gap) {
+            Card(title: "实采详情") { LiveDetail(model: model) }
+            if guardOpen {
+                HStack(alignment: .top, spacing: Brand.M.gap) {
+                    Card(title: "合盖与休眠", tone: model.copy?.lidTone, toneId: "lid") {
+                        guardBody
+                    }
+                    .frame(maxWidth: 420)
+                    Card(title: "动作台账", tone: ledgerTone(model.ledgerRead), toneId: "ledger") {
+                        LedgerBlock(model: model)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity, alignment: .top)
+            } else {
                 Card(title: "合盖与休眠", tone: model.copy?.lidTone, toneId: "lid") {
-                    Panel(model: model, onAction: onAction, width: nil, showHeader: false)
+                    guardBody
                 }
                 Card(title: "动作台账", tone: ledgerTone(model.ledgerRead), toneId: "ledger") {
                     LedgerBlock(model: model)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .topLeading)
-
-            Card(title: "实采详情") { LiveDetail(model: model) }
-                .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// 收起＝一行状态 + 一颗展开；展开＝完整四块（判定与按钮全在 Panel 那一处，这里不重抄）。
+    private var guardBody: some View {
+        VStack(alignment: .leading, spacing: Brand.M.gap) {
+            HStack(alignment: .top, spacing: 8) {
+                Text(guardSummary)
+                    .font(Brand.F.note).lineSpacing(Brand.L.note)
+                    .foregroundColor(Brand.C.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                Spacer(minLength: 0)
+                Button(guardOpen ? "收起" : "展开") { guardOpen.toggle() }
+                    .buttonStyle(.plain)
+                    .font(Brand.F.caption).foregroundColor(Brand.C.xiInk)
+            }
+            if guardOpen {
+                Panel(model: model, onAction: onAction, width: nil, showHeader: false)
+            }
+        }
+    }
+
+    /// 一句话的现状：两条已判好的文案拼起来，视图这里一个字都不判。
+    private var guardSummary: String {
+        guard let c = model.copy else { return "读不到（\(model.error ?? "核心还没答")）" }
+        return c.lidLine + "｜" + c.awakeLine
     }
 
     // === G 界面与悬浮球 ===
@@ -172,16 +214,42 @@ struct MainWindow: View {
                 .foregroundColor(Brand.C.muted)
                 .textSelection(.enabled)
         }
-        Card(title: "悬浮性能球") {
-            // 第三批才落地：这一屏就一行字，一颗控件都不摆（摆了就是假开关）。
-            Text("排在下一批（S1-c 第三批）：直径 80 的球，里面 CPU 环 + 内存弧 + 网速箭头，默认关。"
-                 + "这一屏现在不放开关 —— 一颗按了不动的开关不如不放。")
-                .font(Brand.F.note).lineSpacing(Brand.L.note)
-                .foregroundColor(Brand.C.muted)
+        Card(title: "悬浮性能球", tone: ballState(model.ballWanted, model.ballShown,
+                                                 yielding: model.ballYielding).tone,
+             toneId: "ball") {
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle("桌面上挂一颗球：CPU 环 + 内存弧 + 网速箭头（默认关）", isOn: Binding(
+                    get: { model.ballWanted },
+                    set: { onBall($0) }))
+                    .toggleStyle(.checkbox).font(Brand.F.note)
+                // 两行分开：要的那一档与实测那颗在不在。合成一句就会把"按了没出来"说成"已开"。
+                Text(ballState(model.ballWanted, model.ballShown,
+                               yielding: model.ballYielding).line)
+                    .font(Brand.F.note).lineSpacing(Brand.L.note)
+                    .foregroundColor(Brand.C.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                Text("点一下球：展开「谁在烧」那张卡，卡上可以直接开合盖保护、跳回主窗口；再点一下收回。"
+                     + "按住拖动：贴到哪条竖边就朝哪边摊开。球不给键盘焦点，点它不许打断你正在干的活。")
+                    .font(Brand.F.caption).lineSpacing(Brand.L.caption)
+                    .foregroundColor(Brand.C.muted)
+                if let n = model.notice {
+                    Text("上一次操作的结果").font(Brand.F.caption).foregroundColor(Brand.C.muted)
+                    Text(n).font(Brand.F.note).lineSpacing(Brand.L.note).foregroundColor(Brand.C.ink)
+                }
+            }
         }
     }
 
-    // === 未做的八组：一行说明 + 排第几批 + 现在能做什么，零控件 ===
+    // === B 进程与启动项 / C 空间与垃圾 / D 装与卸 / E 网络：判定在核心那一侧，这里只铺行 ===
+    // 为什么进页才取：disk 与 apps 那两路要走扫盘和 150 个 bundle，跟着 3 秒的 ticker 跑会把盘烧在自扫上。
+    private var procsPage: some View { ProcsPage(model: model, onAction: onGroup) }
+    private var diskPage: some View { DiskPage(model: model, onAction: onGroup) }
+    private var appsPage: some View { AppsPage(model: model, onAction: onGroup) }
+    private var netPage: some View { NetPage(model: model) }
+    private var hwPage: some View { HWPage(model: model) }
+
+    // === 未做的六组：一行说明 + 排第几批 + 现在能做什么，零控件 ===
     @ViewBuilder private var placeholderPage: some View {
         let g = navGroups.first { $0.code == nav.selection }
         Card(title: "\(g?.code ?? "") · \(g?.title ?? "")") {
@@ -259,55 +327,50 @@ private struct Sidebar: View {
     }
 }
 
-// === 台面：曦金呼吸点 + 四格实测读数 ===
-// 四格走 2×2 网格，不是一排四列：一排四列时每格的**最小宽度**会顶着窗口撑
-// （实测整棵内容树 1055 宽、左栏从 x=-8 起、台面右边被切在窗外）。
-// 网格的列有下限，文字在格内折行，撑不走窗口。
+// === 台面：曦金呼吸点 + 一句"活着没有" ===
+// 原来这里是 2×2 四格（合盖保护 / 防休眠 / 常驻核心 / 负载），实测把 720 高的窗口吃掉 300：
+// 老板原话"上面守护一直占着空间，不是需要一直看的内容"。
+// 那三句现在各有一个地方说全，不重复占高度：
+//   合盖保护 + 防休眠 → "合盖与休眠"那条状态行（展开是全文与按钮）；
+//   负载 → 下面的实采详情；
+//   常驻核心 → 留在台面：它是"这台机器上到底有没有人在守着"这一问，只有这一句配占顶上一行。
 struct Deck: View {
     @ObservedObject var model: Model
 
-    private let cols = [GridItem(.flexible(minimum: 140), spacing: Brand.M.gap),
-                        GridItem(.flexible(minimum: 140), spacing: Brand.M.gap)]
-
     var body: some View {
-        HStack(alignment: .top, spacing: Brand.M.gap) {
-            VStack(alignment: .leading, spacing: 4) {
-                XiBreath()
-                Text("守护在看着").font(Brand.F.caption).foregroundColor(Brand.C.faint)
-            }
-            .frame(width: 74, alignment: .leading)
-
+        HStack(alignment: .center, spacing: 8) {
+            XiBreath()
+            Text("守护在看着").font(Brand.F.note).foregroundColor(Brand.C.inkLit)
             if let cells = model.surface {
-                LazyVGrid(columns: cols, alignment: .leading, spacing: Brand.M.gap) {
-                    ForEach(Array(cells.enumerated()), id: \.offset) { _, raw in
-                        cell(raw)
-                    }
-                }
+                Text("·").font(Brand.F.note).foregroundColor(Brand.C.faint)
+                // 读不到时那句由数据自己带（surfaceReads 里就是"读不到（为什么）"），这里不另判。
+                // 键与值分开排：那一条是 "常驻核心=…"，把等号原样印给人看＝把调试串播到台面上。
+                Text("常驻核心").font(Brand.F.caption).foregroundColor(Brand.C.faint)
+                Text(surfaceValue(cells, key: "常驻核心"))
+                    .font(Brand.F.note).foregroundColor(Brand.C.inkLit)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
             } else {
+                Text("·").font(Brand.F.note).foregroundColor(Brand.C.faint)
                 Text(model.error.map { "读不到（\($0)）" } ?? "正在对账…")
                     .font(Brand.F.note).foregroundColor(Brand.C.alarmLit)
-                Spacer(minLength: 0)
             }
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Brand.M.padCardH)
-        .padding(.vertical, Brand.M.gap)
+        .padding(.vertical, 9)
         // 标题栏是透明的、内容顶到边上：让开红绿灯那一条，不然台面第一行字压在标题栏底下。
         .padding(.top, Brand.M.titleStrip)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(SolidPad(raw: Brand.C.shaftRaw, id: "deck"))
     }
 
-    private func cell(_ raw: String) -> some View {
-        let kv = raw.split(separator: "=", maxSplits: 1).map(String.init)
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(kv.first ?? "").font(Brand.F.caption).foregroundColor(Brand.C.faint)
-            Text(kv.count > 1 ? kv[1] : raw)
-                .font(Brand.F.note).lineSpacing(Brand.L.note)
-                .foregroundColor(Brand.C.inkLit)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
+    /// 从台面那几条读数里取某一条的右半边（"键=值"）。取不到就明说取不到，不编一个"0"。
+    private func surfaceValue(_ cells: [String], key: String) -> String {
+        guard let raw = cells.first(where: { $0.hasPrefix(key + "=") }) else {
+            return "读不到（这一趟没给）"
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        return String(raw.dropFirst(key.count + 1))
     }
 }
 

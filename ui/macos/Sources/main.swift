@@ -58,11 +58,18 @@ case "--brand-probe":
     // 而主按钮走的是 xiRaw，采它抓不到 SwiftUI 那一支 xi 被改色。
     print(markProbe())
 case "--ball-shell":
-    // 把球真开出来量它自己：--drag 那一路还要代码合成一次拖动（按下→拖→松手）。
+    // 把球真开出来量它自己：--drag 那一路还要代码合成一次拖动（按下→拖→松手），
+    // --hide lid|fullscreen 再量一段"让路→回来"（注入的是理由，不是界面自己算的数）。
     let path = argv.count > 1 ? argv[1] : "-"
     let secs = argv.contains("--secs") ? (Double(argv[argv.firstIndex(of: "--secs")! + 1]) ?? 4) : 4
+    var hide: String? = nil
+    if let hi = argv.firstIndex(of: "--hide"), hi + 1 < argv.count { hide = argv[hi + 1] }
     runBallProbe(ballRead(fixture(path, StatsSnapshot.decode)),
-                 secs: secs, drag: argv.contains("--drag"))
+                 secs: secs, drag: argv.contains("--drag"), hide: hide)
+case "--ball-live":
+    // 球的产品路径：开关 → 开出一颗 → 点一下展开卡 → 采卡面 → 收回。
+    let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
+    runShell(probeSeconds: nil, ballProbe: secs)
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)

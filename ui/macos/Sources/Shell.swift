@@ -11,12 +11,39 @@ final class Model: ObservableObject {
     @Published var notice: String?
     @Published var busy = false
     @Published var keepDisplayWanted = false
+    // 球：要的那一档与**实测**那颗在不在屏上，分开两个读数（G 页两行都得印）。
+    @Published var ballWanted = BallController.wanted
+    @Published var ballShown = false
+    @Published var ballYielding: String? = nil
     // 三份实采各自是独立的一趟读：stats 塌了不许把上一轮的数留在台上。
     @Published var statsRead: Read<StatsSnapshot> = .none
     @Published var historyRead: Read<History> = .none
     @Published var ledgerRead: Read<Ledger> = .none
+    // B/C 两组各是一趟独立的读，而且比 stats 贵（disk 那一路要走 du 扫盘），
+    // 所以只在人停在那一页时才取；上一轮的数不许留在台上撑着"看起来有内容"。
+    @Published var procsRead: Read<ProcsReport> = .none
+    @Published var bootRead: Read<BootReport> = .none
+    @Published var diskRead: Read<DiskReport> = .none
+    /// C 页那一趟还在不在跑，以及跑的是哪一趟（本机实测：du 整盘要一分多钟）。
+    /// 没有这一句的话，屏幕上一直是上一轮的数，人看不出它已经是旧的了。
+    @Published var diskRunning = ""
+    // D/E 两组各是一趟独立的读。D 那一路尤其贵：本机实测 15.6 秒（每个应用要开 Info.plist 加 codesign），
+    // 所以它也必须带一句"这一趟还在跑"，否则人盯着的是上一轮的装机清单。
+    @Published var appsRead: Read<AppsReport> = .none
+    @Published var appsRunning = ""
+    /// 残留一次只问一个应用（编目是按包名推的位置清单，全机器一起推会把别人的目录报成残留）。
+    @Published var residue: Read<ResidueReport> = .none
+    @Published var residueBundle = ""
+    @Published var netRead: Read<NetReport> = .none
+    /// I 组那一趟最贵（本机实测 17 秒：system_profiler 七类 + pmset -g log 十一秒），
+    /// 只在人按「现在查一次」时跑；跑的时候台上必须挂着"这一趟还在跑"。
+    @Published var hwRead: Read<HWReport> = .none
+    @Published var hwRunning = ""
     // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
     private var keepDisplayEdited = false
+    // 实采流的生死：有人看才开（球/主窗口/面板），没人看就收掉那条子进程。
+    private var statsHeld = false
+    private var statsSub: UUID?
 
     // 下面这些全是**派生读数**：判定在 Metrics.swift / Status.swift 各一处，
     // 这里只做"把已判好的结果摆给视图"，视图里不许再出现 if 状态。
@@ -33,6 +60,24 @@ final class Model: ObservableObject {
         case .broken(let why): return "读不到（\(why)）"
         case .none: return "还没取台账"
         }
+    }
+
+    /// 实采只有一个来源：`stats --watch` 那条流（核心注释也写明界面走流，不自己攒基线）。
+    /// on＝有人在看（主窗口、菜单栏面板、球）；关掉最后一个观众就把子进程收掉。
+    func setStatsNeeded(_ on: Bool) {
+        if on, statsSub == nil {
+            statsSub = StatStream.shared.subscribe { [weak self] r in self?.statsRead = r }
+        }
+        guard on != statsHeld else { return }
+        statsHeld = on
+        if on { StatStream.shared.retain() } else { StatStream.shared.release() }
+    }
+
+    /// 深浅两档各自的答案：这里只把已判好的结果摆出来。
+    func setBallState(wanted: Bool, shown: Bool, yielding: String?) {
+        ballWanted = wanted
+        ballShown = shown
+        ballYielding = yielding
     }
 
     func setKeepDisplay(_ v: Bool) {
@@ -77,18 +122,161 @@ final class Model: ObservableObject {
         }
     }
 
+    /// B/C/D/E/I 几页的读：只有停在那一页才取那一趟（disk 那一路要走 du 扫整盘、
+    /// apps 那一路要走 150 个 bundle，白跑一次就是十几秒的盘）。
+    /// 取不到一律 .broken 带一句原因，界面就印"读不到（…）"—— 不许留上一轮的数在台上。
+    ///
+    /// 坑在这里记一笔：`then` 必须回主线程再调。探针拿它会去碰 NSView（截图、采色、数视图树），
+    /// 在非主线程碰 AppKit 会把那条线程和主线程一起锁死 —— 本机实测就是这么把 C、D 两页的
+    /// 探针挂住十几分钟没出文件的，当时还以为"是 du 太慢"，判错了方向。
+    func refreshGroups(for page: String, _ then: (() -> Void)? = nil) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            if page == "B" {
+                let pr = Core.procs()
+                let br = Core.boot()
+                DispatchQueue.main.async {
+                    self.procsRead = pr
+                    self.bootRead = br
+                    then?()
+                }
+            } else if page == "C" {
+                self.loadDisk(dupes: false, then)
+            } else if page == "D" {
+                self.loadApps(then)
+            } else if page == "E" {
+                let nr = Core.net()
+                DispatchQueue.main.async {
+                    self.netRead = nr
+                    then?()
+                }
+            } else if page == "I" {
+                self.loadHW(then)
+            } else {
+                DispatchQueue.main.async { then?() }
+            }
+        }
+    }
+
+    /// D 页的装机清单那一趟。带 appsRunning 的写法，和 loadDisk 的 diskRunning 是同一个理由：
+    /// 这一趟在本机要 15 秒多，不喊出来就等于把上一轮的清单摆在台上等人误信。
+    func loadApps(_ then: (() -> Void)? = nil) {
+        DispatchQueue.main.async { self.appsRunning = "正在清点这台机器上的应用（每个都要开一次 Info.plist 与签名）" }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let ar = Core.apps()
+            DispatchQueue.main.async {
+                self.appsRunning = ""
+                self.appsRead = ar
+                then?()
+            }
+        }
+    }
+
+    /// 查一个应用的残留：勾"连带残留"时才走这一趟，结果跟着清单一起摆出来。
+    func loadResidue(bundleID: String, _ then: (() -> Void)? = nil) {
+        DispatchQueue.main.async {
+            self.residueBundle = bundleID
+            self.residue = .none
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let rr = Core.residue(bundleID: bundleID)
+            DispatchQueue.main.async {
+                self.residue = rr
+                then?()
+            }
+        }
+    }
+
+    /// C 页那一趟读。两条路共用一份报告，差别只在带不带 --dupes：
+    /// 找重复要把整棵树走一遍再对同大小的文件算哈希，比 du 那一趟更贵，
+    /// 所以它只跟「查一次重复」那颗按钮走，不混进每次刷新。
+    func loadDisk(dupes: Bool, _ then: (() -> Void)? = nil) {
+        DispatchQueue.main.async {
+            self.diskRunning = dupes ? "正在查重复文件（要把整棵树走一遍，比扫盘更久）" : "正在扫整盘（du）"
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let dr = Core.disk(dupes: dupes)
+            DispatchQueue.main.async {
+                self.diskRunning = ""
+                self.diskRead = dr
+                then?()
+            }
+        }
+    }
+
+    /// I 页那一趟硬件审计。跑之前先立一句"正在查"：这一趟在本机 17 秒，
+    /// 不喊出来的话屏幕上一直是上一轮那份（盘、电池、外设都会看错）。
+    func loadHW(_ then: (() -> Void)? = nil) {
+        DispatchQueue.main.async { self.hwRunning = "正在查这台机器的硬件与外设（system_profiler 与 pmset 日志，本机实测十几秒）" }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let hr = Core.hw()
+            DispatchQueue.main.async {
+                self.hwRunning = ""
+                self.hwRead = hr
+                then?()
+            }
+        }
+    }
+
     /// 实采三份只在主窗口开着的时候取：菜单栏那一屏用不上，每 3 秒白烧三趟核心不值。
+    /// 折线/台账各是一趟一次性读；实采那一趟**不**在这里重跑 —— 流一直活着，
+    /// 只有流还没出第一个点时才在这儿等一把（等不到照实说"没等到"，不许沿用上一轮、更不许印 0）。
     func refreshMetrics(_ then: (() -> Void)? = nil) {
         DispatchQueue.global(qos: .userInitiated).async {
-            let s = Core.stats()
+            // 判断走流的读数（那条路是加过锁的），不读 @Published：后台线程碰 UI 状态是竞态。
+            var waited: Read<StatsSnapshot>?
+            if case .none = StatStream.shared.latest { waited = StatStream.shared.waitFirst(secs: 6) }
             let h = Core.history(minutes: 5)
             let l = Core.actions(limit: 20)
             DispatchQueue.main.async {
-                self.statsRead = s
+                // 等来的一律是"第一个点"或"没等到"那句；流自己后面还会继续推，这里不接管。
+                if let w = waited, case .none = self.statsRead { self.statsRead = w }
                 self.historyRead = h
                 self.ledgerRead = l
                 then?()
             }
+        }
+    }
+
+    /// 探针用：这一页的实采现在是什么状态。"没取"、"取砸了"、"取到了但只有两行"在视图树上
+    /// 长得几乎一样（本机实测 C 页两种情况都读 views=102），只有这里能分开。
+    /// 取砸了要把原因原话带回来 —— 不然判不出是核心的锅还是界面的锅。
+    func groupReads(page: String) -> String {
+        func one<T>(_ name: String, _ r: Read<T>, _ rows: (T) -> Int) -> String {
+            switch r {
+            case .none: return "\(name)=没取"
+            case .broken(let w): return "\(name)=读不到(" + String(w.prefix(60)).replacingOccurrences(of: "\n", with: " ") + ")"
+            case .value(let v): return "\(name)=\(rows(v))行"
+            }
+        }
+        // status 那一路没有 Read<> 包着（它是 copy + error 两个字段），这里折成同一口径。
+        func statusOne() -> String {
+            if copy != nil { return "status=有" }
+            if let e = error, !e.isEmpty {
+                return "status=读不到(" + String(e.prefix(60)).replacingOccurrences(of: "\n", with: " ") + ")"
+            }
+            return "status=没取"
+        }
+        switch page {
+        case "A":
+            // A 页的数据面是台面那四格（status 那一路）＋ 实时负载（stats 流）。
+            // 这一路以前不报，于是 §7 只能把它整体豁免 —— 豁免就是洞：
+            // status 没回来的那一趟，页面会印一句「读不到」，树还是满的，判据看不见。
+            return statusOne() + " " + one("stats", statsRead) { $0.procs.count }
+        case "G":
+            // G 页吃两份：status 回来的那句「开机常驻」，和悬浮球那两档（要的与实测的）。
+            return statusOne() + " ball=" + (ballWanted ? "要开" : "要关")
+                + "/" + (ballShown ? "在" : "不在")
+        case "B":
+            return one("procs", procsRead) { $0.apps.count + $0.procs.count }
+                + " " + one("boot", bootRead) { $0.items.count }
+        case "C": return one("disk", diskRead) { $0.entries.count + $0.large.count }
+        case "D": return one("apps", appsRead) { $0.apps.count }
+        case "E": return one("net", netRead) { $0.talk.count }
+        case "I":
+            return one("hw", hwRead) {
+                $0.system.count + $0.power.count + $0.disks.count + $0.wakes.count + $0.periphs.count
+            }
+        default: return "这一页没有实采"
         }
     }
 }
@@ -96,10 +284,15 @@ final class Model: ObservableObject {
 final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     let model = Model()
     let nav = Nav()
+    let ball = BallController()
+    // 这一跑"要求停在哪一页"的留底：和实测的 page= 成对看，见 probeWindow。
+    var probePage = "A"
     var item: NSStatusItem?
     let pop = NSPopover()
     var timer: Timer?
     var probeOut: String?
+    /// 探针写完读数就自己退（脚本给的那点秒数只当上限用）。见 writeProbe。
+    var probeWritesExit = false
     var win: NSWindow?
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -123,7 +316,31 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         // 高度不写死：写死就会在内容少的时候留一大块空白，看着像坏了一半。
         pop.contentViewController = NSHostingController(
             rootView: Panel(model: model) { [weak self] a in self?.perform(a) })
+        // 球：装卡 → 按用户上一回要的那一档开不开。开关只有一条路（setBall），
+        // 菜单那颗和 G 页那颗都走它，免得两处各记一份状态、对不上时没人知道。
+        ball.install(model: model,
+                     onAction: { [weak self] a in self?.perform(a) },
+                     onOpenWindow: { [weak self] in self?.showMainWindow() },
+                     onBallChanged: { [weak self] in self?.syncBall() })
+        if BallController.wanted { _ = ball.setWanted(true) }
+        syncBall()
         model.refresh()
+    }
+
+    /// 球的三个读数一次同步：要的、实测在不在、让路让给了谁。
+    func syncBall() {
+        model.setBallState(wanted: BallController.wanted, shown: ball.isShown,
+                           yielding: ball.yielding)
+        model.setStatsNeeded(BallController.wanted || pop.isShown || (win?.isVisible ?? false))
+    }
+
+    /// 开/关球：按下去之后回读那颗窗口自己在不在，结果由球自己说（setWanted 的返回句）。
+    @objc func toggleBall() { setBall(!BallController.wanted) }
+
+    /// 开关球唯一的一条路：按下去 → 回读 → 结果写进 notice（G 页与菜单都走这里）。
+    func setBall(_ on: Bool) {
+        model.notice = ball.setWanted(on)
+        syncBall()
     }
 
     /// 按钮的唯一出口：动作层跑完（在非主线程）再回主线程改界面。
@@ -140,7 +357,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         guard let b = item?.button else { return }
         if NSApp.currentEvent?.type == .rightMouseUp {
             pop.close()
-            NSMenu.popUpContextMenu(statusMenu, with: NSApp.currentEvent!, for: b)
+            NSMenu.popUpContextMenu(makeStatusMenu(), with: NSApp.currentEvent!, for: b)
             return
         }
         if pop.isShown {
@@ -149,22 +366,29 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
             NSApp.activate(ignoringOtherApps: true)
             startTicker(metrics: win?.isVisible ?? false)
+            syncBall()
             model.refresh()
         }
     }
 
-    private lazy var statusMenu: NSMenu = {
+    /// 每次弹出现搭：那颗勾必须是**此刻**的实测，不许留一份建好就再没动过的菜单。
+    private func makeStatusMenu() -> NSMenu {
         let m = NSMenu()
         let open = NSMenuItem(title: "打开主窗口", action: #selector(showMainWindow), keyEquivalent: "")
         open.target = self
+        // 球也要有一条不打开主窗口就能开关的路：它的开关本来就该在手边。
+        let b = NSMenuItem(title: "悬浮性能球", action: #selector(toggleBall), keyEquivalent: "")
+        b.target = self
+        b.state = BallController.wanted ? .on : .off
         let quit = NSMenuItem(title: "退出 \(Brand.productName)",
                               action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
         m.addItem(open)
+        m.addItem(b)
         m.addItem(.separator())
         m.addItem(quit)
         return m
-    }()
+    }
 
     /// 主窗口只有一条命：关掉是收起来（见 windowShouldClose），再开还是原来那扇，
     /// 人停在哪个组、滚到哪儿都还在。
@@ -186,7 +410,9 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             let host = NSHostingView(
                 rootView: MainWindow(model: model, nav: nav,
                                      onAction: { [weak self] a in self?.perform(a) },
-                                     onBackToMenuBar: { [weak self] in self?.closeMain() }))
+                                     onGroup: { [weak self] a in self?.model.runGroupAction(a) },
+                                     onBackToMenuBar: { [weak self] in self?.closeMain() },
+                                     onBall: { [weak self] on in self?.setBall(on) }))
             // 宿主视图一旦参与定尺寸，SwiftUI 的理想宽高会把窗口撑走（实测撑成 1055×916，
             // 起屏 1040×720 那条判据当场作废）。窗口尺寸只由这一层定。
             host.sizingOptions = []
@@ -201,6 +427,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         // 没有 Dock 图标：不 activate 的话这扇窗口会开在别人家窗口底下。
         NSApp.activate(ignoringOtherApps: true)
         startTicker(metrics: true)
+        syncBall()
         model.refresh()
         model.refreshMetrics()
     }
@@ -209,6 +436,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         guard let w = win else { return }
         w.orderOut(nil)
         if !pop.isShown { stopTicker() }
+        syncBall()
     }
 
     /// 关窗＝收起来。守护进程、IOKit 断言、系统开关一颗都不动 ——
@@ -223,6 +451,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
             self?.model.refresh()
+            self?.syncBall()
             if metrics { self?.model.refreshMetrics() }
         }
     }
@@ -237,6 +466,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         // 下次打开不许拿旧提示冒充当前状态。
         model.notice = nil
         if win?.isVisible ?? false { startTicker(metrics: true) } else { stopTicker() }
+        syncBall()
     }
 
     /// 验收用：由代码把面板弹出来，量它自己的窗口，不依赖任何人去点。
@@ -294,10 +524,151 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { poll(10) }
     }
 
-    /// 验收用：主窗口由代码开出来，量它自己、数它内容区的控件、采它自己的色。
+    /// 实采落进 model 之后，SwiftUI 还要走一轮才把这一页铺出来。
+    /// 同步数树数到的是"上一轮那张脸"——本机实测：C 页 disk 已经带着 113 行到位，
+    /// views 仍读 102（＝未做页那棵树），controls 读 1（＝"现在扫一次"那颗，早该换掉了）。
+    /// 所以逼一轮 display/layout，再等树连续两次不再变才写读数。
+    private func afterSettle(_ body: @escaping () -> Void) {
+        var last = -1
+        func poll(_ tries: Int) {
+            win?.displayIfNeeded()
+            win?.contentView?.layoutSubtreeIfNeeded()
+            let n = Self.countViews(win?.contentView)
+            if n == last || tries <= 0 { body(); return }
+            last = n
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { poll(tries - 1) }
+        }
+        DispatchQueue.main.async { poll(12) }
+    }
+
+    // === 球探针（走产品那条路：BallController + 展开卡）===
+    /// 球的整条产品路径：开一颗 → 点球展开 → 采卡面 → 再点球收起 →
+    /// 点卡上的「收起」→ 点卡上的「主窗口」。
+    /// 为什么不走 --ball-shell：那条只量壳的几何，卡与开关都不在那条路上，
+    /// 拿它判"点一下有没有用"会永远读出"没反应"（本轮就是这么差点把功能判死）。
+    func probeBall() {
+        if !ball.isShown { setBall(true) }
+        ball.tick()
+        var out = ball.probe() + "\n"
+        guard let p0 = ball.shell.panel else {
+            writeProbe(out + "ball_panel=none\n"); return
+        }
+        out += "ball_panel_w=\(Int(p0.frame.width.rounded()))\n"
+            + "ball_panel_h=\(Int(p0.frame.height.rounded()))\n"
+        // 球停在哪儿是不许动的基准：每一拍都拿它比，动了就是缺陷。
+        let before = ball.shell.ballOrigin()
+        // 控制器与壳都是活到进程结束的对象：局部常量和 self 指向同一块，
+        // 但闭包里写 self 才 compiles（这里只是嫌满屏 self 挡读）。
+        let sh = ball.shell
+
+        // 动作与读数各写成常量闭包：探针那一串步骤是逃逸闭包，
+        // 里面每引一个本地函数都得写 self.，满屏 self 反而挡读。
+        let clickBall: () -> Void = {
+            guard let p = sh.panel else { return }
+            Self.click(p, at: sh.ballCenter())
+        }
+        /// 按身份拿到那块按钮自己那块矩形，再送一次**真鼠标**点击（按下 + 抬起）。
+        /// 身份只有真 AppKit 视图带得起来：SwiftUI 的标识落不到 NSView、无障碍树在这块面板里是空的
+        /// （实测 elements=0），所以卡上那三颗是 CardTap。找不到＝红的，不许拿猜的坐标点一下交差。
+        let clickCard: (String) -> Bool = { id in
+            guard let p = sh.panel, let v = Self.find(sh.container, id: id) else { return false }
+            let r = v.convert(v.bounds, to: nil)
+            Self.click(p, at: NSPoint(x: r.midX, y: r.midY))
+            return true
+        }
+        let isExpanded: () -> Bool = { sh.expanded }
+        /// 球有没有被这一下碰走：动了就是缺陷（卡开合只许面板变尺寸，球留在原地）。
+        let ballMoved: () -> Int = {
+            let o = sh.ballOrigin()
+            return abs(o.x - before.x) < 1 && abs(o.y - before.y) < 1 ? 0 : 1
+        }
+
+        // 一拍一动作、下一拍读结果：SwiftUI 的开合要过一趟 runloop 才落到面板尺寸上。
+        var steps: [() -> Void] = []
+        steps.append { clickBall() }
+        steps.append {
+            guard let p = sh.panel else { return }
+            out += "ball_click_expanded=\(isExpanded() ? 1 : 0)\n"
+                + "ball_click_moved=\(ballMoved())\n"
+                + "ball_panel_opened_w=\(Int(p.frame.width.rounded()))\n"
+                + "ball_became_key=\(p.isKeyWindow ? 1 : 0)\n"
+            // 卡面到底铺没铺上：按身份找到那块真 NSView，采它自己的像素，不看代码。
+            let root = sh.container
+            let cardReading: String
+            if let v = Self.find(root, id: "ballCard"), let want = Self.colorSpec()["ballCard"] {
+                cardReading = Self.spotReading(v, fx: 0.5, fy: 0.9, spec: want)
+            } else if Self.find(root, id: "ballCard") == nil {
+                cardReading = "missing"
+            } else {
+                cardReading = "无规格"      // 规格没传这一支：判据得是红的，不许拿 Brand 里的值补上
+            }
+            out += "ball_card_views=\(Self.countViews(sh.cardHost))\n"
+                + "ball_card_buttons=\(Self.countButtons(sh.cardHost))\n"
+                + "ball_card_colors=\(cardReading)\n"
+                + "ball_stream_at_card=\(StatStream.shared.probeLine)\n"
+            if let path = ProcessInfo.processInfo.environment["STEWARD_SHOT_OUT"] {
+                Self.writeShot(root, to: path)
+            }
+        }
+        steps.append { clickBall() }
+        steps.append {
+            out += "ball_second_click_collapsed=\(isExpanded() ? 0 : 1)\n"
+                + "ball_back_moved=\(ballMoved())\n"
+        }
+        steps.append { clickBall() }
+        steps.append { out += "ball_reexpanded=\(isExpanded() ? 1 : 0)\n" }
+        steps.append { out += "ball_collapse_clicked=\(clickCard("ballCollapse") ? 1 : 0)\n" }
+        steps.append {
+            out += "ball_collapse_worked=\(isExpanded() ? 0 : 1)\n"
+                + "ball_collapse_ball_moved=\(ballMoved())\n"
+        }
+        steps.append { clickBall() }
+        steps.append { out += "ball_main_clicked=\(clickCard("ballMain") ? 1 : 0)\n" }
+        steps.append {
+            out += "ball_main_opened_window=\(self.win?.isVisible ?? false ? 1 : 0)\n"
+                + "ball_yield_after=\(self.ball.yielding ?? "none")\n"
+                + "ball_stream=\(StatStream.shared.probeLine)\n"
+            if self.win?.isVisible ?? false { self.closeMain() }   // 探针不留一个开着的窗口
+            self.writeProbe(out)
+            NSApp.terminate(nil)
+        }
+        // 先等实采回来一个点再动手：卡上的三行要吃数，第一拍就展开只会拍到一排"读不到"
+        // （上一轮那排"读不到"就是这么被当成缺陷的）。等点在别的线程 —— 主线程一堵，
+        // 流自己的回调也堵死了。等不到也照跑：探针会印 last=none，那是核心的事，不是没测。
+        DispatchQueue.global(qos: .userInitiated).async {
+            _ = StatStream.shared.waitFirst(secs: 8)
+            DispatchQueue.main.async { Self.runSteps(steps) }
+        }
+    }
+
+    /// 一排放动作为、下一排放读数：动作要过一趟 runloop 才看得见结果，嵌套 asyncAfter 五层读不懂。
+    private static func runSteps(_ steps: [() -> Void]) {
+        func go(_ i: Int) {
+            guard i < steps.count else { return }
+            steps[i]()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { go(i + 1) }
+        }
+        go(0)
+    }
+
+    /// 往一个窗口送一次真鼠标点击（按下 + 抬起），位置用**窗口坐标**。
+    /// 每次现算现传：球展开后面板变了尺寸，复用旧点会点到别的东西上。
+    static func click(_ w: NSWindow, at pt: NSPoint) {
+        for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let e = NSEvent.mouseEvent(with: t, location: pt, modifierFlags: [], timestamp: 0,
+                                          windowNumber: w.windowNumber, context: nil,
+                                          eventNumber: 0, clickCount: 1, pressure: 1) {
+                w.sendEvent(e)
+            }
+        }
+    }
+
     /// 停在哪个组是**开壳之前**定的（无焦点激活下运行时点按钮不重绘），所以逐组判据逐页开关壳。
     func probeWindow(page: String?) {
         if let p = page, navGroups.contains(where: { $0.code == p }) { nav.selection = p }
+        // "要求停在哪"和"实测停在哪"分开印：两者不一致＝界面自己的导航没到位（产品缺陷）；
+        // 两者一致却和脚本点的不一样＝有别的东西在这个探针跑的时候动了这个窗口（本轮 page=B 读成 G 就这么来过一次）。
+        probePage = nav.selection
         showMainWindow()
         // 摆到屏幕左上角：验收脚本按探针给的 shot= 截这一块，截到的就是这个窗口，
         // 不必在满桌面的截图里找它（也避免"看着像界面没铺满"其实是截歪了）。
@@ -307,7 +678,22 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         // 两件事都得等：视图树等窗口上屏，台面那一格等实采回来。
         afterRedraw { [weak self] in
             guard let self else { return }
-            self.model.refresh { self.model.refreshMetrics { self.writeWindowProbe() } }
+            let page = self.nav.selection
+            self.model.refresh {
+                self.model.refreshMetrics {
+                    // B/C/D/E/I 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
+                    // hw 要问 system_profiler 七类）。
+                    // 探针必须走同一条路：不然拍到的是"还没取"那一格，判不出页面本身对不对。
+                    if ["B", "C", "D", "E", "I"].contains(page) {
+                        // 取回来还要等界面铺出来才数树：理由写在 afterSettle 的注释里。
+                        self.model.refreshGroups(for: page) { self.afterSettle { self.writeWindowProbe() } }
+                    } else {
+                        // 没实采的页也走同一条：两向判据读的是同一个"铺稳了的树"，
+                        // 否则"未做页 102"和"做了的页 102"就没法比了。
+                        self.afterSettle { self.writeWindowProbe() }
+                    }
+                }
+            }
         }
     }
 
@@ -330,13 +716,21 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             "nav_items=\(Self.countIds(root, prefix: "nav-"))",
             "nav_done=\(navGroups.filter { $0.done }.count)",
             "page=\(nav.selection)",
+            "page_wanted=\(probePage)",
             "surface_lines=\(cells.count)",
+            // 这一页的实采落在哪一格：没取 / 读不到（原话）/ 拿到（几行）。
+            // 为什么"状态本身"必须是个读数：光看 views 分不出「disk 那趟扫砸了」和
+            // 「扫完了本来就这几行」——本机实测 C 页两种情况都读 102 个视图，结论完全两样。
+            "reads=\(model.groupReads(page: nav.selection))",
         ]
         for (i, c) in cells.enumerated() { lines.append("surface_\(i)=\(c)") }
         lines += [
-            // 未做页要读 0。左栏那十行与"回菜单栏"都按 plain 样式摆，实测不落成 NSButton，
-            // 所以整窗数的就是当前页的控件数；这条判据靠 ids>0 兜住 —— 空树也会读 0。
+            // 未做页要两通道都读 0。左栏那十行与"回菜单栏"都按 plain 样式摆，实测不落成 NSButton，
+            // 所以整窗数的就是当前页的控件数。
             "buttons=\(Self.countButtons(root))",
+            // buttons 数不到 SwiftUI 的 Button（实测整窗 0 个），controls 又数不到原生的那颗开关
+            // （G 页那颗 Toggle 实测 buttons=1 controls=0）。两通道各瞎一半，判"有没有控件"必须两个都看。
+            "controls=\(Self.countIds(root, prefix: "ctl-"))",
             // 带身份的视图数：SwiftUI 的 .accessibilityIdentifier 落不到 NSView 上（实测 0 个），
             // 所以身份只由 SolidPad 那几块真 NSView 带。这个数是采色判据的死活。
             "ids=\(Self.countNamed(root))",
@@ -492,20 +886,32 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
     private func writeProbe(_ text: String) {
         let path = probeOut ?? (ProcessInfo.processInfo.environment["STEWARD_PROBE_OUT"] ?? "/tmp/steward-render-probe.txt")
         try? text.write(toFile: path, atomically: true, encoding: .utf8)
+        // 写完就走：脚本给窗口留的那点秒数是"最迟多久必须出读数"的上限，不是等够才收工。
+        // C 页一路 du 要 63 秒，十页都空等到上限的话，光这一节就要小二十分钟。
+        if probeWritesExit {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { NSApp.terminate(nil) }
+        }
     }
 }
 
-func runShell(probeSeconds: Double?, windowProbe: (secs: Double, page: String?)? = nil) -> Never {
+func runShell(probeSeconds: Double?, windowProbe: (secs: Double, page: String?)? = nil,
+              ballProbe: Double? = nil) -> Never {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     let shell = Shell()
     shell.probeOut = ProcessInfo.processInfo.environment["STEWARD_PROBE_OUT"]
     app.delegate = shell
     if let wp = windowProbe {
+        shell.probeWritesExit = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeWindow(page: wp.page) }
         DispatchQueue.main.asyncAfter(deadline: .now() + wp.secs) { NSApp.terminate(nil) }
     } else if let s = probeSeconds {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeShow() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
+    } else if let s = ballProbe {
+        // 走**产品那条路**验球：球是 BallController 装的（含展开卡），
+        // --ball-shell 那条只量壳自己的几何，那里没装卡，点了当然不展开 —— 那不等于"点没用"。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeBall() }
         DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
     }
     app.run()
