@@ -62,7 +62,7 @@ type Item struct {
 	Shape  Shape        `json:"shape"`
 	// Exe 是归属那一家在盘上的位置，只用来支撑 Kind，界面上不单独印它：
 	// 含非 ASCII 的路径 ps 会打成八进制转义（本机实测我们自己的
-	// "/Users/liuman/刘满/…/昱弘设备管家" 印出来是 /Users/liuman/M-eM^HM^X/...），
+	// "/Users/<用户名>/<中文目录>/…/昱弘设备管家" 印出来是 /Users/<用户名>/M-eM^HM^X/...)，
 	// 那种串给人看是噪声，判前缀够用（前缀全是 ASCII）。
 	Exe string `json:"exe,omitempty"`
 }

@@ -29,7 +29,7 @@ import (
 // 由 Classify 落到「读不到归属」那一态 —— 在这里当坏行丢掉，屏幕上就少一格且不说为什么。
 //
 // 非 ASCII 的路径 ps 会打成 `M-eM^HM^X` 那种八进制转义（本机实测 2 行，含我们自己的
-// "/Users/liuman/刘满/…"）。这里不还原：Kind 判的是 ASCII 前缀（/System/、/Applications/），
+// "/Users/<用户名>/<中文目录>/…"）。这里不还原：Kind 判的是 ASCII 前缀（/System/、/Applications/），
 // 转义只发生在路径中段，不影响前缀；拿它去印给人看才是噪声（见 Item.Exe 那条注释）。
 func ParsePsComm(out string) (map[int]string, int, error) {
 	exe := map[int]string{}
