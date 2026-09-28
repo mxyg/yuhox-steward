@@ -1,0 +1,188 @@
+ Records for UID -2 : F0000000-0000-4000-8000-000000000000
+========================
+
+ ServiceManagement migrated: true
+ SharedFileList migrated: false
+ LaunchServices registered: false
+
+ Items:
+
+ #1:
+                 UUID: F0000000-0000-4000-8000-000000000001
+                 Name: (null)
+       Developer Name: (null)
+                 Type: developer (0x20)
+                Flags: [  ] (0)
+          Disposition: [disabled, allowed, visible, not notified] (0x2)
+           Identifier: Unknown Developer
+                  URL: (null)
+           Generation: 0
+  Embedded Item Identifiers:
+    #1: 16.com.apple.PackageKit.DeferredInstallFixup
+
+ #2:
+                 UUID: F0000000-0000-4000-8000-000000000002
+                 Name: 365VPN
+       Developer Name: (null)
+                 Type: legacy daemon (0x10010)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 16.365VPNDaemon
+                  URL: file:///Library/LaunchDaemons/365VPNDaemon.plist
+      Executable Path: /Applications/365VPN.app/Contents/MacOS/helper
+           Generation: 1
+    Parent Identifier: Unknown Developer
+
+ #4:
+                 UUID: F0000000-0000-4000-8000-000000000004
+                 Name: ifd-tdrccid.bundle
+       Developer Name: (null)
+                 Type: smart card (0x200)
+                Flags: [  ] (0)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 512.libtdrccid.dylib
+                  URL: file:///usr/local/libexec/SmartCardServices/drivers/ifd-tdrccid.bundle/
+           Generation: 1
+    Parent Identifier: Unknown Developer
+
+ #18:
+                 UUID: F0000000-0000-4000-8000-000000000012
+                 Name: BaiduIM
+       Developer Name: Baidu (China) Co., Ltd
+      Team Identifier: 738UU3Y57V
+                 Type: legacy daemon (0x10010)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, disallowed, visible, notified] (0x9)
+           Identifier: 16.com.baidu.baiduService
+                  URL: file:///Library/LaunchDaemons/com.baidu.baiduService.plist
+      Executable Path: /Library/Input Methods/BaiduIM.app/Contents/baiduService
+           Generation: 2
+    Parent Identifier: Baidu (China) Co., Ltd
+
+ #30:
+                 UUID: F0000000-0000-4000-8000-00000000001E
+                 Name: 贝锐向日葵
+       Developer Name: Shanghai best oray information s&t co.,ltd
+      Team Identifier: ZBNMDRTU32
+                 Type: legacy agent (0x10008)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, allowed, visible, not notified] (0x3)
+           Identifier: 8.com.oray.awesun.desktopagent
+                  URL: file:///Library/LaunchAgents/com.oray.awesun.agent.plist
+      Executable Path: /Applications/AweSun.app/Contents/Helpers/AweSun_Desktop.app/Contents/MacOS/AweSun_Desktop
+           Generation: 0
+    Parent Identifier: Shanghai best oray information s&t co.,ltd
+
+ #39:
+                 UUID: F0000000-0000-4000-8000-000000000027
+                 Name: ToDesk
+       Developer Name: (null)
+      Team Identifier: KM56KD59W4
+                 Type: app (0x2)
+                Flags: [  ] (0)
+          Disposition: [disabled, allowed, visible, not notified] (0x2)
+           Identifier: 2.com.youqu.todesk.mac
+                  URL: file:///Applications/ToDesk.app/
+           Generation: 11
+    Bundle Identifier: com.youqu.todesk.mac
+
+ Records for UID 0 : F0000000-0000-4000-8000-000000000031
+========================
+
+ ServiceManagement migrated: false
+ SharedFileList migrated: false
+ LaunchServices registered: false
+
+ Items:
+
+ #10:
+                 UUID: F0000000-0000-4000-8000-000000000032
+                 Name: LetsGo Network Incorporated
+       Developer Name: LetsGo Network Incorporated
+                 Type: developer (0x20)
+                Flags: [  ] (0)
+          Disposition: [disabled, allowed, visible, notified] (0xa)
+           Identifier: LetsGo Network Incorporated
+                  URL: (null)
+           Generation: 1
+  Embedded Item Identifiers:
+    #1: 16.world.letsgo.booster.mac.home.helper
+
+ Records for UID 501 : F0000000-0000-4000-8000-000000000034
+========================
+
+ ServiceManagement migrated: true
+ SharedFileList migrated: true
+ LaunchServices registered: true
+
+ Items:
+
+ #3:
+                 UUID: F0000000-0000-4000-8000-000000000037
+                 Name: Sideloadly
+       Developer Name: (null)
+                 Type: legacy agent (0x10008)
+                Flags: [ legacy ] (0x1)
+          Disposition: [enabled, disallowed, visible, notified] (0x9)
+           Identifier: 8.io.sideloadly.daemon
+                  URL: file:///Users/example/Library/LaunchAgents/io.sideloadly.daemon.plist
+      Executable Path: /Applications/Sideloadly.app/Contents/Resources/sideloadly-daemon
+           Generation: 2
+    Parent Identifier: Unknown Developer
+
+ #17:
+                 UUID: F0000000-0000-4000-8000-000000000045
+                 Name: IDQuickLookPreview.appex
+       Developer Name: (null)
+      Team Identifier: JQ525L2MZD
+                 Type: quicklook (0x800)
+                Flags: [ sandboxed ] (0x40)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 2048.com.adobe.InDesign.IDQuickLookPreview
+                  URL: Contents/PlugIns/IDQuickLookPreview.appex
+           Generation: 1
+    Bundle Identifier: com.adobe.InDesign.IDQuickLookPreview
+    Parent Identifier: 2.com.adobe.InDesign
+
+ #21:
+                 UUID: F0000000-0000-4000-8000-000000000049
+                 Name: AcSpotlight.mdimporter
+       Developer Name: (null)
+      Team Identifier: XXKJ396S2Y
+                 Type: spotlight (0x40)
+                Flags: [  ] (0)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 64.com.autodesk.AcSpotlight
+                  URL: Contents/Library/Spotlight/AcSpotlight.mdimporter
+           Generation: 1
+    Bundle Identifier: com.autodesk.AcSpotlight
+    Parent Identifier: 2.AutoCAD
+
+ #26:
+                 UUID: F0000000-0000-4000-8000-00000000004E
+                 Name: CodexDockTilePlugin.docktileplugin
+       Developer Name: OpenAI OpCo, LLC
+      Team Identifier: 2DC432GLL2
+                 Type: dock tile (0x80)
+                Flags: [  ] (0)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 128.com.openai.codex.dock-tile-plugin
+                  URL: Contents/PlugIns/CodexDockTilePlugin.docktileplugin
+           Generation: 1
+    Bundle Identifier: com.openai.codex.dock-tile-plugin
+    Parent Identifier: 2.com.openai.codex
+
+ #28:
+                 UUID: F0000000-0000-4000-8000-000000000050
+                 Name: DockerHelper
+       Developer Name: Docker Inc
+      Team Identifier: 9BNSXJN65R
+                 Type: login item (0x4)
+                Flags: [  ] (0)
+          Disposition: [enabled, allowed, visible, notified] (0xb)
+           Identifier: 4.com.docker.helper
+                  URL: Contents/Library/LoginItems/DockerHelper.app
+           Generation: 1
+    Bundle Identifier: com.docker.helper
+    Parent Identifier: 2.com.docker.docker
+
