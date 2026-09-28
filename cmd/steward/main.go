@@ -146,6 +146,8 @@ func run(argv []string) error {
 		return c.windowsCmd(ctx, argv[1:])
 	case "tray":
 		return c.trayCmd(ctx, argv[1:])
+	case "security":
+		return c.securityCmd(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
 	case "actions":
@@ -212,6 +214,14 @@ func usage() {
                              残留、热告警、泄漏趋势）各带出处与「去哪儿修」。
                              只判不修——修一律指向别组已经验收过的动作；
                              贵的两路（磁盘编目 62 秒、应用重复 15 秒）故意不在这趟里，报告会自己说明
+  security [status] [--json] [--refresh]
+                             安全盘点一趟，每一路各带出处与「读不到（原话）」：五道防线（SIP、
+                             磁盘加密、Gatekeeper、防火墙、对外监听口）、苹果那本常驻账（BTSS）
+                             与其归属、hosts、Chrome/Edge 一家一 profile 的主页与搜索、
+                             常驻项所在包的签名与公证。只摊开不动手：不改开关、不删常驻项、
+                             不改浏览器设置；病毒查杀不做。苹果那本账要走一次系统授权，
+                             所以进这一页读上一次活读的那一份（Value 后面带"采于几点"），
+                             --refresh 才现跑：屏幕上会弹一次授权窗，点了允许才拿得到新账
   windows [status] [--json]  桌面与窗口只读一趟：屏幕上摊着哪些窗、属于哪几家、
                              有没有窗跑到所有显示器范围外、有没有窗画不出东西、几块屏各多大。
                              判定只针对 0 层普通应用窗；窗标题要屏幕录制权限，没给就报读不到。

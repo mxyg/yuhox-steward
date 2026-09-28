@@ -27,6 +27,11 @@ type Paths struct {
 	// 一趟 du 在本机值 14.7 秒（见 internal/apps/sizes.go），界面等不起那条 25 秒的线。
 	// 命中的条件是"那个包没动过"（指纹对得上），不是"缓存还没过期"。
 	AppSizes string
+	// SecurityBTM 是 J 组那一本"苹果常驻账"的落点。理由与上面两份不同一层：
+	// 不是慢，是**要授权**——sfltool dumpbtm 本机实测停在 AuthorizationCopyRights，
+	// 会替用户弹一层密码框，没人点就永不返回（实测五分钟 0 字节），而客户端被杀掉
+	// 那层弹窗还在屏幕上。所以进页只读这一份，活读只跟着显式那颗按钮走。
+	SecurityBTM string
 }
 
 // DataDir：~/Library/Application Support/com.yuhox.steward
@@ -48,6 +53,8 @@ func DataDir() Paths {
 		// 这份东西里全是这台机器的路径，所在目录与文件本身的权限由 junk.SaveScan 钉。
 		DiskScan: filepath.Join(dir, "disk-scan.json"),
 		AppSizes: filepath.Join(dir, "app-sizes.json"),
+		// 这一份里是这台机器装了什么的完整清单，权限由 security.SaveBTM 钉 0600。
+		SecurityBTM: filepath.Join(dir, "security-btm.json"),
 	}
 }
 

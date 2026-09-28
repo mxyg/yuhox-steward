@@ -57,6 +57,11 @@ type BrowserRead struct {
 	ReadErr string
 	Prefs   string
 	Secure  string
+	// Where 是采集层实际去读的那个位置，由它自己写：判据层不知道 Safari 在容器里、
+	// 也不知道 Chrome 读的是哪个 profile。出处这一格说错了地方，下一个人就会
+	// 去一个根本没有文件的路径里找答案（本机实测过一次：Safari 那格的出处
+	// 印成了 Application Support，而文件在 Containers 里）。
+	Where string
 }
 
 // BrowserFacts 是从白名单字段里合并出来的那一份。
@@ -207,15 +212,24 @@ func suspectOf(domains []string) []string {
 
 // browserItem 把一家浏览器读到的东西走成一条条目。
 func browserItem(b BrowserRead) healthcheck.Item {
+	src := "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences" +
+		"（只按白名单字段读）"
+	if b.Where != "" {
+		// 采集层给了具体位置就用它：出处必须是"这一句是从哪儿读出来的"，
+		// 一句通用的话在 Safari 那一格就是错的。
+		src = b.Where
+	}
 	it := healthcheck.Item{
-		Key:   "browser-" + strings.ToLower(b.Name),
-		Title: fmt.Sprintf("%s 的主页与搜索", b.Name),
-		Source: "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences" +
-			"（只按白名单字段读）",
+		Key:    "browser-" + strings.ToLower(b.Name),
+		Title:  fmt.Sprintf("%s 的主页与搜索", b.Name),
+		Source: src,
 	}
 	if !b.Exists {
 		it.Status = healthcheck.StatusOK
-		it.Value = "这台机器没装这家浏览器"
+		// "没找到它的偏好目录" ≠ "没装"：装了但从没打开过的机器上就这样，
+		// 而 Safari 在这一档更常见（它的容器要第一次打开才建）。
+		// 上一版这里印的是"这台机器没装这家浏览器"，那句是我们替苹果作的保。
+		it.Value = "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）"
 		return it
 	}
 	// Safari 单列：它的偏好在这个沙盒容器外读不到，本机实测原话是

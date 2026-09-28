@@ -161,8 +161,9 @@ func JudgeSignatures(raw SigRaw) healthcheck.Item {
 	it := healthcheck.Item{
 		Key:   "signature",
 		Title: "常驻项所在包的签名与公证",
-		Source: "/usr/sbin/spctl --assess --type execute（一家一次，只查常驻项所在的包）" +
-			"—— 批量会给第一家不干净的整批断掉而仍退 0",
+		Source: "/usr/sbin/spctl -a -vv -t install（一家一次，只查常驻项所在的包）" +
+			"—— 批量会给第一家不干净的整批断掉而仍退 0；判词在 stderr，stdout 恒为空。" +
+			"这一趟查了几家、还有几家没查到，看 Checked 与 Skipped 那两个数",
 	}
 	if raw.Err != "" {
 		it.Status = healthcheck.StatusUnread
