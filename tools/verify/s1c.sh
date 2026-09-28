@@ -727,6 +727,20 @@ else
 fi
 
 note "7i. J 页（安全）那六档形状：换成另一份报告时，这一页摆哪句、铺几行、那颗活读在不在"
+# 先钉探针自己的计数形式：这四颗数的是「屏幕上那一行到底摆没摆」，必须逐字相等，不许用前缀版。
+# 为什么在这儿常驻一句（而不是只靠下面那六档的红）：2026-09-29 的反证里 M4/M5 把 PageJ 的
+# id 改成 sec-err-off / sec-sig-off —— 屏幕上那两行从此不再被任何身份认得，前缀计数却照旧算进去，
+# 两轮都 ✕=0 全绿。变异跑是手工的，谁哪天把这两行换回 countIds(prefix:) 也不会响，所以判形式。
+for probe7i in 'secErrs=sec-err' 'secSigOn=sec-sig' 'trayErrs=tray-err' 'trayNone=tray-none'; do
+  ch7i="${probe7i%%=*}"; id7i="${probe7i#*=}"
+  n_exact="$(/usr/bin/grep -c "countIdsExact(root, id: \"${id7i}\")" "${UI}/Sources/Shell.swift")"
+  n_pfx="$(/usr/bin/grep -c "countIds(root, prefix: \"${id7i}\")" "${UI}/Sources/Shell.swift")"
+  if [ "${n_exact}" = "1" ] && [ "${n_pfx}" = "0" ]; then
+    ok "探针的 ${ch7i} 是逐字数 ${id7i}（前缀版对改名是瞎的，数得到不等于认得出）"
+  else
+    bad "探针的 ${ch7i} 计数形式不对：countIdsExact 命中 ${n_exact} 次、前缀版命中 ${n_pfx} 次（要 1 与 0）"
+  fi
+done
 # 理由和 §7h 同一类，但这一页多一条只有这儿钉得到的硬规矩：进这一页一次都不许去现问苹果。
 # 为什么要单独钉：`sfltool dumpbtm` 停在一次系统授权上（本机实测：没人点那层密码框就五分钟 0 字节，
 # 掐掉客户端还不把弹窗带走）。屏幕上摞一层只有人能点的框是这一页最坏的缺陷，而它在渲染树里量不到

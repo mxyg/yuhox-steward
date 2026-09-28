@@ -925,15 +925,17 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             // 而 8 与 22 的差别、以及那一句空表话摆没摆上树，都没有别的通道量得到
             // （views 会被同一页别的卡淹掉，本机实测两种形状差 74 个视图，全是行给的）。
             "trayCells=\(Self.countIds(root, prefix: "tray-cell-"))",
-            "trayNone=\(Self.countIds(root, prefix: "tray-none"))",
+            "trayNone=\(Self.countIdsExact(root, id: "tray-none"))",
             // 「少了一处」那几行也数一颗：trayErr= 报的是模型里那份原话，它只证明核心把原因送到了，
             // 不证明屏幕上真有那一行 —— 归属整路塌掉时最坏的错法就是把这句吞了、只留一个图标数。
-            "trayErrs=\(Self.countIds(root, prefix: "tray-err"))",
+            "trayErrs=\(Self.countIdsExact(root, id: "tray-err"))",
             // J 页那两句同理：secErr= / secSig= 报的是模型里那份原话，只证明核心送到了；
             // 这两颗数的是渲染树里真摆出来的那一行（人看得见）。空表那一档屏幕上换成
             // 「这一路没读到」那张卡，errors 照样逐行上树 —— 没有这一颗就分不出哪张卡。
-            "secErrs=\(Self.countIds(root, prefix: "sec-err"))",
-            "secSigOn=\(Self.countIds(root, prefix: "sec-sig"))",
+            // 这三颗一律 countIdsExact：上一版用前缀计数，反证里把 id 改名成 sec-err-off
+            // 时屏幕上那行其实已经没人认得了，计数却照旧，判据整轮 ✕=0（2026-09-29 实测）。
+            "secErrs=\(Self.countIdsExact(root, id: "sec-err"))",
+            "secSigOn=\(Self.countIdsExact(root, id: "sec-sig"))",
             // 带身份的视图数：SwiftUI 的 .accessibilityIdentifier 落不到 NSView 上（实测 0 个），
             // 所以身份只由 SolidPad 那几块真 NSView 带。这个数是采色判据的死活。
             "ids=\(Self.countNamed(root))",
@@ -975,6 +977,17 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
     static func countIds(_ view: NSView, prefix: String) -> Int {
         var n = view.accessibilityIdentifier().hasPrefix(prefix) ? 1 : 0
         for sub in view.subviews { n += countIds(sub, prefix: prefix) }
+        return n
+    }
+
+    /// 逐字相等的计数，给「id 是一个字面量」的那几颗读数用（trayNone / trayErrs /
+    /// secErrs / secSigOn）。前缀计数对改名是瞎的 —— 2026-09-29 §7i 反证里把
+    /// `id: "sec-err"` 改成 `"sec-err-off"`（屏幕上那行从此不再被任何身份认得），
+    /// 判据整轮 ✕=0 全绿逃检，sec-sig 同一支也一样。带序号的通道
+    /// （nav-<码>、chip-<id>、ctl-j-btm-<n>）本来就该用前缀那版。
+    static func countIdsExact(_ view: NSView, id: String) -> Int {
+        var n = view.accessibilityIdentifier() == id ? 1 : 0
+        for sub in view.subviews { n += countIdsExact(sub, id: id) }
         return n
     }
 
