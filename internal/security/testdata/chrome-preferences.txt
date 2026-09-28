@@ -1,0 +1,30 @@
+{
+  "default_search_provider": { "guid": "824EA224-70F1-4BFD-937B-E810AD33047F", "reset_occurred": false },
+  "default_search_provider_data": {
+    "mirrored_template_url_data": {
+      "url": "https://www.baidu.com/#ie={inputEncoding}&wd={searchTerms}",
+      "keyword": "baidu.com",
+      "originating_url": "",
+      "suggestions_url": "https://suggestion.baidu.com/su?wd={searchTerms}&action=opensearch&ie={inputEncoding}",
+      "enforced_by_policy": false,
+      "featured_by_policy": false,
+      "alternate_urls": [ "https://www.baidu.com/s?ie={inputEncoding}&wd={searchTerms}" ]
+    }
+  },
+  "extensions": { "chrome_url_overrides": {}, "settings": {} },
+  "site_search_settings": { "overridden_keywords": [] },
+  "NewTabPage": { "PrevNavigationTime": "13404538087591758" },
+  "profile": {
+    "safety_hub_menu_notifications": {
+      "passwords": {
+        "result": {
+          "passwordCheckOrigins": [
+            { "origin": "http://192.0.2.7:8888/console/login" },
+            { "origin": "http://192.0.2.7/login.php" }
+          ]
+        }
+      }
+    }
+  },
+  "account_info": [ { "email": "someone@example.com", "picture_url": "https://lh3.example.com/a/SIGNATURE=s96-c" } ]
+}

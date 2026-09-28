@@ -1,0 +1,10 @@
+{
+  "session": { "restore_on_startup": 4, "startup_urls": [ "https://www.baidu.com/" ] },
+  "browser": { "clear_history_on_exit": false },
+  "extensions": {
+    "settings": {
+      "fcoeoabgfenejglbffodgkkbkcdhcgfn": { "path": "abcd/1.0.94_0", "from_webstore": true }
+    }
+  },
+  "profile": { "content_settings": { "exceptions": {} } }
+}
