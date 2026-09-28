@@ -14,7 +14,6 @@
 package procs
 
 import (
-	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -126,7 +125,13 @@ func parsePsLines(out string) ([]Proc, int, error) {
 		})
 	}
 	if len(procs) == 0 {
-		return nil, dropped, errors.New("ps 输出里没认出一条进程 —— 按读不出处理，不是「0 个进程」")
+		// 这一句要带上"拿到的是什么"：2026-09-29 本机 §7 那一跑里 ps 退 0、stdout 一句都没被认出，
+		// 屏幕上就只剩这一句 —— 分不清是 ps 真给了空表、给了半行、还是整表形状变了。
+		// 没有这几个数，下一次撞上还得从头猜（这一路是"读不到"，不是"0 个进程"，更要说清凭什么）。
+		return nil, dropped, fmt.Errorf(
+			"ps 输出里没认出一条进程 —— 按读不出处理，不是「0 个进程」"+
+				"（这一趟拿到 %d 字节 / %d 行，%d 行因形状不对被丢）",
+			len(out), strings.Count(out, "\n"), dropped)
 	}
 	sort.Slice(procs, func(i, j int) bool { return procs[i].Pid < procs[j].Pid })
 	return procs, dropped, nil

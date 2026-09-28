@@ -8,6 +8,7 @@ package execx
 import (
 	"bytes"
 	"context"
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
@@ -26,8 +27,40 @@ type Runner interface {
 
 type Real struct{}
 
+// childEnv 给子进程把 locale 钉成 C，其余变量原样带过去。
+//
+// 为什么必须由这一层钉：我们解析的是系统命令的输出**形状**，而那形状跟着用户的
+// 「通用→语言」变。本机（AppleLocale=zh_CN）实测：
+//
+//	LC_ALL=C         ps -o lstart=  →  Mon Sep 28 00:40:16 2026
+//	LC_ALL=zh_CN.UTF-8 同上      →  一  9/28 00:40:16 2026
+//
+// 后面那一支我们所有 ps 解析器一条都不认（`steward procs --json` 当场退非 0，屏幕上
+// 只剩「读不到」），而这台机器的界面语言正是客户的语言 —— 不是边角情况，是默认情况。
+// 更要紧的是 Started 还用来判「同一个 pid 是不是已经换了进程」（pid 会被复用），
+// 形状一变那条判据就悄悄失效，比读不到更坏。
+//
+// 为什么是"先剔掉 LC_* 再补一支"而不是直接 append：环境里已经有 LC_ALL 时，
+// 重复项 libc 取到的是前面那一个，append 等于没改（本机实测过）。
+func childEnv() []string {
+	src := os.Environ()
+	out := make([]string, 0, len(src)+1)
+	for _, kv := range src {
+		k := kv
+		if i := strings.IndexByte(k, '='); i >= 0 {
+			k = k[:i]
+		}
+		if k == "LANG" || k == "LC_ALL" || strings.HasPrefix(k, "LC_") {
+			continue
+		}
+		out = append(out, kv)
+	}
+	return append(out, "LC_ALL=C")
+}
+
 func (Real) Run(ctx context.Context, name string, args ...string) (string, string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Env = childEnv()
 	var so, se bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &so, &se
 	// 把子进程单独放一个进程组，到点时整组掀掉。

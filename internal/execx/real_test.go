@@ -110,3 +110,61 @@ func Test没到点的正常读取不许被截断(t *testing.T) {
 		t.Errorf("两行都要齐全，实际 %q", stdout)
 	}
 }
+
+// 客户的界面语言就是中文（本机 AppleLocale=zh_CN），所以"取数时 locale 跟着用户走"
+// 不是边角情况。2026-09-29 实测：中文 locale 下 ps 的 lstart 印成 `一  9/28 00:40:16 2026`，
+// 我们所有 ps 解析器一条都不认，`steward procs --json` 当场退非 0、屏幕上只剩「读不到」。
+// 这里两头钉：① 剔干净再补一支（父环境里已经有 LC_ALL 时直接 append 等于没改——
+// 重复项 libc 取到的是前面那一支）；② 别的变量原样带着走（PATH 没了后面全塌）。
+func Test子环境的locale钉成C且只剩一支(t *testing.T) {
+	t.Setenv("LC_ALL", "zh_CN.UTF-8")
+	t.Setenv("LANG", "zh_CN.UTF-8")
+	t.Setenv("LC_TIME", "zh_CN.UTF-8")
+	t.Setenv("STEWARD_KEEP_ME", "带着走")
+	env := childEnv()
+	n := 0
+	kept := false
+	for _, kv := range env {
+		k := kv
+		if i := strings.IndexByte(k, '='); i >= 0 {
+			k = k[:i]
+		}
+		switch {
+		case k == "LC_ALL":
+			n++
+			if kv != "LC_ALL=C" {
+				t.Errorf("LC_ALL 没钉成 C：%q", kv)
+			}
+		case k == "LANG", strings.HasPrefix(k, "LC_"):
+			t.Errorf("locale 变量没剔干净，子进程会跟着它走：%q", kv)
+		case kv == "STEWARD_KEEP_ME=带着走":
+			kept = true
+		}
+	}
+	if n != 1 {
+		t.Errorf("LC_ALL 应有且只有一支，实际 %d 支", n)
+	}
+	if !kept {
+		t.Error("别的变量被丢掉了：子环境里没有 STEWARD_KEEP_ME")
+	}
+	// 上面判的是"准备好的那份数组"，这一条判的是"儿子真看到的那一份"：
+	// 中间还隔着 exec 的拷贝，数组对了不等于传到了。
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	stdout, _, err := Real{}.Run(ctx, "/usr/bin/env")
+	if err != nil {
+		t.Fatalf("跑 env 取子环境失败：%v", err)
+	}
+	got := 0
+	for _, ln := range strings.Split(stdout, "\n") {
+		if ln == "LC_ALL=C" {
+			got++
+		}
+		if (strings.HasPrefix(ln, "LANG=") || strings.HasPrefix(ln, "LC_")) && ln != "LC_ALL=C" {
+			t.Errorf("儿子里还看得到别的 locale 变量：%q", ln)
+		}
+	}
+	if got != 1 {
+		t.Errorf("儿子里 LC_ALL=C 应有且只有一支，实际 %d 支（父环境 LC_ALL=%s）", got, os.Getenv("LC_ALL"))
+	}
+}
