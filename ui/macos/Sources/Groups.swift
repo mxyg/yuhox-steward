@@ -593,6 +593,126 @@ struct WindowsReport: Codable {
     var worst: String? { worstRaw.isEmpty ? nil : worstRaw }
 }
 
+// === 菜单栏 / 托盘那一格（steward tray --json）===
+//
+// 契约与 windows 那一包同一个形状：三态、错误数组、line 与 scope 都由核心给，
+// 界面只搬字。为什么"能不能动手"是一对字段而不是界面自己判：
+// macOS 上苹果没给我们能用的口子（本机实测：往系统偏好写显隐键，读回来还是原样），
+// 而 Windows 那一半能不能做要等真机验过注册表才知道 —— 这话只能由采集层说，
+// 界面要是自己数"这页少了颗按钮"，同一件事就有了第二个答案。
+struct TrayRow: Codable, Identifiable {
+    enum K: String, CodingKey { case owner, pid, number, bounds, kind, shape }
+    let owner: String
+    let pid: Int
+    let number: Int
+    let x: Int
+    let w: Int
+    let h: Int
+    let kind: String
+    let shape: String
+
+    var id: Int { number }
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        owner = try c.decodeIfPresent(String.self, forKey: .owner) ?? ""
+        pid = try c.decodeIfPresent(Int.self, forKey: .pid) ?? 0
+        number = try c.decodeIfPresent(Int.self, forKey: .number) ?? 0
+        kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? ""
+        shape = try c.decodeIfPresent(String.self, forKey: .shape) ?? ""
+        // bounds 是嵌套那层，取不到任何一个数就当 0 —— 但 0 在这里不是"读不到"，
+        // 而是这一格压根没尺寸（本机真有一族 0×0 的占位窗），所以形状那一列会跟着说清。
+        // ?? nil 是把 try? 套 decodeIfPresent 那两层 Optional 摊平（少这一层就是 Optional<Optional>）。
+        if let b = (try? c.decodeIfPresent(TrayBounds.self, forKey: .bounds)) ?? nil {
+            x = b.x; w = b.w; h = b.h
+        } else { x = 0; w = 0; h = 0 }
+    }
+}
+
+struct TrayBounds: Codable {
+    enum K: String, CodingKey { case x, w, h }
+    let x: Int
+    let w: Int
+    let h: Int
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        x = try c.decodeIfPresent(Int.self, forKey: .x) ?? 0
+        w = try c.decodeIfPresent(Int.self, forKey: .w) ?? 0
+        h = try c.decodeIfPresent(Int.self, forKey: .h) ?? 0
+    }
+}
+
+struct TrayReport: Codable {
+    enum K: String, CodingKey {
+        case generatedAt, tookMs, items, icons, overlays, placeholders, owners
+        case appleCount, thirdPartyCount, unknownOwnerCount
+        case manageable, manageNote, rawTotal, errors, line, scope
+    }
+    let items: [TrayRow]
+    let icons: Int
+    let overlays: Int
+    let placeholders: Int
+    let owners: Int
+    let appleCount: Int
+    let thirdPartyCount: Int
+    let unknownOwnerCount: Int
+    let manageable: Bool
+    let manageNote: String
+    let rawTotal: Int
+    let errors: [String]
+    let line: String
+    let scope: String
+    let tookMs: Int64
+    let generatedAt: String
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        items = (try? c.decode([TrayRow].self, forKey: .items)) ?? []
+        icons = try c.decodeIfPresent(Int.self, forKey: .icons) ?? 0
+        overlays = try c.decodeIfPresent(Int.self, forKey: .overlays) ?? 0
+        placeholders = try c.decodeIfPresent(Int.self, forKey: .placeholders) ?? 0
+        owners = try c.decodeIfPresent(Int.self, forKey: .owners) ?? 0
+        appleCount = try c.decodeIfPresent(Int.self, forKey: .appleCount) ?? 0
+        thirdPartyCount = try c.decodeIfPresent(Int.self, forKey: .thirdPartyCount) ?? 0
+        unknownOwnerCount = try c.decodeIfPresent(Int.self, forKey: .unknownOwnerCount) ?? 0
+        manageable = try c.decodeIfPresent(Bool.self, forKey: .manageable) ?? false
+        manageNote = try c.decodeIfPresent(String.self, forKey: .manageNote) ?? ""
+        rawTotal = try c.decodeIfPresent(Int.self, forKey: .rawTotal) ?? 0
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        scope = try c.decodeIfPresent(String.self, forKey: .scope) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+        generatedAt = try c.decodeIfPresent(String.self, forKey: .generatedAt) ?? ""
+    }
+
+    /// 挤走图标的那几格：覆盖层与占位窗不进"图标"那个数，但它们是这一页要给人看的嫌疑人，
+    /// 所以单独列出来排在图标后面（核心已经按 x 从右往左排好，界面不重排）。
+    var squeezed: [TrayRow] { items.filter { $0.shape != "一格图标" } }
+
+    // 下面这三句是**界面自己算的话**，所以它们各自只有一处定义：
+    // 卡片标题里那两个数、"能不能动手"那一句的两种说法、一格都没读到那一句。
+    // 探针把它们原样报回 reads 通道（traySrc=），验收脚本才判得到界面算的是哪一句 ——
+    // 判 JSON 字段不行：字段对而话算错，正是这一页最容易做错的那件事。
+    var cardTitle: String { "菜单栏上的图标（\(icons) 格，来自 \(owners) 家）" }
+
+    /// manageable=true 时屏幕上必须是"两边对不上"那一句。
+    /// 这句不许省：核心哪天在 Windows 上开放了动手，而界面还印着"只看不动"，
+    /// 那就是界面在替平台编一句过期的谎（这一条本机踩过：见记忆「界面里『后端还没做』是会过期的谎」）。
+    /// 反过来也不许印成"能动"：这一页真的没有那颗按钮（苹果没给公开手段，见上面那段）。
+    var manageLine: String {
+        manageable ? "核心说这一台可以动手，而这一页还没做动手那一半 —— 两边对不上，这句按读不到处理。"
+                   : "只做看清，不做动手：" + manageNote
+    }
+
+    var emptyLine: String {
+        "一格都没读到 —— 这一句不是「这台机器菜单栏上没东西」，是哪一路没接通，看下面那句。"
+    }
+
+    /// 归属三态加总该等于图标格数。这一条界面不重判，只是当它对不上时照实说：
+    /// 那是核心自己算错了，而屏幕上那一行本来就会印出对不上的两个数。
+    var kindMismatch: Bool { appleCount + thirdPartyCount + unknownOwnerCount != icons }
+}
+
 extension Core {
     static func procs() -> Read<ProcsReport> {
         read(["procs", "--json"], { (try? JSONDecoder().decode(ProcsReport.self, from: $0)) })
@@ -634,6 +754,12 @@ extension Core {
     /// 因为它这么便宜，它跟着进页取，不需要 I/F 那两页的「正在查」那一句。
     static func windows() -> Read<WindowsReport> {
         read(["windows", "--json"], { (try? JSONDecoder().decode(WindowsReport.self, from: $0)) })
+    }
+    /// 菜单栏那一格：和上面那一路同源（同一份 CGWindowList，只是层号不同），
+    /// 所以它同样便宜 —— 本机实测 82 毫秒（清单那一趟 + 一次 ps）。
+    /// 便宜就跟着进页取，不需要 I/F 那两页的「正在查」那一句。
+    static func tray() -> Read<TrayReport> {
+        read(["tray", "--json"], { (try? JSONDecoder().decode(TrayReport.self, from: $0)) })
     }
     /// 残留是按包名**推**出来的位置清单，所以一次只问一个应用：
     /// 一次给全机器推一遍会把别人的支持目录也报成"这个应用的残留"。

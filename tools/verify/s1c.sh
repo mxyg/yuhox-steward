@@ -448,7 +448,7 @@ if [ ! -x "${BIN}" ]; then
 else
   LEAK="${WORK}/wordleak.txt"
   : > "${LEAK}"
-  for cmd in status apps boot disk hw net procs check windows; do
+  for cmd in status apps boot disk hw net procs check windows tray; do
     if ! "${BIN}" "${cmd}" --json >"${WORK}/wl_${cmd}.json" 2>"${WORK}/wl_${cmd}.err"; then
       printf 'BAD %s 命令退非 0：%s\n' "${cmd}" "$(/usr/bin/head -1 "${WORK}/wl_${cmd}.err")" >> "${LEAK}"
     fi
@@ -563,7 +563,7 @@ else
       STEWARD_CORE="${FIX7E}/fake-core.sh" FAKE_STATE="${WORK}/fake-state" \
       FAKE_STATS="${FIX7E}/stats-ok.json" FAKE_HIST="${FIX7E}/history-ok.json" \
       FAKE_LEDGER="${FIX7E}/ledger-mixed.json" FAKE_CHECK="${FIX7E}/check-ok.json" \
-      FAKE_WINDOWS="${FIX7E}/${fx}" \
+      FAKE_WINDOWS="${FIX7E}/${fx}" FAKE_TRAY="${FIX7E}/tray-ok.json" \
         "${SW}" --window-probe 12 --page H >"${WORK}/h_${name}.log" 2>&1
     done
     J7E="${WORK}/j7e.txt"
@@ -658,6 +658,55 @@ else
     reuse "${WORK}/d_reuse.txt" first "${WORK}/d_first.txt" \
     broken "${WORK}/d_broken.txt" > "${J7G}" 2>&1
   feed "${J7G}"
+fi
+
+note "7h. H 页菜单栏那一张的五档形状：同一页的第二路换成另一种形状时，这一张摆哪一句、铺几格"
+# 理由和 §7e 同一类，而且更窄：这一页的第二路（steward tray --json）在真机器上永远只给一种形状
+# —— 这台机器的菜单栏满着、ps 跑着、苹果那边不给动手的口子。而这一张最容易做错的五件事
+# 全在别的形状上：标题把格子行数当成图标格数（本机实测 22 行里只有 20 格是图标，另两格一条覆盖层、
+# 一格 0×0 占位窗）、manageable 翻了屏幕上那句「不做动手」不换、一格都没读到却只印一个「0 格」、
+# 归属那一整路（/bin/ps）塌了只少一句原因、核心答回来的不是 JSON 却读成 0 格。
+# 夹具的出处：tray-ok 与 tray-none 是真核心印的两份读数（一份正常，一份是把 25 层那一族整个换成
+# 另一台机器的形状）；tray-psfail 是真 Audit 拿一个起不来的 ps 跑出来的那份（21 格归属全读不到，
+# errors 带着核心原话）；tray-can 是把 tray-ok 那一对字段翻过来（manageable→true、manageNote→空）——
+# Windows 那一半还没在真机上验过，这一档演的就是"核心说能动"那一种形状，考的是界面不许替平台编一句谎；
+# tray-garbage 演"答回来的不是 JSON"。身份一律换成 /Users/example，判据不吃身份。
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  E7H="$(tok alarm || true)"
+  if [ -z "${E7H}" ]; then
+    bad "灯色期望值没从真源取到（alarm 是空的）：这一节的判据没有出处"
+  else
+    FIX7H="${UI}/testdata"
+    /bin/chmod +x "${FIX7H}/fake-core.sh"
+    printf 'protecting' > "${WORK}/fake7h-state"
+    for c in "ok:tray-ok.json" "none:tray-none.json" "can:tray-can.json" \
+             "psfail:tray-psfail.json" "nojson:tray-garbage.txt"; do
+      name="${c%%:*}"; fx="${c#*:}"
+      if [ ! -f "${FIX7H}/${fx}" ]; then
+        printf 'BAD %s 档的夹具不存在：%s（加了档忘了配考卷）\n' "${name}" "${fx}" \
+          > "${WORK}/t_${name}.txt"
+        continue
+      fi
+      # 其余几路一律给"正常"那份夹具，其中 windows 那一路和上一节同一份：
+      # 这一节只动菜单栏这一路，别的路塌了会去改整页的树厚与控件，格数就说不清是谁的锅。
+      STEWARD_COLOR_SPEC="state-tray=${E7H}" STEWARD_PROBE_OUT="${WORK}/t_${name}.txt" \
+      STEWARD_CORE="${FIX7H}/fake-core.sh" FAKE_STATE="${WORK}/fake7h-state" \
+      FAKE_STATS="${FIX7H}/stats-ok.json" FAKE_HIST="${FIX7H}/history-ok.json" \
+      FAKE_LEDGER="${FIX7H}/ledger-mixed.json" FAKE_CHECK="${FIX7H}/check-ok.json" \
+      FAKE_WINDOWS="${FIX7H}/windows-ok.json" FAKE_TRAY="${FIX7H}/${fx}" \
+        "${SW}" --window-probe 12 --page H >"${WORK}/t_${name}.log" 2>&1
+    done
+    J7H="${WORK}/j7h.txt"
+    /usr/bin/python3 "${HERE}/pagetr.py" \
+      ok "${WORK}/t_ok.txt" "${FIX7H}/tray-ok.json" \
+      none "${WORK}/t_none.txt" "${FIX7H}/tray-none.json" \
+      can "${WORK}/t_can.txt" "${FIX7H}/tray-can.json" \
+      psfail "${WORK}/t_psfail.txt" "${FIX7H}/tray-psfail.json" \
+      nojson "${WORK}/t_nojson.txt" - > "${J7H}" 2>&1
+    feed "${J7H}"
+  fi
 fi
 
 note "8. 悬浮球：三档读数（读不到那一档不许冒充 0）"

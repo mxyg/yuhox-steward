@@ -17,6 +17,11 @@ import SwiftUI
 /// 全铺会把要找的那两条结论挤出屏幕（"不常用/不紧急的不占默认版面"）。
 private let appRowsDefault = 12
 
+/// 菜单栏格子默认铺几行：本机实测 21 格（19 格图标 + 1 条覆盖层 + 1 格占位窗）。
+/// 这一张卡挂在窗口那几条结论下面，全铺会把上面挤没 —— 而且人要找的那几格
+/// 就在最右边（菜单栏从右边长起来），核心已经按从右往左排好了。
+private let trayRowsDefault = 8
+
 /// 一家一行：名字 + 几扇窗 + 进程号；被点名的那两数只在非零时现身。
 private struct WinAppRow: View {
     let a: WinApp
@@ -73,11 +78,42 @@ private struct BadWindowRow: View {
     }
 }
 
+/// 菜单栏上的一格：谁家的、归属判成哪一类、矩形在哪。
+/// 不是图标的那两族（整条覆盖层、没尺寸的占位窗）用 warn 色点出来 ——
+/// 覆盖层是把图标往左挤走的嫌疑人，占位窗是"看得见却没尺寸"的那一族，
+/// 两者混在同一行文字里就没人多看一眼。
+private struct TrayCellRow: View {
+    let t: TrayRow
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            SolidPad(raw: t.shape == "一格图标" ? Brand.C.lineRaw : Brand.C.warnRaw,
+                     id: "tray-cell-\(t.number)")
+                .frame(width: 8, height: 8)
+                .clipShape(Circle())
+                .padding(.top, 5)
+            Text(t.owner).font(Brand.F.label).foregroundColor(Brand.C.gan)
+                .frame(width: 170, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("\(t.kind)｜x=\(t.x) \(t.w)×\(t.h)"
+                 + (t.shape == "一格图标" ? "" : "｜\(t.shape)"))
+                .font(Brand.F.mono).lineSpacing(Brand.L.caption)
+                .foregroundColor(t.shape == "一格图标" ? Brand.C.ink2 : Brand.C.warn)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 2)
+        .overlay(alignment: .bottom) { Divider().foregroundColor(Brand.C.lineSoft) }
+    }
+}
+
 struct WindowsPage: View {
     @ObservedObject var model: Model
     let onJump: (String) -> Void
     @State private var showQuiet = false
     @State private var showAllApps = false
+    @State private var showAllCells = false
 
     var body: some View {
         switch model.windowsRead {
@@ -134,9 +170,86 @@ struct WindowsPage: View {
                         }
                     }
                     quietCard(quiet)
+                    traySection
                     displaysCard(r)
                     appsCard(r)
                     badCard(r)
+                }
+            }
+        }
+    }
+
+    /// 菜单栏那一格。它挂在 H 页里而不是另开一栏：这一页本来就是"屏幕上摊着什么东西"，
+    /// 而菜单栏那 21 格和窗口那几十扇来自同一份清单（只差层号）。
+    ///
+    /// 三种形状各算各的，界面上不合并：覆盖层不是一格图标（本机实测昱弘播控那条 1040 点，
+    /// 它把图标往左挤走），占位窗也不是一格图标（百度输入法那格 0×0）。
+    /// 把两者数进"图标"里，屏幕上那句"菜单栏上 19 格"就成了 21 格的谎。
+    @ViewBuilder private var traySection: some View {
+        switch model.trayRead {
+        case .none:
+            EmptyView()
+        case .broken(let why):
+            Card(title: "菜单栏图标", tone: .bad, toneId: "tray") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("这一路没读到（\(why)）—— 上面那些窗的结论是另一路读来的，没受影响。")
+                        .font(Brand.F.note).lineSpacing(Brand.L.note).foregroundColor(Brand.C.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Tap("h-tray-retry", title: "再试一次") { model.refreshGroups(for: "H") }
+                }
+            }
+        case .value(let t):
+            let shown = showAllCells ? t.items : Array(t.items.prefix(trayRowsDefault))
+            // 两种情况按「读不到」那一档点灯：一格都没读到（卡片标题这时印的正是一个「0 格」，
+            // 不点灯人只会读成"这台机器菜单栏上没东西"），以及核心自己报了少一处
+            // （归属那一整路塌了：图标数照给，但那几格一家都不认得）。
+            // 界面在这里不判好坏：判的是"核心带来的 errors 有没有条"这件事本身，
+            // 哪一档算要紧由核心在采集那一处说（它不给判语，界面无权替它判）。
+            Card(title: t.cardTitle, tone: (t.items.isEmpty || !t.errors.isEmpty) ? .bad : nil,
+                 toneId: "tray") {
+                VStack(alignment: .leading, spacing: 2) {
+                    Row("这一趟", t.line.isEmpty ? "核心没给总结句（按读不到处理）" : t.line)
+                    if t.items.isEmpty {
+                        HStack(alignment: .top, spacing: 8) {
+                            // 这颗点不只是装饰：探针按 tray-none 身份数它，
+                            // 判据因此量得到"那一句到底铺上树了没"，而不是只量界面自己算的那句话。
+                            SolidPad(raw: Brand.C.alarmRaw, id: "tray-none")
+                                .frame(width: 8, height: 8)
+                                .clipShape(Circle())
+                                .padding(.top, 5)
+                            Text(t.emptyLine)
+                                .font(Brand.F.note).lineSpacing(Brand.L.note).foregroundColor(Brand.C.alarm)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    ForEach(shown) { TrayCellRow(t: $0) }
+                    if !showAllCells && t.items.count > shown.count {
+                        Tap("h-tray-all", title: "把剩下 \(t.items.count - shown.count) 格也铺开") {
+                            showAllCells = true
+                        }
+                    }
+                    // 那句"能不能动手"由核心带出来：界面上不摆一颗做不到的片子。
+                    Text(t.manageLine)
+                        .font(Brand.F.caption).lineSpacing(Brand.L.caption)
+                        .foregroundColor(t.manageable ? Brand.C.warn : Brand.C.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(t.scope.isEmpty ? "核心没给口径句 —— 查了什么、故意没查什么，界面不知道。"
+                                          : "口径：" + t.scope)
+                        .font(Brand.F.micro).lineSpacing(Brand.L.caption).foregroundColor(Brand.C.faint)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(t.errors.enumerated()), id: \.offset) { _, e in
+                        HStack(alignment: .top, spacing: 8) {
+                            // 每一行前面落一颗 tray-err 身份的点：判据数得出"核心送来的原因到底上没上屏"。
+                            // 只有 trayErr= 那一条读数的话，"数据到了模型、屏幕上一行没摆"就看不见。
+                            SolidPad(raw: Brand.C.warnRaw, id: "tray-err")
+                                .frame(width: 6, height: 6)
+                                .clipShape(Circle())
+                                .padding(.top, 6)
+                            Text("少了一处：\(e)")
+                                .font(Brand.F.caption).lineSpacing(Brand.L.caption).foregroundColor(Brand.C.warn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
             }
         }

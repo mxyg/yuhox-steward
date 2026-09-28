@@ -144,6 +144,8 @@ func run(argv []string) error {
 		return c.checkCmd(ctx, argv[1:])
 	case "windows":
 		return c.windowsCmd(ctx, argv[1:])
+	case "tray":
+		return c.trayCmd(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
 	case "actions":
@@ -214,6 +216,10 @@ func usage() {
                              有没有窗跑到所有显示器范围外、有没有窗画不出东西、几块屏各多大。
                              判定只针对 0 层普通应用窗；窗标题要屏幕录制权限，没给就报读不到。
                              只看不动：不改别人的窗口层级、不移动不缩放（苹果没给公开手段）
+  tray [status] [--json]   菜单栏/托盘只读一趟：挂着哪几格、各是谁家的、哪一格是被整条铺开的
+                             覆盖层（它把图标往左挤走）。从右往左排，跟屏幕上看到的样子同序。
+                             只看不动：macOS 收起图标没有我们能用的口子——往系统偏好写显隐键
+                             当场被改回原样（本机实测）；这一趟便宜，CGWindowList + 一次 ps，82ms
   history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
   actions [--json] [--limit 20] 动作台账：什么时候改过哪个系统项、还原了没有（只读）
   install-agent            把本体装成用户级 LaunchAgent（登录即起）

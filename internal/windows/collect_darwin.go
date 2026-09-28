@@ -152,13 +152,27 @@ const windowCap = 4000
 // 一律进 Report.Items 里当"读不到"那一条，不塌整份报告。
 func Audit(ctx context.Context, now time.Time) (Report, error) {
 	started := time.Now()
-	if err := ctx.Err(); err != nil {
+	s, err := List(ctx)
+	if err != nil {
 		return Report{}, err
+	}
+	return BuildWith(s, time.Since(started).Milliseconds(), now), nil
+}
+
+// List 只把系统给的那份原始材料搬进 Snapshot，一条结论都不下。
+//
+// 单独开这个口是给菜单栏那一格（internal/tray）用的：状态项就在同一份
+// CGWindowList 里，只是层号不同（本机实测 layer 25 那 21 扇）。如果两个页面各跑一遍 cgo，
+// "这台机器上有几扇窗"就有了两个答案，而它随时可以不一样（两次采样之间有人开了窗）。
+// 取数只在这一处，判定各自在自己的包里做。
+func List(ctx context.Context) (Snapshot, error) {
+	if err := ctx.Err(); err != nil {
+		return Snapshot{}, err
 	}
 
 	arr := C.onscreen_list()
 	if uintptr(arr) == 0 {
-		return Report{}, fmt.Errorf("CoreGraphics 没交出窗口清单（CGWindowListCopyWindowInfo 返回空对象）")
+		return Snapshot{}, fmt.Errorf("CoreGraphics 没交出窗口清单（CGWindowListCopyWindowInfo 返回空对象）")
 	}
 	defer C.release_arr(arr)
 
@@ -166,7 +180,7 @@ func Audit(ctx context.Context, now time.Time) (Report, error) {
 	s := Snapshot{TitlesReadable: C.preflight_screen_capture() == 1}
 	if n == 0 {
 		// 锁屏、无登录会话时会走到这里。这句话由报告自己说，界面上不另起一套。
-		return BuildWith(s, time.Since(started).Milliseconds(), now), nil
+		return s, nil
 	}
 	if n > windowCap {
 		s.Notes = append(s.Notes, fmt.Sprintf(
@@ -243,5 +257,5 @@ func Audit(ctx context.Context, now time.Time) (Report, error) {
 			s.Notes = append(s.Notes, fmt.Sprintf("屏数先问成 %d 块、清单交回 %d 块：按交回的那几块算", want, cnt))
 		}
 	}
-	return BuildWith(s, time.Since(started).Milliseconds(), now), nil
+	return s, nil
 }

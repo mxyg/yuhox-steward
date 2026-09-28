@@ -47,6 +47,9 @@ final class Model: ObservableObject {
     /// 它跟 E 页同一个待遇 —— 进页取一次，不挂 3 秒的 ticker：
     /// 快不等于该一直问，桌面没变的时候问十次得到的是同一份清单。
     @Published var windowsRead: Read<WindowsReport> = .none
+    /// 菜单栏那一格（本机实测 82 毫秒：同一份窗口清单 + 一次 ps）。
+    /// 与 windowsRead 同待遇：进页取一次，不挂 ticker。
+    @Published var trayRead: Read<TrayReport> = .none
     // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
     private var keepDisplayEdited = false
     // 实采流的生死：有人看才开（球/主窗口/面板），没人看就收掉那条子进程。
@@ -162,9 +165,13 @@ final class Model: ObservableObject {
             } else if page == "F" {
                 self.loadCheck(then)
             } else if page == "H" {
+                // 两路一趟走：windows 与 tray 用的是同一份 CGWindowList（只差层号），
+                // 分开取会数出两个"这台机器有几扇窗"，而它们随时可以不一样。
                 let wr = Core.windows()
+                let tr = Core.tray()
                 DispatchQueue.main.async {
                     self.windowsRead = wr
+                    self.trayRead = tr
                     then?()
                 }
             } else {
@@ -357,7 +364,25 @@ final class Model: ObservableObject {
                 $0.system.count + $0.power.count + $0.disks.count + $0.wakes.count + $0.periphs.count
             }
         case "F": return one("check", checkRead) { $0.items.count }
-        case "H": return one("windows", windowsRead) { $0.items.count }
+        case "H":
+            // 两路各报各的：windows 那一路的条数与 tray 那一路的格数是两件事，
+            // 合成一个数就会出"菜单栏那一路整个没取，页面照样绿"的那种洞。
+            var s = one("windows", windowsRead) { $0.items.count }
+                + " " + one("tray", trayRead) { $0.items.count }
+            // 卡片标题那两个数与"能不能动手"那句是**界面自己算的**：
+            // 光报行数判不到"数对了但话说反了"（manageable 那一对最容易反）。
+            if case .value(let t) = trayRead {
+                s += " traySrc=" + oneLine(t.cardTitle + " ‖ " + t.manageLine
+                        + (t.items.isEmpty ? " ‖ " + t.emptyLine : ""))
+                // 归属那一路塌了时，核心把原因放在 errors 里，卡片最后一行原样印它。
+                // 这一条要单独报：光看 tray=22行 分不清"22 格全认得家"和
+                // "22 格一家都不认得、旁边挂一句少了一处"—— 而那正是 ps 整路塌掉的形状。
+                // errors 为空时不报这一条，判据按"没有这一条 = 没少东西"读。
+                if !t.errors.isEmpty {
+                    s += " trayErr=" + oneLine(t.errors.joined(separator: " ‖ "))
+                }
+            }
+            return s
         default: return "这一页没有实采"
         }
     }
@@ -826,6 +851,17 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             // （subviews 的 label/value/title 加宿主视图 vended 的 children）本机实测 axn=0、
             // 一个字都收不到 —— 这一版 SwiftUI 在没有辅助客户端时不铺那棵树。
             "chips=\(Self.countIds(root, prefix: "chip-"))",
+            // H 页菜单栏那一张单独数两颗：格子行每铺一扇落一颗 tray-cell- 身份的真 NSView，
+            // 「一格都没读到」那一句前面落一颗 tray-none。
+            // 为什么不能只看 reads：tray=22行 只证明核心那 22 格进了模型，不证明屏幕上摆了几格 ——
+            // 默认只铺前 8 格正是这一张卡的规矩（"不常用的不占默认版面"），
+            // 而 8 与 22 的差别、以及那一句空表话摆没摆上树，都没有别的通道量得到
+            // （views 会被同一页别的卡淹掉，本机实测两种形状差 74 个视图，全是行给的）。
+            "trayCells=\(Self.countIds(root, prefix: "tray-cell-"))",
+            "trayNone=\(Self.countIds(root, prefix: "tray-none"))",
+            // 「少了一处」那几行也数一颗：trayErr= 报的是模型里那份原话，它只证明核心把原因送到了，
+            // 不证明屏幕上真有那一行 —— 归属整路塌掉时最坏的错法就是把这句吞了、只留一个图标数。
+            "trayErrs=\(Self.countIds(root, prefix: "tray-err"))",
             // 带身份的视图数：SwiftUI 的 .accessibilityIdentifier 落不到 NSView 上（实测 0 个），
             // 所以身份只由 SolidPad 那几块真 NSView 带。这个数是采色判据的死活。
             "ids=\(Self.countNamed(root))",

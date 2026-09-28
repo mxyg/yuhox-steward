@@ -1,0 +1,320 @@
+{
+ "generatedAt": "2026-09-28T10:00:00Z",
+ "tookMs": 44,
+ "items": [
+  {
+   "owner": "控制中心",
+   "pid": 17311,
+   "number": 4955,
+   "bounds": {
+    "x": 1907,
+    "y": 0,
+    "w": 151,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "控制中心",
+   "pid": 17311,
+   "number": 4956,
+   "bounds": {
+    "x": 1873,
+    "y": 0,
+    "w": 34,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "聚焦",
+   "pid": 564,
+   "number": 39,
+   "bounds": {
+    "x": 1841,
+    "y": 0,
+    "w": 32,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "控制中心",
+   "pid": 17311,
+   "number": 4957,
+   "bounds": {
+    "x": 1803,
+    "y": 0,
+    "w": 38,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "控制中心",
+   "pid": 17311,
+   "number": 4958,
+   "bounds": {
+    "x": 1761,
+    "y": 0,
+    "w": 42,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "TextInputMenuAgent",
+   "pid": 914,
+   "number": 122,
+   "bounds": {
+    "x": 1717,
+    "y": 0,
+    "w": 44,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "SystemUIServer",
+   "pid": 546,
+   "number": 42,
+   "bounds": {
+    "x": 1679,
+    "y": 0,
+    "w": 38,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "控制中心",
+   "pid": 17311,
+   "number": 5110,
+   "bounds": {
+    "x": 1646,
+    "y": 0,
+    "w": 33,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "微信",
+   "pid": 510,
+   "number": 61,
+   "bounds": {
+    "x": 1641,
+    "y": 0,
+    "w": 38,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "LemonMonitor",
+   "pid": 915,
+   "number": 134,
+   "bounds": {
+    "x": 1571,
+    "y": 0,
+    "w": 70,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "PostgresMenuHelper",
+   "pid": 1034,
+   "number": 124,
+   "bounds": {
+    "x": 1533,
+    "y": 0,
+    "w": 38,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "钉钉",
+   "pid": 527,
+   "number": 104,
+   "bounds": {
+    "x": 1479,
+    "y": 0,
+    "w": 54,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "PasswordsMenuBarExtra",
+   "pid": 901,
+   "number": 123,
+   "bounds": {
+    "x": 1446,
+    "y": 0,
+    "w": 33,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "贝锐向日葵",
+   "pid": 910,
+   "number": 136,
+   "bounds": {
+    "x": 1412,
+    "y": 0,
+    "w": 34,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "ToDesk",
+   "pid": 81973,
+   "number": 4037,
+   "bounds": {
+    "x": 1374,
+    "y": 0,
+    "w": 38,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "昱弘设备管家",
+   "pid": 12833,
+   "number": 4931,
+   "bounds": {
+    "x": 1336,
+    "y": 0,
+    "w": 38,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "昱弘播控",
+   "pid": 48244,
+   "number": 5100,
+   "bounds": {
+    "x": 296,
+    "y": 0,
+    "w": 1040,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "整条覆盖层"
+  },
+  {
+   "owner": "Cursor",
+   "pid": 12518,
+   "number": 5194,
+   "bounds": {
+    "x": 264,
+    "y": 0,
+    "w": 32,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "百度输入法",
+   "pid": 553,
+   "number": 5374,
+   "bounds": {
+    "x": 228,
+    "y": 0,
+    "w": 36,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "UTM",
+   "pid": 84662,
+   "number": 4016,
+   "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "WPS Office Service",
+   "pid": 22390,
+   "number": 4804,
+   "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  },
+  {
+   "owner": "百度输入法",
+   "pid": 553,
+   "number": 40,
+   "bounds": {
+    "x": 0,
+    "y": 1329,
+    "w": 0,
+    "h": 0
+   },
+   "kind": "读不到归属",
+   "shape": "没尺寸的占位窗"
+  },
+  {
+   "owner": "WPS Office Service",
+   "pid": 22390,
+   "number": 4803,
+   "bounds": {
+    "x": 0,
+    "y": 0,
+    "w": 48,
+    "h": 43
+   },
+   "kind": "读不到归属",
+   "shape": "一格图标"
+  }
+ ],
+ "icons": 21,
+ "overlays": 1,
+ "placeholders": 1,
+ "owners": 17,
+ "appleCount": 0,
+ "thirdPartyCount": 0,
+ "unknownOwnerCount": 21,
+ "manageable": false,
+ "manageNote": "macOS 收起图标没有我们能用的口子（写进系统偏好的显隐键当场被改回原样）",
+ "rawTotal": 257,
+ "errors": [
+  "ps 这一路没跑成（模拟：这台机器上 /bin/ps 起不来，stderr：）：归属全部按读不到处理"
+ ],
+ "line": "菜单栏上 21 格图标（苹果自带 0 格、第三方 0 格），来自 17 家，其中 21 格归属读不到；另有 1 条整条覆盖层、1 格没尺寸的占位窗；macOS 收起图标没有我们能用的口子（写进系统偏好的显隐键当场被改回原样）",
+ "scope": "菜单栏那一层（layer 25）23 格，来自整张清单的 257 扇。这一版只看不动：不替别人点菜单、不挪图标位置、不改系统的显隐设置；「看得见的那几格」也不判 —— 本机实测格子横坐标推不出可见性（x=0、259、297 三格都在清单里，截图上一个都没画出来）"
+}
