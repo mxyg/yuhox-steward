@@ -741,6 +741,20 @@ for probe7i in 'secErrs=sec-err' 'secSigOn=sec-sig' 'trayErrs=tray-err' 'trayNon
     bad "探针的 ${ch7i} 计数形式不对：countIdsExact 命中 ${n_exact} 次、前缀版命中 ${n_pfx} 次（要 1 与 0）"
   fi
 done
+# 签名那一格「出处」那句必须带着今天实测的形状。
+# 为什么钉这一句：屏幕上那句是从核心来的（PageJ 只照抄），而它曾经写的是
+# 「批量会给第一家不干净的整批断掉而仍退 0」—— 2026-09-29 拿 spctl 重测：断批的是第一家
+# 印不出「路径: accepted/rejected」那句形状的包（实测 12 家只出 9 家，停在 Blender 那句
+# "a sealed resource is missing or invalid"），而只报 rejected 的那几家并不但不断批；
+# 退码实测 0/1/3 三档，"办砸了还退 0"在这条命令上从没成立过。那是对客户的一句假话，
+# 改对了就得钉住，不然哪天有人照着旧注释把那句顺回来，屏幕上又是一句没测过的话。
+n_false="$(/usr/bin/grep -c -e '整批断掉而仍退 0' "${ROOT}/internal/security/signature.go" || true)"
+n_true="$(/usr/bin/grep -c -e '12 家只出 9 家' "${ROOT}/internal/security/signature.go" || true)"
+if [ "${n_false}" = "0" ] && [ "${n_true}" -ge 1 ]; then
+  ok "签名那格的出处句带的是实测形状（旧那句「批量…而仍退 0」已被实测否掉，一处都不许留）"
+else
+  bad "签名那格的出处句不对：旧那句还剩 ${n_false} 处、实测那句「12 家只出 9 家」有 ${n_true} 处（要 0 与 ≥1）"
+fi
 # 理由和 §7h 同一类，但这一页多一条只有这儿钉得到的硬规矩：进这一页一次都不许去现问苹果。
 # 为什么要单独钉：`sfltool dumpbtm` 停在一次系统授权上（本机实测：没人点那层密码框就五分钟 0 字节，
 # 掐掉客户端还不把弹窗带走）。屏幕上摞一层只有人能点的框是这一页最坏的缺陷，而它在渲染树里量不到

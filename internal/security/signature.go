@@ -13,9 +13,15 @@ import (
 // 封得对不对），跑两遍就是同一个事实的第二副本，而 assess 恰好像是苹果
 // 自己放行时走的那一条 —— 我们报的口径要和系统实际用的口径一致。
 //
-// 也不用批量 assess：本机实测 spctl 一次给多个路径时，**遇到第一家不干净的就整批断掉，
-// 而退码仍是 0**（12 家只出 3 家）。批量看着省 4 倍时间，实际会把"没查到的那 9 家"
-// 说成"查过了"，那一句话是假话。所以一家一次，数量靠预算卡。
+// 也不用批量 assess。本机实测（2026-09-29 同一台机器，多次）：一次给多个路径时，
+// 批会停在**第一家印出来的不是「路径: accepted / rejected」那句形状**的包上，
+// 后面的家一个字都不印（12 家那一批只出 9 家判词，停在
+// `/Applications/Blender.app: a sealed resource is missing or invalid` 那一家）；
+// 而只报 rejected 的那几家并不会断批（实测把 ad-hoc 包放第一位，后面的 Chrome 照样判）。
+// 断批那一家自己的退出码是 1，rejected 是 3，accepted 是 0 —— 一批给的是第一家不通过
+// 那一路的码，从不是"办砸了还退 0"，但同样当不了判据：它说不了"几家没查到"。
+// 批量看着省几倍时间，实际会把"没查到的那几家"说成"查过了"，那一句话是假话。
+// 所以一家一次，数量靠预算卡，几家没查到由 Checked/Skipped 那两个数留底。
 type Assess struct {
 	Path   string
 	Phrase string // 冒号后面那一句，苹果原话
@@ -162,7 +168,8 @@ func JudgeSignatures(raw SigRaw) healthcheck.Item {
 		Key:   "signature",
 		Title: "常驻项所在包的签名与公证",
 		Source: "/usr/sbin/spctl -a -vv -t install（一家一次，只查常驻项所在的包）" +
-			"—— 批量会给第一家不干净的整批断掉而仍退 0；判词在 stderr，stdout 恒为空。" +
+			"—— 判词在 stderr，stdout 恒为空；多家一起给会在第一家印不出 accepted/rejected " +
+			"那句形状的包那儿停住，后面的家一个字不印（本机实测 12 家只出 9 家）。" +
 			"这一趟查了几家、还有几家没查到，看 Checked 与 Skipped 那两个数",
 	}
 	if raw.Err != "" {
