@@ -12,6 +12,12 @@ import (
 	"github.com/yuhox/steward/internal/execx"
 )
 
+// noSizes 是给老测试用的那份存档：路径为空 = 每次都当场量、什么都不落盘。
+// 这些测试钉的是清单本身，体积缓存的命中与失效由 sizes_test.go 单独钉。
+// 每趟新建一个，不许共用一个包级实例：里面那两个计数是会累加的，
+// 而"连跑两遍报告一模一样"那一判要的正是每趟各记各的账。
+func noSizes() *sizeStore { return newSizeStore("") }
+
 // fixture 描述一个假 bundle：磁盘上只放目录和可执行文件（scan 会 Stat 它们），
 // 所有命令输出都从 execx.Fake 注入——测试永远不碰真实机器。
 type fixture struct {
@@ -77,7 +83,7 @@ func TestScan_HappyPath(t *testing.T) {
 	m := map[string]execx.Result{}
 	f.results(m)
 	r := &execx.Fake{Results: m}
-	rep := scan(context.Background(), r, []root{{dir: appsRoot}})
+	rep := scan(context.Background(), r, []root{{dir: appsRoot}}, noSizes())
 
 	if len(rep.Apps) != 1 {
 		t.Fatalf("该有 1 个应用，got %d", len(rep.Apps))
@@ -117,7 +123,7 @@ func TestScan_UnreadablePlistStaysListed(t *testing.T) {
 	f.results(m)
 	m[fmt.Sprintf("/usr/bin/du -sk %s", f.path)] = execx.Result{Stderr: "du: Permission denied", Err: errors.New("exit status 1")}
 	r := &execx.Fake{Results: m}
-	rep := scan(context.Background(), r, []root{{dir: appsRoot}})
+	rep := scan(context.Background(), r, []root{{dir: appsRoot}}, noSizes())
 
 	if len(rep.Apps) != 1 {
 		t.Fatal("读不到的应用也必须留在清单里，不许被抹掉")
@@ -153,7 +159,7 @@ func TestScan_CodesignUnavailableIsNotUnsigned(t *testing.T) {
 	m["/usr/bin/codesign -dv --verbose=2 "+f.path] = execx.Result{Err: errors.New("exec: \"/usr/bin/codesign\": no such file or directory")}
 	m["/usr/sbin/spctl -a -vv "+f.path] = execx.Result{Err: errors.New("exec: \"/usr/sbin/spctl\": no such file or directory")}
 	r := &execx.Fake{Results: m}
-	rep := scan(context.Background(), r, []root{{dir: appsRoot}})
+	rep := scan(context.Background(), r, []root{{dir: appsRoot}}, noSizes())
 	app := rep.Apps[0]
 	if app.Signed == "未签名" || !strings.HasPrefix(app.Signed, "读不到") {
 		t.Errorf("两个工具都没答时 Signed=%q，必须是「读不到（…）」而不是「未签名」", app.Signed)
@@ -169,7 +175,7 @@ func TestScan_PlistWithoutDisplayNameKeepsFolderName(t *testing.T) {
 	placeApp(t, appsRoot, &f)
 	m := map[string]execx.Result{}
 	f.results(m)
-	rep := scan(context.Background(), &execx.Fake{Results: m}, []root{{dir: appsRoot}})
+	rep := scan(context.Background(), &execx.Fake{Results: m}, []root{{dir: appsRoot}}, noSizes())
 	if rep.Apps[0].Name != "Wireshark" {
 		t.Errorf("Name=%q，目录名兜底被冲掉了", rep.Apps[0].Name)
 	}
@@ -181,7 +187,7 @@ func TestScan_SystemAppsReadOnly(t *testing.T) {
 	placeApp(t, appsRoot, &f)
 	m := map[string]execx.Result{}
 	f.results(m)
-	rep := scan(context.Background(), &execx.Fake{Results: m}, []root{{dir: appsRoot, system: true}})
+	rep := scan(context.Background(), &execx.Fake{Results: m}, []root{{dir: appsRoot, system: true}}, noSizes())
 	app := rep.Apps[0]
 	if !app.System || app.Removable {
 		t.Error("系统应用必须 system=true 且永远不给卸载选项")
@@ -201,7 +207,7 @@ func TestScan_DuplicatesAcrossRoots(t *testing.T) {
 	m := map[string]execx.Result{}
 	old.results(m)
 	neu.results(m)
-	rep := scan(context.Background(), &execx.Fake{Results: m}, []root{{dir: r1}, {dir: r2}})
+	rep := scan(context.Background(), &execx.Fake{Results: m}, []root{{dir: r1}, {dir: r2}}, noSizes())
 	if len(rep.Duplicates) != 1 || len(rep.Duplicates[0]) != 2 {
 		t.Fatalf("该报出一组两份额外安装，got %+v", rep.Duplicates)
 	}
@@ -226,7 +232,7 @@ func TestScan_UnreadableRootGoesToErrors(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root 无视模式位，这条只在普通用户下测")
 	}
-	rep := scan(context.Background(), &execx.Fake{}, []root{{dir: blocked}})
+	rep := scan(context.Background(), &execx.Fake{}, []root{{dir: blocked}}, noSizes())
 	if len(rep.Apps) != 0 || len(rep.Errors) != 1 || !strings.Contains(rep.Errors[0], "读不到目录") {
 		t.Fatalf("读不动的目录该落进 Errors：%+v", rep.Errors)
 	}
@@ -234,7 +240,7 @@ func TestScan_UnreadableRootGoesToErrors(t *testing.T) {
 		t.Errorf("Line 要数出整体失败：%q", rep.Line)
 	}
 	// 压根不存在的 ~/Applications 不是失败：安静跳过，不吓人。
-	rep2 := scan(context.Background(), &execx.Fake{}, []root{{dir: filepath.Join(dir, "never-created")}})
+	rep2 := scan(context.Background(), &execx.Fake{}, []root{{dir: filepath.Join(dir, "never-created")}}, noSizes())
 	if len(rep2.Errors) != 0 {
 		t.Errorf("不存在的目录不该报错：%+v", rep2.Errors)
 	}

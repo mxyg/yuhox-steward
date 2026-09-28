@@ -148,7 +148,7 @@ final class Model: ObservableObject {
                     then?()
                 }
             } else if page == "C" {
-                self.loadDisk(dupes: false, then)
+                self.loadDisk(then)
             } else if page == "D" {
                 self.loadApps(then)
             } else if page == "E" {
@@ -202,15 +202,30 @@ final class Model: ObservableObject {
         }
     }
 
-    /// C 页那一趟读。两条路共用一份报告，差别只在带不带 --dupes：
-    /// 找重复要把整棵树走一遍再对同大小的文件算哈希，比 du 那一趟更贵，
-    /// 所以它只跟「查一次重复」那颗按钮走，不混进每次刷新。
-    func loadDisk(dupes: Bool, _ then: (() -> Void)? = nil) {
+    /// C 页进页那一路：读上一趟存下来的实测。这一趟在本机是几百毫秒，所以它跟着进页取。
+    /// 为什么不再现扫：完整一趟 du + find 本机满载实测 230 秒，比界面等得起的 25 秒长一个量级，
+    /// 把它放在进页上，屏幕上永远只有"正在加载"或者一片空白。
+    func loadDisk(_ then: (() -> Void)? = nil) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let dr = Core.disk()
+            DispatchQueue.main.async {
+                self.diskRead = dr
+                then?()
+            }
+        }
+    }
+
+    /// 那颗「扫一趟」/「重新扫」。dupes=true 才带上 --dupes：
+    /// 找重复要把整棵树走一遍再对同大小的文件算哈希，比扫盘更久，所以它只跟那颗按钮走。
+    /// 跑之前先立一句"正在扫"：这一趟要几分钟，不喊出来人会把上一轮的数当新的用，
+    /// 也会以为那颗按钮没生效再去按一次——两个核心同时扫同一块盘才是真卡。
+    func rescanDisk(dupes: Bool, _ then: (() -> Void)? = nil) {
         DispatchQueue.main.async {
+            if !self.diskRunning.isEmpty { then?(); return }
             self.diskRunning = dupes ? "正在查重复文件（要把整棵树走一遍，比扫盘更久）" : "正在扫整盘（du）"
         }
         DispatchQueue.global(qos: .userInitiated).async {
-            let dr = Core.disk(dupes: dupes)
+            let dr = Core.diskScan(dupes: dupes)
             DispatchQueue.main.async {
                 self.diskRunning = ""
                 self.diskRead = dr
@@ -315,8 +330,27 @@ final class Model: ObservableObject {
         case "B":
             return one("procs", procsRead) { $0.apps.count + $0.procs.count }
                 + " " + one("boot", bootRead) { $0.items.count }
-        case "C": return one("disk", diskRead) { $0.entries.count + $0.large.count }
-        case "D": return one("apps", appsRead) { $0.apps.count }
+        case "C":
+            // C 页有两种都算正常的形状：有上一趟的实测（表里有行），和这台机器还没扫过
+            // （表是空的，但屏幕上印的是"还没扫过"那句，不是"这台机器没垃圾"）。
+            // 光数行分不出这两者——只报 0 行的判据会把后者当事故、把前者当常态，
+            // 所以这里把「这一页的数是哪来的」单独报一条。
+            var s = one("disk", diskRead) { $0.entries.count + $0.large.count }
+            switch diskRead {
+            case .value(let d):
+                s += " diskScan=" + (d.hasScan ? (d.fromCache ? "上一趟" : "刚扫的") : "没扫过")
+            case .broken: break   // 塌了的原因 one() 已经原样带出来了，这儿不重复判
+            case .none: s += " diskScan=没取"
+            }
+            return s
+        case "D":
+            // 光数行分不出这一页的三档：149 行在"全部当场量""大部分用上次实测""存档塌了"
+            // 三档里一模一样，而这一页要给人看的正是「这些字节数是哪来的」。所以把屏幕上
+            // 那句原话（sizesLine，界面自己算的）一起报回来 —— 报字段不行：判据就得在脚本里
+            // 把界面那句话重算一遍，那等于没判界面。
+            var s = one("apps", appsRead) { $0.apps.count }
+            if case .value(let a) = appsRead { s += " appsSrc=" + oneLine(a.sizesLine) }
+            return s
         case "E": return one("net", netRead) { $0.talk.count }
         case "I":
             return one("hw", hwRead) {
@@ -781,6 +815,10 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             // buttons 数不到 SwiftUI 的 Button（实测整窗 0 个），controls 又数不到原生的那颗开关
             // （G 页那颗 Toggle 实测 buttons=1 controls=0）。两通道各瞎一半，判"有没有控件"必须两个都看。
             "controls=\(Self.countIds(root, prefix: "ctl-"))",
+            // C 页单独数一颗：这一页有两种都算正常的形状（有上一趟的实测 / 这台机器还没扫过），
+            // 差别就在"有没有那一张带勾选框与回收按钮的表"。views 分不出（实测两种都 100 上下），
+            // reads 只说核心的答到没到，都不等于人看见的是哪一张卡。
+            "ctl_c=\(Self.countIds(root, prefix: "ctl-c-"))",
             // 屏幕上真铺出来几行结论：数的是每行那颗状态点（chip- 身份的真 NSView）。
             // 为什么要有这一行：reads= 取的是 model 里那份数据，它只证明"核心的答到界面了"，
             // 不证明"人看见了"——数据到了却没铺进树，reads 照样报 7 行。

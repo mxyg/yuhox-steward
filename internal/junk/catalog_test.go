@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -301,6 +302,76 @@ func TestCatalog_长清单截断但数字全量(t *testing.T) {
 		if !strings.Contains(found, want) {
 			t.Fatalf("截断说明缺 %q：%q", want, found)
 		}
+	}
+}
+
+// Test空间地图每条各占一次du 钉住 Solo 分组。
+//
+// 为什么要钉这一条：合批看着只是「省几个进程」，但这台机器上 du 的输出是块缓冲的——
+// 一批里有一条没扫完就被预算掀掉，**已经扫完的那几条的行也一起没了**。
+// 本机 2026-09-28 实测：把 Caches（24 秒）和 Containers（>5 分钟）放一批、25 秒叫停，
+// 收回来的行数是 0。表现是整节空间地图永远印「没轮到它」，而数字全在缓存里躺着。
+// 这个测试盯的正是「谁和谁合批」，不是数字本身。
+func Test空间地图每条各占一次du(t *testing.T) {
+	home, s := tempHome(t)
+	m := runCatalog(t, home, s)
+
+	owner := map[string]string{}
+	var rootKeys []string
+	for _, e := range m.Entries {
+		if !strings.HasPrefix(e.Key, "root.") {
+			continue
+		}
+		rootKeys = append(rootKeys, e.Key)
+		for _, p := range e.Paths {
+			owner[p] = e.Key
+		}
+	}
+	if len(rootKeys) < 8 {
+		t.Fatalf("空间地图只出了 %d 条，这个测试就没东西可钉（有的键：%s）", len(rootKeys), keysOf(m))
+	}
+
+	// 1) 一次 du 里不许出现两条不同的 root.*。同一 key 自己的几个候选（root.logstore
+	//    的 /var/log + ~/Library/Logs）算一条，那是同一个东西。
+	for _, b := range s.duBatches {
+		seen := map[string]bool{}
+		for _, p := range b {
+			if k, ok := owner[p]; ok {
+				seen[k] = true
+			}
+		}
+		if len(seen) > 1 {
+			var who []string
+			for k := range seen {
+				who = append(who, k)
+			}
+			sort.Strings(who)
+			t.Fatalf("一次 du 合进了 %d 条空间地图的根（%s）：合批里慢的那条会把整批的数一起带走\n\t这批参数：%s",
+				len(seen), strings.Join(who, "、"), strings.Join(b, " "))
+		}
+	}
+
+	// 2) 反过来说，修这个不许修成「每条路径各起一次 du」：du 是 IO 密集型，
+	//    进程数从十来个变成九十个会把客户机器打成瓶颈（catalog.go 的 duParallel 说的就是这个）。
+	//    合批的批数上界 = 固定那四组（dev/tools/caches/modules）各一批；
+	//    把 Solo 套到全部条目上时，光是缓存清单和 node_modules 就各占一批，立刻越过上界。
+	var merged int
+	for _, b := range s.duBatches {
+		hasRoot := false
+		for _, p := range b {
+			if _, ok := owner[p]; ok {
+				hasRoot = true
+			}
+		}
+		if !hasRoot {
+			merged++
+		}
+	}
+	if merged > 4 {
+		t.Fatalf("不含空间地图的合批出现了 %d 批，上界 4（四个固定组各一批）——合批没在工作，等于每条路径各起一个 du 进程", merged)
+	}
+	if merged == 0 {
+		t.Fatal("一批合批都没有：那 groups 那套分组机制是白写的")
 	}
 }
 

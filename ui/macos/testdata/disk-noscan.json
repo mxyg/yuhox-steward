@@ -1,0 +1,23 @@
+{
+  "entries": [],
+  "large": [],
+  "dupes": [],
+  "snapshots": [],
+  "snapNote": "",
+  "largeNote": "",
+  "dupNote": "",
+  "volumeTotal": 1995218165760,
+  "volumeFree": 964466024448,
+  "volumeMeasured": true,
+  "volumeErr": "",
+  "errors": [],
+  "dupRan": false,
+  "hasScan": false,
+  "fromCache": false,
+  "scannedAt": "0001-01-01T00:00:00Z",
+  "scannedAtText": "",
+  "scanAge": "",
+  "scanNote": "这台机器上我们还没扫过（点「扫一趟」才会有数）",
+  "line": "卷上还剩 898.2 GiB；但那张垃圾表还没有数：这台机器上我们还没扫过（点「扫一趟」才会有数）。按「扫一趟」跑完才敢报能腾多少——现在报 0 是假的。",
+  "tookMs": 0
+}

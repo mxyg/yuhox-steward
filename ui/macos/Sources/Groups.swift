@@ -226,7 +226,8 @@ struct LargeRow: Codable, Identifiable {
 struct DiskReport: Codable {
     enum K: String, CodingKey {
         case entries, large, dupes, snapshots, snapNote, volumeTotal, volumeFree,
-             volumeMeasured, volumeErr, errors, line, tookMs, dupRan
+             volumeMeasured, volumeErr, errors, line, tookMs, dupRan,
+             hasScan, fromCache, scannedAtText, scanAge, scanNote
     }
     let entries: [JunkRow]
     let large: [LargeRow]
@@ -244,6 +245,13 @@ struct DiskReport: Codable {
     /// 「这一趟到底查没查重复」。没有这个字段，dupes 空数组会被读成「这台机器没有重复文件」，
     /// 而真实情况多半是根本没跑那一趟 —— 找重复要把整棵树走一遍，只在人按那颗按钮时跑。
     let dupRan: Bool
+    /// 这一份整盘实测是什么时候的。完整一趟在本机要 230 秒（比界面等得起的 25 秒长得多），
+    /// 所以进页读的是上一趟存下来的读数；不把时间一起印出来，人就会拿三天前的表当现状。
+    let hasScan: Bool
+    let fromCache: Bool
+    let scannedAtText: String
+    let scanAge: String
+    let scanNote: String
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
@@ -262,6 +270,23 @@ struct DiskReport: Codable {
         // 缺这个字段一律按「没查」处理：默认值要选那句假话最少的一边
         // （说成「查过、没有」= 告诉用户这台机器没有重复文件，而它多半有一堆）。
         dupRan = try c.decodeIfPresent(Bool.self, forKey: .dupRan) ?? false
+        // 同理，缺 hasScan 按「没有可用的实测」处理：反过来就是拿一张空表说"这台机器很干净"。
+        hasScan = try c.decodeIfPresent(Bool.self, forKey: .hasScan) ?? false
+        fromCache = try c.decodeIfPresent(Bool.self, forKey: .fromCache) ?? false
+        scannedAtText = try c.decodeIfPresent(String.self, forKey: .scannedAtText) ?? ""
+        scanAge = try c.decodeIfPresent(String.self, forKey: .scanAge) ?? ""
+        scanNote = try c.decodeIfPresent(String.self, forKey: .scanNote) ?? ""
+    }
+
+    /// 抬头那句「这一页的数是哪来的」：时间、隔多久、当场扫的还是上一趟的，全由核心算好，
+    /// 界面只搬。三条都不空的时候它最长，但空的时候必须有一句话，不然人就不知道表为什么是空的。
+    var provenance: String {
+        if !hasScan {
+            return scanNote.isEmpty ? "这台机器上还没扫过（按「扫一趟」才会有数）" : scanNote
+        }
+        let when = scannedAtText.isEmpty ? "时间读不到" : scannedAtText
+        let age = scanAge.isEmpty ? "隔多久读不到" : scanAge
+        return fromCache ? "上一趟扫描（\(when)，\(age)）的实测" : "这一趟刚扫完（\(when)）"
     }
 }
 
@@ -575,10 +600,16 @@ extension Core {
     static func boot() -> Read<BootReport> {
         read(["boot", "--json"], { (try? JSONDecoder().decode(BootReport.self, from: $0)) })
     }
-    /// dupes=true 才带上 --dupes：找重复要把整棵树走一遍再哈希，
-    /// 让它跟着每次「重新扫」跑等于每次刷新都在客户机上开一趟分钟级 IO。
-    static func disk(dupes: Bool = false) -> Read<DiskReport> {
-        var args = ["disk", "--json"]
+    /// 进页那一路：读上一趟存下来的实测（本机一趟完整扫描 230 秒，界面等不起）。
+    /// 这一路不扫盘，所以它跟着每次进页取；没有缓存时核心回"还没扫过"，界面照印。
+    static func disk() -> Read<DiskReport> {
+        read(["disk", "--json"], { (try? JSONDecoder().decode(DiskReport.self, from: $0)) })
+    }
+    /// 那颗「扫一趟」/「重新扫」：真走 du 与 find，跑完把实测存下来。
+    /// dupes=true 才带上 --dupes：找重复要把整棵树走一遍再哈希，比扫盘更久，
+    /// 让它跟着每次刷新跑等于每次都在客户机上开一趟分钟级 IO。
+    static func diskScan(dupes: Bool) -> Read<DiskReport> {
+        var args = ["disk", "scan", "--json"]
         if dupes { args.append("--dupes") }
         return read(args, { (try? JSONDecoder().decode(DiskReport.self, from: $0)) })
     }
@@ -655,6 +686,7 @@ struct AppRow: Codable, Identifiable {
 struct AppsReport: Codable {
     enum K: String, CodingKey {
         case apps, duplicates, errors, line, tookMs, systemCount, userCount
+        case sizesFresh, sizesReused, sizesNote
     }
     let apps: [AppRow]
     let duplicates: [[AppRow]]
@@ -663,6 +695,12 @@ struct AppsReport: Codable {
     let tookMs: Int64
     let systemCount: Int
     let userCount: Int
+    /// 体积那一列的来路。du 是这一路唯一按包体积走的命令，也是它慢的原因，
+    /// 所以界面必须说清"几个是刚才量的、几个是那个包没动过的上次实测"，
+    /// 以及存档出问题时那句原话（不许把一次读不出来显示成"没什么可复用的"）。
+    let sizesFresh: Int
+    let sizesReused: Int
+    let sizesNote: String
 
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
@@ -673,6 +711,19 @@ struct AppsReport: Codable {
         tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
         systemCount = try c.decodeIfPresent(Int.self, forKey: .systemCount) ?? 0
         userCount = try c.decodeIfPresent(Int.self, forKey: .userCount) ?? 0
+        sizesFresh = try c.decodeIfPresent(Int.self, forKey: .sizesFresh) ?? 0
+        sizesReused = try c.decodeIfPresent(Int.self, forKey: .sizesReused) ?? 0
+        sizesNote = try c.decodeIfPresent(String.self, forKey: .sizesNote) ?? ""
+    }
+
+    /// 「这一页的体积是哪来的」那一句。数全部由核心算，这儿只把它们排成人话。
+    /// 顺序有讲究：存档出问题时先说原话 —— 那时"0 个复用"不是这台机器没什么可省的，
+    /// 是我们没能用上存档，两件事混在一句里就会把人引到错的结论上。
+    var sizesLine: String {
+        if !sizesNote.isEmpty { return sizesNote }
+        if sizesFresh + sizesReused == 0 { return "这一趟一个体积都没量到（那些格子按读不到处理，不是 0 字节）" }
+        if sizesReused == 0 { return "\(sizesFresh) 个全部当场量（这台机器上还没留下实测）" }
+        return "\(sizesReused) 个用的是包没动过的上次实测、\(sizesFresh) 个当场量"
     }
 }
 

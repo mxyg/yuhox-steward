@@ -50,18 +50,26 @@ type Report struct {
 	Errors     []string `json:"errors"`
 	Line       string   `json:"line"`
 	TookMs     int64    `json:"tookMs"`
+	// 这一路的耗时几乎全是 du（见 sizes.go 里那笔实测），所以体积的来路必须单独报：
+	// 哪些是这一趟真走文件树量到的，哪些是"那个包没动过、用的是上次的实测"。
+	SizesFresh  int    `json:"sizesFresh"`
+	SizesReused int    `json:"sizesReused"`
+	SizesNote   string `json:"sizesNote"`
 }
 
 // List 扫四个标准安装位置。单个应用读砸只会让它自己带着「读不到」出场，
 // 不许把它从清单里抹掉——抹掉等于告诉用户这台机器上没有它。
-func List(ctx context.Context, r execx.Runner, home string) (Report, error) {
+//
+// sizesPath 是体积实测的存档位置（空 = 每次都当场量，见 sizes.go）。存档里放的是这台机器
+// 自己的路径与字节数，所以它不进仓库、不带任何身份，只落在用户配置目录里。
+func List(ctx context.Context, r execx.Runner, home, sizesPath string) (Report, error) {
 	roots := []root{
 		{dir: "/Applications"},
 		{dir: "/Applications/Utilities"},
 		{dir: filepath.Join(home, "Applications")},
 		{dir: "/System/Applications", system: true}, // 只读扫描，标系统应用
 	}
-	rep := scan(ctx, r, roots)
+	rep := scan(ctx, r, roots, newSizeStore(sizesPath))
 	if len(rep.Apps) == 0 && len(rep.Errors) > 0 {
 		return rep, fmt.Errorf("一个应用都没能读到：%s", strings.Join(rep.Errors, "；"))
 	}
@@ -73,7 +81,7 @@ type root struct {
 	system bool
 }
 
-func scan(ctx context.Context, r execx.Runner, roots []root) Report {
+func scan(ctx context.Context, r execx.Runner, roots []root, sizes *sizeStore) Report {
 	t0 := time.Now()
 	var rep Report
 	type target struct {
@@ -111,7 +119,7 @@ func scan(ctx context.Context, r execx.Runner, roots []root) Report {
 		go func() {
 			defer wg.Done()
 			for j := range next {
-				apps[j] = readApp(ctx, r, jobs[j].path, jobs[j].system)
+				apps[j] = readApp(ctx, r, jobs[j].path, jobs[j].system, sizes)
 			}
 		}()
 	}
@@ -122,13 +130,19 @@ func scan(ctx context.Context, r execx.Runner, roots []root) Report {
 	wg.Wait()
 	rep.Apps = apps
 	rep.Duplicates = findDuplicates(rep.Apps)
+	fresh, reused, note := sizes.tally()
+	rep.SizesFresh, rep.SizesReused = fresh, reused
+	if note == "" {
+		note = sizes.save()
+	}
+	rep.SizesNote = note
 	rep.Line = summaryLine(rep)
 	rep.TookMs = time.Since(t0).Milliseconds()
 	sort.Slice(rep.Apps, func(i, j int) bool { return strings.ToLower(rep.Apps[i].Name) < strings.ToLower(rep.Apps[j].Name) })
 	return rep
 }
 
-func readApp(ctx context.Context, r execx.Runner, path string, system bool) App {
+func readApp(ctx context.Context, r execx.Runner, path string, system bool, sizes *sizeStore) App {
 	app := App{
 		Name:   strings.TrimSuffix(filepath.Base(path), ".app"),
 		Path:   path,
@@ -165,7 +179,7 @@ func readApp(ctx context.Context, r execx.Runner, path string, system bool) App 
 		// 有的 plist（本机 Android Emulator）是能读的，只是压根没写 id。
 		app.Signed = "读不到（没拿到 bundle id，签名没查）"
 		app.Arch = "读不到（拿不到可执行文件名）"
-		measure(ctx, r, &app)
+		measure(ctx, r, &app, exeName, sizes)
 		// 身份都读不全的东西不敢替用户判断它能不能删：留在清单里，但只提供报告。
 		app.Removable = false
 		if !system {
@@ -209,17 +223,27 @@ func readApp(ctx context.Context, r execx.Runner, path string, system bool) App 
 		app.Arch = out
 	}
 
-	measure(ctx, r, &app)
+	measure(ctx, r, &app, exeName, sizes)
 	app.Removable = decideRemovable(&app)
 	return app
 }
 
 // measure 用 du 量真实体积。du 拒读（权限、盘睡了）时 Measured=false，
 // Bytes 留 0 但界面上必须配「没量到」的标记，不许被读成 0 字节。
-func measure(ctx context.Context, r execx.Runner, app *App) {
+//
+// 先问存档：那两个指纹（Info.plist 与包内可执行文件的 mtime+size）原样对上，说明这个包
+// 自上次量过之后没动过，du 再走一遍只会得到同一个数（本机实测这一步值 14.7 秒）。
+// 指纹拿不到（plist 读砸、CFBundleExecutable 缺失、stat 失败）就不许命中，老老实实当场量。
+func measure(ctx context.Context, r execx.Runner, app *App, exeName string, sizes *sizeStore) {
+	plistSig, exeSig := bundleSigs(app.Path, exeName)
+	if b, ok := sizes.hit(app.Path, plistSig, exeSig); ok {
+		app.Bytes, app.Measured = b, true
+		return
+	}
 	out, se, err := r.Run(ctx, "/usr/bin/du", "-sk", app.Path)
 	if n, derr := ParseDU(out); derr == nil {
 		app.Bytes, app.Measured = n, true
+		sizes.record(app.Path, plistSig, exeSig, n)
 		return
 	}
 	app.Measured = false
@@ -441,6 +465,14 @@ func summaryLine(rep Report) string {
 	}
 	if nNoSign > 0 {
 		line += fmt.Sprintf("；%d 个的签名读不到", nNoSign)
+	}
+	// 体积的来路自己报名。这一路的耗时几乎全是 du（见 sizes.go 那笔实测），把
+	// 「刚才走文件树量到的」和「那个包没动过、用的是上次的实测」混在一列里，
+	// 用户无从判断这一屏是几点的数。存档出问题时两个数照印、后面补那句原话：
+	// 只印原因不印数，界面就说不清这一屏到底有几个数是当场量出来的。
+	line += fmt.Sprintf("；体积 %d 个当场量、%d 个用的是包没动过的上次实测", rep.SizesFresh, rep.SizesReused)
+	if rep.SizesNote != "" {
+		line += "（" + rep.SizesNote + "）"
 	}
 	if nNoPlist > 0 {
 		line += fmt.Sprintf("；%d 个的 Info.plist 读不到或不全", nNoPlist)

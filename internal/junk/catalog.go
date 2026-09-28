@@ -63,7 +63,15 @@ type specDef struct {
 	// brew/npm 这类要问命令本身的位置用 true；静态目录不用（不存在就是不存在，那是读数）。
 	AbsentMeansUnknown bool
 	AbsentNote         string
+
+	// Solo：这一条自己占一组（自己一次 du），不跟同组别的路径合批。
+	// 合批省下的进程数是有代价的：du 的输出块缓冲，一条没读完就把进程掀掉，
+	// 同批里**已经读完的那些**的行也一起没了——见 specs_darwin.go 里实测那一段。
+	Solo bool
 }
+
+// soloGroup 是 Solo 那些条目的组号起点：按编目表里的下标各给一个，不与上面那五组相撞。
+const soloGroup = 1000
 
 // Catalog 一次产出磁盘空间地图 + 开发垃圾编目。
 //
@@ -90,10 +98,18 @@ func Catalog(ctx context.Context, r execx.Runner, home string) (Map, error) {
 	}
 	m.Errors = append(m.Errors, notes...)
 
-	// 按组攒路径：同一组一次 du 进程全量。
+	// 按组攒路径：同一组一次 du 进程全量；标了 Solo 的那几条各占一组（原因见 specs_darwin.go）。
 	byGroup := map[int][]string{}
-	for _, s := range specs {
-		byGroup[s.Group] = append(byGroup[s.Group], s.Paths...)
+	groupOf := make([]int, len(specs))
+	groupWho := map[int]string{}
+	for i, s := range specs {
+		g := s.Group
+		if s.Solo {
+			g = soloGroup + i
+			groupWho[g] = "空间地图「" + s.Key + "」"
+		}
+		groupOf[i] = g
+		byGroup[g] = append(byGroup[g], s.Paths...)
 	}
 	groups := make([]int, 0, len(byGroup))
 	for g := range byGroup {
@@ -134,12 +150,16 @@ func Catalog(ctx context.Context, r execx.Runner, home string) (Map, error) {
 	wg.Wait()
 	for _, g := range groups {
 		if n := groupLog[g]; n != "" {
-			m.Errors = append(m.Errors, fmt.Sprintf("批量 du（第 %d 组）：%s", g, n))
+			who := groupWho[g]
+			if who == "" {
+				who = fmt.Sprintf("批量 du 第 %d 组", g)
+			}
+			m.Errors = append(m.Errors, who+"："+n)
 		}
 	}
 
-	for _, s := range specs {
-		m.Entries = append(m.Entries, buildEntry(s, readings[s.Group]))
+	for i, s := range specs {
+		m.Entries = append(m.Entries, buildEntry(s, readings[groupOf[i]]))
 	}
 
 	// Time Machine 本地快照：单独一条，只报「有几个、叫什么」。
@@ -170,6 +190,14 @@ func volumeReading(home string) (total, free uint64, measured bool, errStr strin
 		return 0, 0, false, err.Error() // 量不到时 measured=false：0 会被读成「盘满了」
 	}
 	return t, f, true, ""
+}
+
+// VolumeReading 是 volumeReading 的门面：给"不扫盘也要能报卷上剩多少"那一路用。
+//
+// 为什么单独开一个口：卷余量走的是 statfs，跟 du 不是一个量级的贵。C 页即使还没有
+// 一份扫描缓存，这一条照样能当场读；而那张垃圾表必须等扫完，两者不许混成一句"读不到"。
+func VolumeReading(home string) (total, free uint64, measured bool, errStr string) {
+	return volumeReading(home)
 }
 
 // measureGroup 一次 du 量一批路径，并把 stderr **归因到具体哪一条**。

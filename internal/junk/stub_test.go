@@ -35,11 +35,24 @@ type stub struct {
 	answersErr  error
 
 	calls []string
+	// 每一次 du 各拿到哪几条路径。记这个是为了钉住「谁和谁合批」：
+	// 合批本身是省进程的，但空间地图那几条不许合（见 specs_darwin.go 里那段实测）。
+	duBatches [][]string
 }
 
 func (s *stub) Run(ctx context.Context, name string, args ...string) (string, string, error) {
 	s.mu.Lock()
 	s.calls = append(s.calls, strings.TrimSpace(name+" "+strings.Join(args, " ")))
+	if filepath.Base(name) == "du" {
+		// args 是共享切片，桩返回后调用方可能复用；这里存一份快照才敢在测试里比对。
+		batch := make([]string, 0, len(args))
+		for _, a := range args {
+			if a != "-sk" {
+				batch = append(batch, a)
+			}
+		}
+		s.duBatches = append(s.duBatches, batch)
+	}
 	s.mu.Unlock()
 
 	switch filepath.Base(name) {

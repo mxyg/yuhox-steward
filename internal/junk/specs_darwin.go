@@ -60,6 +60,18 @@ func specsFor(ctx context.Context, r execx.Runner, home string) ([]specDef, []st
 			Paths: []string{"/var/log", joinHome(home, "Library/Logs")},
 			Why:   "排障时唯一的现场记录。macOS 自己会轮转，删了只是让下次出问题查不到，所以只报数。"},
 	)
+	// 空间地图这九条各自占一次 du（Solo）。理由是本机实测到的一个硬事实：
+	// `du -sk 一批路径` 的输出是块缓冲的，一条没量完就把进程掀掉时，
+	// **同批里已经量完的那些行也一起没了**——2026-09-28 把 Caches(24 秒) 与 Containers(>5 分钟)
+	// 放一批、25 秒掀掉，收到的行数是 0。合批因此不是"慢的那条没数"，而是整节空间地图永远空白
+	//（本机上一趟 213 秒的扫描就是这么把 root.* 九条全读成"没轮到它"的）。
+	// 摊开成一条一坨之后：慢的那条只砸自己，其余八条拿到的是真数。
+	// 按 key 前缀认（不按位置）：往后谁再往这张表里插条目，不该被这一句顺手带走。
+	for i := range specs {
+		if strings.HasPrefix(specs[i].Key, "root.") {
+			specs[i].Solo = true
+		}
+	}
 
 	// —— 2. 开发垃圾编目：真实痛点最集中的一节 ——
 	specs = append(specs,

@@ -3,6 +3,8 @@ package apps
 import (
 	"context"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -22,12 +24,29 @@ func TestList_Live(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	rep, err := List(ctx, execx.Real{}, home)
+	// 存档指向临时目录：这一趟既走完整的"量到→落盘"通路，又绝不往用户的
+	// 真配置目录里写东西（真机上跑测试不该改动产品自己的数据）。
+	rep, err := List(ctx, execx.Real{}, home, filepath.Join(t.TempDir(), "app-sizes.json"))
 	if err != nil {
 		t.Fatalf("List 在真机上失败：%v", err)
 	}
 	if len(rep.Apps) < 5 {
 		t.Fatalf("真机不可能少于 5 个应用，got %d（roots 读不到：%v）", len(rep.Apps), rep.Errors)
+	}
+	// 这是一台机器上的第一份存档（临时目录里本来没东西），所以每一个量到的体积
+	// 都该记在"当场量"那一栏；出现 reused>0 或 fresh 少于量到的个数，就是命中条件撒了谎。
+	var nMeasured int
+	for _, a := range rep.Apps {
+		if a.Measured {
+			nMeasured++
+		}
+	}
+	if rep.SizesReused != 0 || rep.SizesFresh != nMeasured {
+		t.Errorf("第一趟存档：fresh=%d reused=%d，量到 %d 个（应 fresh=%d、reused=0）；note=%q",
+			rep.SizesFresh, rep.SizesReused, nMeasured, nMeasured, rep.SizesNote)
+	}
+	if !strings.Contains(rep.Line, "体积 "+strconv.Itoa(nMeasured)+" 个当场量") {
+		t.Errorf("总结句没报体积来路：%q", rep.Line)
 	}
 	var bigOne bool
 	for _, a := range rep.Apps {

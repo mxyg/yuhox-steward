@@ -1,0 +1,99 @@
+{
+  "entries": [
+    {
+      "key": "root.caches",
+      "name": "用户缓存（~/Library/Caches）",
+      "paths": [
+        "/Users/example/Library/Caches"
+      ],
+      "bytes": 39236816896,
+      "measured": false,
+      "why": "各个应用留下的可再生数据。这一行是缓存区的总量，真正敢动手的是下面按条目摊开的那些——整坨搬走会把正在运行的应用的缓存目录连根拔掉。",
+      "reclaim": "report-only",
+      "note": "Caches：读不到（权限）：com.apple.HomeKit: Operation not permitted；CloudKit: Operation not permitted；com.apple.Safari: Operation not permitted（同类还有 4 条）"
+    },
+    {
+      "key": "root.appsupport",
+      "name": "应用数据（~/Library/Application Support）",
+      "paths": [
+        "/Users/example/Library/Application Support"
+      ],
+      "bytes": 104237105152,
+      "measured": false,
+      "why": "应用的账号、配置、数据库、离线包都在这里。聊天软件的记录、浏览器书签都算这一节，删了回不来。",
+      "reclaim": "report-only",
+      "note": "Application Support：读不到（权限）：MobileSync: Operation not permitted；CallHistoryTransactions: Operation not permitted；CloudDocs: Operation not permitted（同类还有 10 条）"
+    },
+    {
+      "key": "dev.deriveddata",
+      "name": "Xcode 构建中间产物（DerivedData）",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/DerivedData"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "全是编译出来的中间物：索引、产物、日志。搬走不丢源码，代价是每个工程下一次构建要全量重编（大工程慢几分钟）。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "cache.Homebrew",
+      "name": "缓存条目：Homebrew",
+      "paths": [
+        "/Users/example/Library/Caches/Homebrew"
+      ],
+      "bytes": 621879296,
+      "measured": true,
+      "why": "这是 Homebrew 留下的可再生缓存：搬走后应用会自己重新生成，代价是首次启动/首次加载变慢。动手前请先退出对应应用，否则可能留下半截缓存索引。",
+      "reclaim": "trash"
+    },
+    {
+      "key": "nodemodules.JL1.0/Ahri/node_modules",
+      "name": "node_modules：JL1.0/Ahri/node_modules",
+      "paths": [
+        "/Users/example/JL1.0/Ahri/node_modules"
+      ],
+      "bytes": 1935757312,
+      "measured": true,
+      "why": "这是工程 JL1.0/Ahri/node_modules 的依赖树：搬走后项目还能跑，但要重新 npm/yarn/pnpm install（需要网络，且 lockfile 得在）。",
+      "reclaim": "trash"
+    }
+  ],
+  "large": [
+    {
+      "path": "/Users/example/乐居/老年大学/20240704比赛/0814-我们的美好生活-盘锦宝石花乐居辽河油田老年大学.mp4",
+      "bytes": 6343734109,
+      "modTime": "2024-09-10T17:29:59+08:00"
+    },
+    {
+      "path": "/Users/example/乐居/2024年会/全程2小时内.mp4",
+      "bytes": 3466619828,
+      "modTime": "2024-02-08T11:46:44+08:00"
+    }
+  ],
+  "dupes": [],
+  "snapshots": [
+    "com.apple.os.update-77F6933FD152793B4686A6289294AB2E4FB4DF86BBECF82D3D0CB3E72450D35F4E8C720F15EE29AC6E2F73865EAE1C0E",
+    "com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9"
+  ],
+  "snapNote": "共 3 个本地快照。删除这些快照需要管理员权限；本机 sudo 会要求输入密码，这个程序不会替你输，所以只报告不动手。",
+  "largeNote": "大文件那一趟：这一趟在 20s 处只扫到了这些（20 条），未扫完——这个数偏小，不是全量：到预算时间主动停的；另有 1 处读不到（权限），没算进来",
+  "dupNote": "",
+  "volumeTotal": 1995218165760,
+  "volumeFree": 964443807744,
+  "volumeMeasured": true,
+  "volumeErr": "",
+  "errors": [
+    "空间地图（root.*）与开发垃圾编目（dev.*/sim.*/cache.*/tool.*）是包含关系，两节相加会重复计数；要总和时间地图那一节就够。",
+    "空间地图「root.containers」：这一趟在 3m0s 处只扫到了这些（du 到 0 条），未扫完——这个数偏小，不是全量"
+  ],
+  "dupRan": false,
+  "hasScan": true,
+  "fromCache": true,
+  "scannedAt": "2026-09-28T07:42:13.059825+08:00",
+  "scannedAtText": "09-28 07:42",
+  "scanAge": "2 分钟前",
+  "scanNote": "",
+  "line": "上一趟扫描（09-28 07:42，2 分钟前）的实测：卷上还剩 898.2 GiB（93 格编目实测）；敢动手的 61 格（非空 54 格）按路径去重合计 57.1 GiB（另有 4 格与已计入的位置重叠，没重复加）；大文件 20 条，重复没查；本地快照 3 个",
+  "tookMs": 206792
+}

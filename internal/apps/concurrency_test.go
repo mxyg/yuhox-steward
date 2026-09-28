@@ -71,7 +71,7 @@ func Test应用读取并发进行(t *testing.T) {
 	placeNApps(t, scanRoot, appWorkers*2)
 	f := &slowFake{per: 20 * time.Millisecond}
 	t0 := time.Now()
-	rep := scan(context.Background(), f, []root{{dir: scanRoot}})
+	rep := scan(context.Background(), f, []root{{dir: scanRoot}}, noSizes())
 	took := time.Since(t0)
 	calls, maxLive := f.snapshot()
 	if len(rep.Apps) != appWorkers*2 {
@@ -103,8 +103,8 @@ func TestList连跑两遍报告一模一样(t *testing.T) {
 		res["/usr/bin/du -sk "+dir] = execx.Result{Stdout: fmt.Sprintf("%d\tApp%02d.app\n", 1000+i, i)}
 	}
 	f := &execx.Fake{Results: res}
-	one := scan(context.Background(), f, []root{{dir: scanRoot}})
-	two := scan(context.Background(), f, []root{{dir: scanRoot}})
+	one := scan(context.Background(), f, []root{{dir: scanRoot}}, noSizes())
+	two := scan(context.Background(), f, []root{{dir: scanRoot}}, noSizes())
 	one.TookMs, two.TookMs = 0, 0
 	a, err := json.Marshal(one)
 	if err != nil {

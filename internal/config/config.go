@@ -19,6 +19,14 @@ type Paths struct {
 	Actions string
 	Run     string
 	Procs   string
+	// DiskScan 是 C 组那一趟扫描的实测落点。它不是配置，是带时间戳的读数：
+	// 本机满载实测一趟 disk 要 230 秒，而界面等不起的那条线是 25 秒，
+	// 所以进页读这一份、扫盘只跟显式那颗按钮走。
+	DiskScan string
+	// AppSizes 是 D 组每个应用包体积的实测落点。和 DiskScan 同一个理由：
+	// 一趟 du 在本机值 14.7 秒（见 internal/apps/sizes.go），界面等不起那条 25 秒的线。
+	// 命中的条件是"那个包没动过"（指纹对得上），不是"缓存还没过期"。
+	AppSizes string
 }
 
 // DataDir：~/Library/Application Support/com.yuhox.steward
@@ -37,6 +45,9 @@ func DataDir() Paths {
 		// 进程登记处：只有我们亲手拉起来/看着退场的进程才进这张表，
 		// B 组的「回收残留」红线靠它区分「我们放下的」与「别人家的」。
 		Procs: filepath.Join(dir, "procs-registry.jsonl"),
+		// 这份东西里全是这台机器的路径，所在目录与文件本身的权限由 junk.SaveScan 钉。
+		DiskScan: filepath.Join(dir, "disk-scan.json"),
+		AppSizes: filepath.Join(dir, "app-sizes.json"),
 	}
 }
 

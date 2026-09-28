@@ -328,12 +328,13 @@ else
   # buttons= 数落成真 NSButton/NSSwitch 的（G 页那颗开关走的是这条）。
   # 上一版只数 buttons=，对自绘卡片全瞎（实测整窗 0 颗）；反过来只数 controls= 又会把
   # G 页那颗真开关判成"没有控件"。两个都是 0 才叫零控件。
-  # 退出定时器不等实采：本机实测 `steward disk` 要 62.8 秒、`steward hw` 要 17 秒，
-  # 所以慢页单独给足秒数 —— 不然 C 页永远读成"探针文件是空的"。
-  PROBE_C=150 PROBE_SLOW=90 PROBE_SECS=45
+  # 退出定时器不等实采：本机实测 `steward hw` 要 17 秒，慢页单独给足秒数 ——
+  # 不然那一页永远读成"探针文件是空的"。
+  # C 页以前要 150 秒，因为进页就跑整盘扫描（实测一趟 213 秒）。现在进页读的是
+  # 上一趟存的实测（实测 0.52 秒），深扫只在人按那颗按钮时才走，所以它跟普通页一样。
+  PROBE_SLOW=90 PROBE_SECS=45
   for p in "${DONEPG[@]}" "${UNDONEPG[@]}"; do
     case "${p}" in
-      C) s="${PROBE_C}" ;;
       I) s="${PROBE_SLOW}" ;;
       *) s="${PROBE_SECS}" ;;
     esac
@@ -363,7 +364,7 @@ else
     elif [ "${NA:-0}" != "10" ]; then
       bad "${p} 页左栏只渲染出 ${NA:-读不到} 行，应为 10"
     elif [ "$(getp "${p}" reads)" != "这一页没有实采" ]; then
-      # 未做页不许去取数：它一取就动盘（disk 那一路 62.8 秒）、起动子进程，
+      # 未做页不许去取数：它一取就动盘（C 页那一路整盘扫描本机实测一趟 213 秒）、起动子进程，
       # 而这些页面上没有一处能看结果的地方 —— 白跑一趟机器。
       bad "${p} 页（未做）却去取了实采：reads=$(getp "${p}" reads)"
     else
@@ -397,6 +398,16 @@ else
       bad "${p} 页台面一格都没铺（surface_lines=${SL:-0}）：页面在，数据不在"
     elif [ -z "${RD}" ] || [ "${RD}" = "这一页没有实采" ]; then
       bad "${p} 页做了却报「这一页没有实采」：reads 通道自己塌了"
+    elif [ "${p}" = C ] && printf '%s' "${RD}" | /usr/bin/grep -q 'diskScan=没扫过'; then
+      # 这台机器还没扫过：屏幕上是一张「这张表还没数」的卡，表是空的，但那是正当形状。
+      # §7 不把它判成事故（两种形状的文案由 §7f 用替身核心钉死），可也不许放过：
+      # 这一档必须仍然给得出那颗「扫一趟」，否则用户进页看到的是一张没有出路的空表。
+      CC="$(getp C ctl_c)"
+      if [ "${CC:-0}" -lt 1 ]; then
+        bad "C 页（没扫过那一档）一颗控件都没有（ctl_c=${CC:-读不到}）：只报「还没数」不给「扫一趟」，这一页是死路"
+      else
+        ok "C 页这台机器还没扫过：印的是「这张表还没数」那张卡，ctl_c=${CC}（带按钮）"
+      fi
     elif emptyRead "${RD}"; then
       # 「核心返了一份空报告」与「核心没答话」「答了但一条都没铺」是第三件事：
       # 它不含"没取/读不到"那些字，落在下面那条 grep 上会被当成过了一页在出数的页。
@@ -571,6 +582,82 @@ else
       bad "§7 那条「0行」的闸抓不到 H 页现在印的句子（reads=${HR}）：措辞一改闸就关上了"
     fi
   fi
+fi
+
+note "7f. C 页四档形状：那份空间报告换成另一种形状时，屏幕上摆的是哪一张卡"
+# §7 那一节吃真核心，而这一页给哪一种形状取决于**这台机器扫没扫过**：
+# 同一份考卷在一台扫过的机器上过的是"表摆全"那一档，在没扫过的机器上过的是"还没数"那一档 ——
+# 也就是说 §7 永远考不到另一档。而这一页最容易做错的两件事恰好都长在另一种形状上：
+# 没扫过时把空表摆出来（旁边那句"敢动手的 0 格"就是"这台机器很干净"的谎）、
+# 扫完确实没找到东西时又退化成"还没扫过"（那颗按钮白占版面）。只能人造。
+# 夹具是从真核心裁下来的三份真读数（disk-cached / disk-noscan / disk-clean），字段一个没改，
+# 只把行裁短、把本机身份换成 /Users/example；disk-garbage 那一档演的是"答回来的不是 JSON"。
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  FIX7F="${UI}/testdata"
+  /bin/chmod +x "${FIX7F}/fake-core.sh"
+  printf 'protecting' > "${WORK}/fake7f-state"
+  for c in "cached:disk-cached.json" "noscan:disk-noscan.json" \
+           "clean:disk-clean.json" "nojson:disk-garbage.txt"; do
+    name="${c%%:*}"; fx="${c#*:}"
+    if [ ! -f "${FIX7F}/${fx}" ]; then
+      printf 'BAD %s 档的夹具不存在：%s（加了档忘了配考卷）\n' "${name}" "${fx}" \
+        > "${WORK}/c_${name}.txt"
+      continue
+    fi
+    # 其余几路一律给"正常"那份夹具：这一节只考 C 页，别的路塌了会去改左栏那颗点与台面那几格，
+    # 数出来的 views 与控件就说不清是谁的锅。
+    STEWARD_PROBE_OUT="${WORK}/c_${name}.txt" \
+    STEWARD_CORE="${FIX7F}/fake-core.sh" FAKE_STATE="${WORK}/fake7f-state" \
+    FAKE_STATS="${FIX7F}/stats-ok.json" FAKE_HIST="${FIX7F}/history-ok.json" \
+    FAKE_LEDGER="${FIX7F}/ledger-mixed.json" FAKE_CHECK="${FIX7F}/check-ok.json" \
+    FAKE_WINDOWS="${FIX7F}/windows-ok.json" FAKE_DISK="${FIX7F}/${fx}" \
+      "${SW}" --window-probe 12 --page C >"${WORK}/c_${name}.log" 2>&1
+  done
+  J7F="${WORK}/j7f.txt"
+  /usr/bin/python3 "${HERE}/pagec.py" \
+    cached "${WORK}/c_cached.txt" noscan "${WORK}/c_noscan.txt" \
+    clean "${WORK}/c_clean.txt" nojson "${WORK}/c_nojson.txt" > "${J7F}" 2>&1
+  feed "${J7F}"
+fi
+
+note "7g. D 页体积来路三档：那一行在「有复用 / 第一次量 / 存档塌了」时各说什么"
+# 理由和 §7f 同一类，而且更窄：这一页给哪一档只取决于**这台机器的体积存档处在第几趟**。
+# §7 那一跑吃真核心、这台机器早就清点过，所以它永远只过「有复用」那一档 ——
+# 另两档（这台机器第一次量、体积存档塌了）真机器上一趟凑不出来，只能人造。
+# 而这三档屏幕上说的是三句完全不同的话，界面最容易犯的两种错恰好都在另两档上：
+# 没复用时印成「0 个用的是包没动过的上次实测」（把"我们还没留过数"说成"这台机器没什么可省的"）、
+# 存档塌了时退化成前两句里的任意一句（把一次读不出来报成一次正常的量）。
+# 夹具 apps-reuse / apps-first / apps-broken 是真核心印的三份读数（热趟 / 冷趟 / 把存档毁掉再跑一趟），
+# 149 行一条没裁，只把本机身份换成 /Users/example —— 判据一个字都不吃身份。
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  FIX7G="${UI}/testdata"
+  /bin/chmod +x "${FIX7G}/fake-core.sh"
+  printf 'protecting' > "${WORK}/fake7g-state"
+  for c in reuse first broken; do
+    if [ ! -f "${FIX7G}/apps-${c}.json" ]; then
+      printf 'BAD %s 档的夹具不存在：apps-%s.json（加了档忘了配考卷）\n' "${c}" "${c}" \
+        > "${WORK}/d_${c}.txt"
+      continue
+    fi
+    # 其余几路一律给"正常"那份夹具：这一节只考 D 页，别的路塌了会去改台面那几格与左栏那颗点，
+    # 数出来的 views 就说不清是谁的锅（这一节钉树厚钉到 474，而那一行没了实测 471，经不起别的页来碰）。
+    STEWARD_PROBE_OUT="${WORK}/d_${c}.txt" \
+    STEWARD_CORE="${FIX7G}/fake-core.sh" FAKE_STATE="${WORK}/fake7g-state" \
+    FAKE_STATS="${FIX7G}/stats-ok.json" FAKE_HIST="${FIX7G}/history-ok.json" \
+    FAKE_LEDGER="${FIX7G}/ledger-mixed.json" FAKE_CHECK="${FIX7G}/check-ok.json" \
+    FAKE_WINDOWS="${FIX7G}/windows-ok.json" FAKE_DISK="${FIX7G}/disk-cached.json" \
+    FAKE_APPS="${FIX7G}/apps-${c}.json" \
+      "${SW}" --window-probe 12 --page D >"${WORK}/d_${c}.log" 2>&1
+  done
+  J7G="${WORK}/j7g.txt"
+  /usr/bin/python3 "${HERE}/paged.py" \
+    reuse "${WORK}/d_reuse.txt" first "${WORK}/d_first.txt" \
+    broken "${WORK}/d_broken.txt" > "${J7G}" 2>&1
+  feed "${J7G}"
 fi
 
 note "8. 悬浮球：三档读数（读不到那一档不许冒充 0）"

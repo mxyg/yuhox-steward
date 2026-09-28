@@ -60,6 +60,9 @@ struct AppsPage: View {
                     hint: "其中你自己装的 \(r.userCount) 个、系统自带的 \(r.systemCount) 个。"
                         + "系统自带的那些列出来是为了让你看见这台机器有什么，不给删除按钮。")
                 Row("这一趟用了", r.tookMs > 0 ? "\(r.tookMs) ms" : "读不到（没记时长）", hint: r.line)
+                // 体积那一列单独报来路：这一路的耗时几乎全在 du 上，不写清"几个是刚量的、
+                // 几个是那个包没动过的上次实测"，台上这屏就分不清是几点的数。
+                Row("体积的来路", r.sizesLine)
                 ForEach(r.errors, id: \.self) { e in
                     Text("有一处没读全：\(e)").font(Brand.F.caption).foregroundColor(Brand.C.warn)
                         .fixedSize(horizontal: false, vertical: true)

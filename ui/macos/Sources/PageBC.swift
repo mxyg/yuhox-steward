@@ -340,30 +340,61 @@ struct DiskPage: View {
         case .none:
             Card(title: "空间与垃圾") {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("这一页要走过整盘（du 与 find），比守护那几格贵得多，所以只在你要清东西的时候跑。"
+                    Text("这一页读的是上一趟整盘扫描存下来的实测。完整走一遍 du 与 find 在本机要几分钟，"
+                         + "所以它不跟着每次进页跑：进页只看已有的数，要新数就按下面那颗按钮。"
                          + "回收走的是「移到废纸篓」：不是直接删，废纸篓里的东西还能拖回原位。")
                         .font(Brand.F.note).lineSpacing(Brand.L.note).foregroundColor(Brand.C.muted)
                         .fixedSize(horizontal: false, vertical: true)
-                    Tap("c-scan", title: "现在扫一次", enabled: !model.busy, primary: true) { model.refreshGroups(for: "C") }
+                    Tap("c-scan", title: "扫一趟（要几分钟）", enabled: !model.busy && model.diskRunning.isEmpty,
+                        primary: true) { model.rescanDisk(dupes: false) }
                 }
             }
         case .broken(let why):
             Card(title: "空间与垃圾") {
                 Text("读不到（\(why)）").font(Brand.F.note).foregroundColor(Brand.C.ink)
-                Tap("c-retry", title: "再试一次") { model.refreshGroups(for: "C") }
+                Tap("c-retry", title: "再读一次") { model.loadDisk() }
             }
         case .value(let d):
             VStack(alignment: .leading, spacing: Brand.M.gap) {
-                // 跑这一趟要一分多钟：不盖这句，屏幕上一直是上一轮的数，人会当新的用。
+                // 跑这一趟要几分钟：不盖这句，屏幕上一直是上一轮的数，人会当新的用。
                 if !model.diskRunning.isEmpty {
                     Text(model.diskRunning + " —— 下面这些还是上一轮的数").font(Brand.F.note)
                         .foregroundColor(Brand.C.warn)
                 }
                 volumeCard(d)
-                entriesCard(d)
-                largeCard(d)
-                dupesCard(d)
-                snapCard(d)
+                // 没扫过的时候不摆空表：一张空表加一句"敢动手的 0 格"就是这台机器很干净的谎。
+                if d.hasScan {
+                    entriesCard(d)
+                    largeCard(d)
+                    dupesCard(d)
+                    snapCard(d)
+                } else {
+                    noScanCard(d)
+                }
+            }
+        }
+    }
+
+    /// 「这张表还没有数」那一档：卷上剩多少是当场读的（不要钱），垃圾表要等扫完。
+    /// 两件事分开说，合在一起就会变成"还剩 898 G、可回收 0 B"这种看着像结论的谎。
+    private func noScanCard(_ d: DiskReport) -> some View {
+        Card(title: "这张表还没数") {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(d.scanNote.isEmpty ? "这台机器上我们还没扫过。" : d.scanNote)
+                    .font(Brand.F.note).lineSpacing(Brand.L.note).foregroundColor(Brand.C.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("下面这几张表都要等这一趟扫完才有数：谁占了地方、大文件、重复候选、本地快照。"
+                     + "扫完会把实测存下来，之后进页读的是那份，并印出它是几点扫的。"
+                     + "完整一趟在本机要几分钟（要走过整盘的 du 与 find），期间这台机器的盘会有点忙。")
+                    .font(Brand.F.caption).lineSpacing(Brand.L.caption).foregroundColor(Brand.C.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 8) {
+                    Tap("c-scan", title: model.diskRunning.isEmpty ? "扫一趟（要几分钟）" : "正在扫，等这一趟结束",
+                        enabled: model.diskRunning.isEmpty && !model.busy, primary: true) {
+                        model.rescanDisk(dupes: false)
+                    }
+                    Spacer(minLength: 0)
+                }
             }
         }
     }
@@ -382,6 +413,8 @@ struct DiskPage: View {
                 }
                 Row("这一趟用了", d.tookMs > 0 ? "\(d.tookMs) ms" : "读不到（没记时长）",
                    hint: d.line)
+                // 这份数的出处单独一行：这一页的表是上一趟存的实测，不写清楚就是拿旧数当现状。
+                Row("这些数的出处", d.provenance)
                 ForEach(d.errors, id: \.self) { e in
                     Text("有一处没扫全：\(e)").font(Brand.F.caption).foregroundColor(Brand.C.warn)
                         .fixedSize(horizontal: false, vertical: true)
@@ -433,7 +466,10 @@ struct DiskPage: View {
                         enabled: !picked.isEmpty && !model.busy, primary: true) {
                         onAction(.trash(keys: Array(picked)))
                     }
-                    Tap("c-rescan", title: "重新扫") { model.refreshGroups(for: "C") }
+                    Tap("c-rescan", title: model.diskRunning.isEmpty ? "重新扫（几分钟）" : "正在扫，等这一趟结束",
+                        enabled: model.diskRunning.isEmpty && !model.busy) {
+                        model.rescanDisk(dupes: false)
+                    }
                     Spacer(minLength: 0)
                 }
                 Text("回收=移到废纸篓（同名会加后缀，位置与最终名字都写进台账，能拖回去）。"
@@ -501,7 +537,7 @@ struct DiskPage: View {
                     Tap("c-dupes",
                         title: model.diskRunning.isEmpty ? "查一次重复" : "正在跑，等这一趟结束",
                         enabled: model.diskRunning.isEmpty && !model.busy) {
-                        model.loadDisk(dupes: true)
+                        model.rescanDisk(dupes: true)
                     }
                     Spacer(minLength: 0)
                 }

@@ -53,6 +53,16 @@ case "${1:-} ${2:-}" in
   # 六档（都在屏内 / 有被点名的窗 / 没给屏幕录制权限 / 一块屏都没读到 / 空表 / 不是 JSON）
   # 各钉屏幕上的一句不同的话，给一份就只考得到其中一句。
   "windows --json") [ -f "${FAKE_WINDOWS:-}" ] && /bin/cat "${FAKE_WINDOWS}" ;;
+  # C 页那一份空间与垃圾报告：内容由 ${FAKE_DISK} 指过来。
+  # 这一页有两种都算正常的形状（有上一趟的实测 / 这台机器还没扫过），真机器上一次验收只会给
+  # 其中一种（取决于这台机扫没扫过），另一种造不出来 —— 而界面对这两档印的是两张完全不同的卡。
+  # 只认 `disk --json`（进页读缓存那一路）；`disk scan` 要动整盘、几分钟，探针这一跑不点它。
+  "disk --json") [ -f "${FAKE_DISK:-}" ] && /bin/cat "${FAKE_DISK}" ;;
+  # D 页那一份装机清单：内容由 ${FAKE_APPS} 指过来。这一页要单独造的是「体积那一列的来路」：
+  # 真机器上进两次页就是「有复用」那一档，而「存档塌了」与「一个都没量到」这两档
+  # 在验收这台机器上凑不出来（要么得毁掉用户目录里的存档，要么得让 du 全挂）。
+  # 界面对这三档印的是三句不同的话，给一份就只考得到其中一句。
+  "apps --json") [ -f "${FAKE_APPS:-}" ] && /bin/cat "${FAKE_APPS}" ;;
   "lid on") no_change || echo protecting > "${STATE}" ;;
   "lid off") echo off > "${STATE}" ;;
   "keepawake on") no_change || echo true > "${STATE}.ka" ;;

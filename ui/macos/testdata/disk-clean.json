@@ -1,0 +1,393 @@
+{
+  "entries": [
+    {
+      "key": "root.caches",
+      "name": "用户缓存（~/Library/Caches）",
+      "paths": [
+        "/Users/example/Library/Caches"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "各个应用留下的可再生数据。这一行是缓存区的总量，真正敢动手的是下面按条目摊开的那些——整坨搬走会把正在运行的应用的缓存目录连根拔掉。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.developer",
+      "name": "开发者目录（~/Library/Developer）",
+      "paths": [
+        "/Users/example/Library/Developer"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "Xcode、模拟器、命令行工具的家。总量吓人，但里面既有能清的构建产物也有用户配置，要按下面的子条目分别决定。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.containers",
+      "name": "沙盒容器（~/Library/Containers）",
+      "paths": [
+        "/Users/example/Library/Containers"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "每个沙盒应用的数据都在这儿，Docker 的虚拟磁盘、备忘录、邮件的真实数据也在这儿。删错等于删掉某个应用的全部资料，所以只报数，动手的只有下面明确列出的那几坨。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.groupcontainers",
+      "name": "共享容器（~/Library/Group Containers）",
+      "paths": [
+        "/Users/example/Library/Group Containers"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "同一厂商多个应用之间共享的数据（iCloud 同步目录、Office 协作文件常见）。这里放的是用户的文档副本，不是垃圾。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.appsupport",
+      "name": "应用数据（~/Library/Application Support）",
+      "paths": [
+        "/Users/example/Library/Application Support"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "应用的账号、配置、数据库、离线包都在这里。聊天软件的记录、浏览器书签都算这一节，删了回不来。",
+      "reclaim": "report-only"
+    },
+    {
+      "key": "root.downloads",
+      "name": "下载（~/Downloads）",
+      "paths": [
+        "/Users/example/Downloads"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "用户自己下载的东西。这一节只做展示和大文件指路，程序无权替用户决定哪些安装包可以扔。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.documents",
+      "name": "文档（~/Documents）",
+      "paths": [
+        "/Users/example/Documents"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "用户文档。只报数、不动手，任何情况下都不给这一条按钮。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.trash",
+      "name": "废纸篓（~/.Trash）",
+      "paths": [
+        "/Users/example/.Trash"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "已经扔进去、还没清空的东西。本产品只往这儿放、不从这儿拿：清空废纸篓不可逆，必须由用户在访达里自己按。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "root.logstore",
+      "name": "系统与用户日志（/var/log + ~/Library/Logs）",
+      "paths": [
+        "/var/log",
+        "/Users/example/Library/Logs"
+      ],
+      "bytes": 213704704,
+      "measured": true,
+      "why": "排障时唯一的现场记录。macOS 自己会轮转，删了只是让下次出问题查不到，所以只报数。",
+      "reclaim": "report-only",
+      "note": "另有 1 个位置在这台机器上不存在（/Users/example/Library/Logs），没计入"
+    },
+    {
+      "key": "dev.deriveddata",
+      "name": "Xcode 构建中间产物（DerivedData）",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/DerivedData"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "全是编译出来的中间物：索引、产物、日志。搬走不丢源码，代价是每个工程下一次构建要全量重编（大工程慢几分钟）。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.ios-devicesupport",
+      "name": "iOS 设备支持符号（iOS DeviceSupport）",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/iOS DeviceSupport"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "每个连过的 iOS 版本一份符号表。搬走后连同版本真机会自动再抓一份，代价是那一次调试启动变慢。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.watchtvos-devicesupport",
+      "name": "watchOS / tvOS / macOS 支持符号",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/watchOS DeviceSupport",
+        "/Users/example/Library/Developer/Xcode/tvOS DeviceSupport",
+        "/Users/example/Library/Developer/Xcode/macOS DeviceSupport",
+        "/Users/example/Library/Developer/watchOS DeviceSupport",
+        "/Users/example/Library/Developer/tvOS DeviceSupport"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "和 iOS 那份同理，只是不同系统；连上设备会再生成。没连过对应设备时这一格是空的，属正常。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.ios-devicestores",
+      "name": "iOS DeviceStores（新版 Xcode 设备缓存）",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/iOS DeviceStores"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "Xcode 16 以后放设备镜像与诊断数据的地方，可重新取得。老 Xcode 没这个目录，读成「空的」是正常的。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "sim.caches",
+      "name": "模拟器缓存（CoreSimulator/Caches）",
+      "paths": [
+        "/Users/example/Library/Developer/CoreSimulator/Caches"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "模拟器的共享缓存（符号、字典、下载下来的安装包）。搬走后模拟器会重新下载需要的那部分。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "sim.devices",
+      "name": "模拟器设备数据（CoreSimulator/Devices）",
+      "paths": [
+        "/Users/example/Library/Developer/CoreSimulator/Devices"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "每个模拟器里装的应用、照片、定位记录、钥匙串都在这里。搬走等于把所有模拟器恢复出厂，要清请在 Xcode 的模拟器管理器里按台删。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.archives",
+      "name": "Xcode 打包存档（Archives）",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/Archives"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "已发布版本的 .xcarchive，是唯一能复原线上崩溃符号化的东西。删了旧版本崩溃就再也解析不出来，所以只报数。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.userdata",
+      "name": "Xcode 个人设置（UserData）",
+      "paths": [
+        "/Users/example/Library/Developer/Xcode/UserData"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "快捷键、代码片段（Code Snippets）、字体与主题设置。这是用户配出来的东西，不是垃圾，删了不可再生。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.diskimages",
+      "name": "开发者磁盘镜像（DeveloperDiskImages）",
+      "paths": [
+        "/Users/example/Library/Developer/DeveloperDiskImages"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "真机调试要挂载的系统镜像，Xcode 会按需重新下载。搬走只影响下一次真机调试的首次连接。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.xctestdevices",
+      "name": "XCTest 托管设备",
+      "paths": [
+        "/Users/example/Library/Developer/XCTestDevices"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "自动化测试用的托管设备运行时。搬走正在跑的测试环境需要重建，值不值得清由项目决定。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "dev.pip-cache",
+      "name": "pip 缓存（~/Library/Caches/pip）",
+      "paths": [
+        "/Users/example/Library/Caches/pip"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "下载过的 wheel 包。搬走后 pip 重新联网拉；靠离线装依赖的机器别动。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "browser.chrome-cache",
+      "name": "Chrome 缓存",
+      "paths": [
+        "/Users/example/Library/Caches/Google/Chrome",
+        "/Users/example/Library/Application Support/Google/Chrome/Default/Cache"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "网页图片与脚本的本地副本，会自动重建。动手前必须先退出 Chrome，否则会留下半截缓存索引，首次启动变慢甚至个别标签报错。书签、密码、历史在 Application Support，不在这里。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "browser.safari-cache",
+      "name": "Safari 缓存",
+      "paths": [
+        "/Users/example/Library/Caches/com.apple.Safari"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "系统自己管这一块：本机没有完整磁盘访问权限时连读都读不到，更别提动。这一行只报存在与读到的部分，不给按钮。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "browser.edge-cache",
+      "name": "Edge 缓存",
+      "paths": [
+        "/Users/example/Library/Caches/Microsoft Edge"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "同 Chrome：可再生的网页副本，动手前先退出浏览器。没装 Edge 时这一格是空的。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "browser.arc-cache",
+      "name": "Arc 缓存",
+      "paths": [
+        "/Users/example/Library/Caches/company.thebrowser.Browser",
+        "/Users/example/Library/Caches/com.dfsd123.Arc"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "同 Chrome：可再生的网页副本，动手前先退出浏览器。Arc 的书签与空间在 Application Support，搬走这里不会丢收藏。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "tool.brew-cache",
+      "name": "Homebrew 下载缓存",
+      "paths": [
+        "/Users/example/Library/Caches/Homebrew"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "brew 下载下来的 bottle 压缩包，装完就没用了，brew 会按需重下。搬走不影响已装软件，代价是下次 install/upgrade 重新联网。",
+      "reclaim": "trash",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "tool.npm-cache",
+      "name": "npm 缓存",
+      "paths": [
+        "/Users/example/.npm"
+      ],
+      "bytes": 4096,
+      "measured": true,
+      "why": "npm 的本地 tarball 仓库，等价于 `npm cache clean` 想清的东西。搬走后 install 重新联网拉；做离线构建的机器别动。",
+      "reclaim": "trash"
+    },
+    {
+      "key": "tool.docker-image",
+      "name": "Docker 磁盘镜像",
+      "paths": [
+        "/Users/example/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw",
+        "/Users/example/Docker",
+        "/Users/example/Library/Containers/com.docker.docker/Data/vms/0/data"
+      ],
+      "bytes": 0,
+      "measured": true,
+      "why": "里面是所有镜像、容器和数据卷。搬走等于把整个 Docker 环境清空，而且这是稀疏文件——报出来的必须是实占而不是表观，否则用户以为能腾出 64G。要清请在 Docker Desktop 的 Troubleshoot→Clean/Purge data 或 `docker system prune` 里让 Docker 自己动手。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "cache.listing",
+      "name": "缓存条目清单（~/Library/Caches 逐条）",
+      "paths": null,
+      "bytes": 0,
+      "measured": false,
+      "why": "这一格本来该列出每个应用各自占了多少；现在列不出来，原因见说明。",
+      "reclaim": "report-only",
+      "note": "缓存目录的清单读不出来：open /Users/example/Library/Caches: no such file or directory"
+    },
+    {
+      "key": "nodemodules.listing",
+      "name": "node_modules 树（4 层以内）",
+      "paths": null,
+      "bytes": 0,
+      "measured": true,
+      "why": "工程依赖树。这一格是空的说明 4 层以内没有 node_modules，重装依赖即可再来一份。",
+      "reclaim": "report-only",
+      "note": "这个位置是空的（这些路径当前不存在）"
+    },
+    {
+      "key": "tm.snapshots",
+      "name": "Time Machine 本地快照",
+      "paths": null,
+      "bytes": 0,
+      "measured": false,
+      "why": "这些是系统为本机回滚留下的卷级快照：删掉不影响已装软件，但会让这台机器少一层「系统更新出问题能退回去」的保障，而且删它要管理员权限。",
+      "reclaim": "needs-admin",
+      "note": "读到 3 个（个数是实测，字节数 macOS 不在这个命令里给，没有量）：com.apple.os.update-77F6933FD152793B4686A6289294AB2E4FB4DF86BBECF82D3D0CB3E72450D35F4E8C720F15EE29AC6E2F73865EAE1C0E、com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9、com.apple.os.update-MSUPrepareUpdate。共 3 个本地快照。删除这些快照需要管理员权限；本机 sudo 会要求输入密码，这个程序不会替你输，所以只报告不动手。"
+    }
+  ],
+  "large": null,
+  "dupes": [],
+  "snapshots": [
+    "com.apple.os.update-77F6933FD152793B4686A6289294AB2E4FB4DF86BBECF82D3D0CB3E72450D35F4E8C720F15EE29AC6E2F73865EAE1C0E",
+    "com.apple.os.update-8580EF41777A373CFDD2481F6D7C5DABE2C62A48B3932EF124CDE166CC64CFD9",
+    "com.apple.os.update-MSUPrepareUpdate"
+  ],
+  "snapNote": "共 3 个本地快照。删除这些快照需要管理员权限；本机 sudo 会要求输入密码，这个程序不会替你输，所以只报告不动手。",
+  "largeNote": "",
+  "dupNote": "",
+  "volumeTotal": 1995218165760,
+  "volumeFree": 964465905664,
+  "volumeMeasured": true,
+  "volumeErr": "",
+  "errors": [
+    "~/Library/Caches 条目清单读不出来：open /Users/example/Library/Caches: no such file or directory",
+    "空间地图（root.*）与开发垃圾编目（dev.*/sim.*/cache.*/tool.*）是包含关系，两节相加会重复计数；要总和时间地图那一节就够。",
+    "重复文件这一趟没查（要先把整棵树走一遍，只在点「查一次重复」那颗按钮时跑）—— 没查不等于没有"
+  ],
+  "dupRan": false,
+  "hasScan": true,
+  "fromCache": false,
+  "scannedAt": "2026-09-28T07:43:20.164353+08:00",
+  "scannedAtText": "09-28 07:43",
+  "scanAge": "刚刚",
+  "scanNote": "",
+  "line": "这一趟刚扫完（09-28 07:43，用时 0 秒）：卷上还剩 898.2 GiB（30 格编目实测）；敢动手的 12 格（非空 1 格）按路径去重合计 4.0 KiB；大文件 0 条，重复没查；本地快照 3 个",
+  "tookMs": 368
+}

@@ -30,6 +30,11 @@ type appsReport struct {
 	TookMs     int64        `json:"tookMs"`
 	System     int          `json:"systemCount"`
 	UserCount  int          `json:"userCount"`
+	// 体积的来路。那一列字节数分不清"刚才走的文件树"与"包没动过的上次实测"，
+	// 而这一路的耗时几乎全是 du（见 internal/apps/sizes.go 那笔实测），必须能报出处。
+	SizesFresh  int    `json:"sizesFresh"`
+	SizesReused int    `json:"sizesReused"`
+	SizesNote   string `json:"sizesNote"`
 }
 
 func (c *core) appsCmd(ctx context.Context, argv []string) error {
@@ -40,13 +45,14 @@ func (c *core) appsCmd(ctx context.Context, argv []string) error {
 		return c.appsUninstall(ctx, argv)
 	case "", "status", "list", "scan":
 		start := time.Now()
-		rep, err := apps.List(ctx, execx.Real{}, c.home)
+		rep, err := apps.List(ctx, execx.Real{}, c.home, c.paths.AppSizes)
 		if err != nil {
 			return err
 		}
 		out := appsReport{
 			Apps: rep.Apps, Duplicates: rep.Duplicates, Errors: rep.Errors,
 			Line: rep.Line, TookMs: time.Since(start).Milliseconds(),
+			SizesFresh: rep.SizesFresh, SizesReused: rep.SizesReused, SizesNote: rep.SizesNote,
 		}
 		if out.Apps == nil {
 			out.Apps = []apps.App{}
