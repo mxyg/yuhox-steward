@@ -1,0 +1,3 @@
+/Applications/ABCGotherLInfo.app: accepted
+source=Notarized Developer ID
+origin=Developer ID Application: FEITIAN Technologies Co.,Ltd. (S47T4UESP3)

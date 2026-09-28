@@ -1,0 +1,2 @@
+/System/Applications/Calculator.app: rejected
+origin=Software Signing
