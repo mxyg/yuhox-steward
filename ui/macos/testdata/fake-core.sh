@@ -8,6 +8,11 @@ set -uo pipefail
 STATE="${FAKE_STATE:-/tmp/steward-fake-state}"
 [ -f "${STATE}" ] || echo off > "${STATE}"
 NOW="$(/bin/date -u +%Y-%m-%dT%H:%M:%SZ)"
+# 每被叫起一次就留一行 argv。为什么要有这一份：有一判问的是"这一页跑起来到底叫了哪几条命令"，
+# 而屏幕上的读数看不出来 —— J 页（安全）那条硬规矩「进这一页一次都不许去现问苹果」
+# （sfltool dumpbtm 要人在屏幕上点一次系统授权）只能这么钉：读不到这一行，判据就得改成
+# 去猜界面上印的那句话，而话是核心写的、不是这一页叫了哪条命令的证据。
+if [ -n "${FAKE_LOG:-}" ]; then printf '%s\n' "$*" >> "${FAKE_LOG}"; fi
 
 # FAKE=never：命令照样退 0，但什么都不改。返回码不可信这条就是靠它测的。
 no_change() {
@@ -68,6 +73,13 @@ case "${1:-} ${2:-}" in
   # 在验收这台机器上凑不出来（要么得毁掉用户目录里的存档，要么得让 du 全挂）。
   # 界面对这三档印的是三句不同的话，给一份就只考得到其中一句。
   "apps --json") [ -f "${FAKE_APPS:-}" ] && /bin/cat "${FAKE_APPS}" ;;
+  # J 页那一趟。两档分开给：
+  #   security --json            进页与「重新查一次」那一路（常驻账读落盘那份，不去问苹果）
+  #   security --refresh --json  那颗「重新读苹果那本账」按下去那一路（会要一次系统授权）
+  # 为什么两档：这一页最容易做错的两件事是「进页就去现问苹果（屏幕上摞密码框）」和
+  # 「活读被掐掉之后屏幕上没有出路」，各要一档才考得到。
+  "security --json") [ -f "${FAKE_SECURITY:-}" ] && /bin/cat "${FAKE_SECURITY}" ;;
+  "security --refresh") [ -f "${FAKE_SECURITY_REFRESH:-}" ] && /bin/cat "${FAKE_SECURITY_REFRESH}" ;;
   "lid on") no_change || echo protecting > "${STATE}" ;;
   "lid off") echo off > "${STATE}" ;;
   "keepawake on") no_change || echo true > "${STATE}.ka" ;;

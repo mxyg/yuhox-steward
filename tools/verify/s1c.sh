@@ -38,8 +38,10 @@ emptyRead() { printf '%s' "$1" | /usr/bin/grep -qE '=0行'; }
 # 「哪几组做完了」只写这一处：§6 的 nav_done 期望值与 §7 的逐页名单都从这里取。
 # 之所以收成一处：F 组进来的这一轮，§7 已经按八组在跑，§6 的判据里还抄着一份 7 ——
 # 两处各抄一遍的期望值，加一组就必然有一处过期。
-DONEPG=(A B C D E F G H I)
-UNDONEPG=(J)
+DONEPG=(A B C D E F G H I J)
+# 十组现在都做完了：这份名单是空的，而它不是"没意义"——它是"未做页零控件"那一判的对象。
+# 所以这一判在名单空着的时候必须自己说一声"没有对象"，不许悄悄一条都不跑还报绿。
+UNDONEPG=()
 # 控件数那一判的名单＝做了的页去掉 A。为什么单独派生一份：A 页的动作全在菜单栏面板里，
 # 主窗口那一页只摆读数（实测自绘/原生两通道都 0），把它算进来只会让这条判据变成一个永远绕开某页的摆设。
 # 之所以不写死九个字母：上一轮 H 进来时这份名单就得手动补一次，漏了就是那页空壳没人抓。
@@ -333,7 +335,9 @@ else
   # C 页以前要 150 秒，因为进页就跑整盘扫描（实测一趟 213 秒）。现在进页读的是
   # 上一趟存的实测（实测 0.52 秒），深扫只在人按那颗按钮时才走，所以它跟普通页一样。
   PROBE_SLOW=90 PROBE_SECS=45
-  for p in "${DONEPG[@]}" "${UNDONEPG[@]}"; do
+  # ${UNDONEPG[@]+"${UNDONEPG[@]}"}：名单空着时 bash 3.2 在 set -u 下会当场炸
+  # （本机实测 /bin/bash 3.2.57 报 unbound variable），加守卫才允许"十组全做完"这一种形状。
+  for p in "${DONEPG[@]}" ${UNDONEPG[@]+"${UNDONEPG[@]}"}; do
     case "${p}" in
       I) s="${PROBE_SLOW}" ;;
       *) s="${PROBE_SECS}" ;;
@@ -342,7 +346,13 @@ else
       "${SW}" --window-probe "${s}" --page "${p}" >"${WORK}/p${p}.log" 2>&1
   done
   getp() { /usr/bin/sed -n "s/^$2=\(.*\)\$/\1/p" "${WORK}/p$1.txt" 2>/dev/null | /usr/bin/head -1; }  # $1=组号 $2=键
-  for p in "${UNDONEPG[@]}"; do
+  # 名单空着＝十组都做完了，"未做页零控件"这一判就没有对象。
+  # 这一句必须自己说出来：一条都不跑还报绿，和跑完全过长得一模一样（上一轮就是靠
+  # 「认出几档」这一类结算行抓到"考卷少喂了一档"的，这里同一口径）。
+  if [ "${#UNDONEPG[@]}" -eq 0 ]; then
+    skip "这一轮没有未做的组，零控件那一判没有对象（不是过了）"
+  fi
+  for p in ${UNDONEPG[@]+"${UNDONEPG[@]}"}; do
     if [ ! -s "${WORK}/p${p}.txt" ]; then
       bad "${p} 页探针文件是空的（未做页不该取数，跑满 ${PROBE_SECS}s 仍没写读数）"
       continue
@@ -379,6 +389,13 @@ else
     if [ ! -s "${WORK}/p${p}.txt" ]; then bad "${p} 页探针文件是空的（跑满了给它的秒数仍没写读数）"; continue; fi
     PG="$(getp "${p}" page)"; ER="$(getp "${p}" error)"; SL="$(getp "${p}" surface_lines)"
     RD="$(getp "${p}" reads)"
+    if [ "${p}" = J ]; then
+      # J 页的 reads 里带着核心原话（secBTM=「读不到：这台机器上我们还没活读过这一路」是正当形状：
+      # 常驻账那一路只在人按下那颗按钮时才活读，本机现在就是这一档，而这一格本来就该印这句话）。
+      # 下面那条 grep 判的是"这一路整个没落地"，拿它去扫原话会把正当形状判成红 ——
+      # 所以这一页只按 security= 那一条的头部判；逐句原话由 §7i 拿替身核心钉。
+      RD="${RD%% secLine=*}"; RD="${RD%% secBTM=*}"; RD="${RD%% secSig=*}"
+    fi
     NA="$(getp "${p}" nav_items)"; V="$(getp "${p}" views)"
     # 只有 A 与 G 两页不按「N行」判：它们吃的是 status／悬浮球那种"有没有答话"，不是整页清单的行。
     # 取向是"默认要行数"：以后再加一组，忘了往这份名单里补就是判红，不会悄悄放过。
@@ -391,8 +408,8 @@ else
     elif [ -n "${ER}" ]; then
       bad "${p} 页报着错：error=${ER}"
     elif [ "${V:-0}" -le 102 ] || [ "${NA:-0}" != "10" ]; then
-      # 102 是"这一页还是那棵没铺内容的树"（未做页 J 实测一律 102；H 做完成的这一轮它涨到 215）。
-      # 真铺出内容的页本机实测 137（G）～1074（C）。
+      # 102 是"这一页还是那棵没铺内容的树"（J 未做的那几轮实测一律 102，现在它是做了的页；
+      # H 做完的那一轮涨到 215）。真铺出内容的页本机实测 137（G）～1074（C）。
       bad "${p} 页没铺开：views=${V:-0}（未做页那棵树实测 102），左栏 ${NA:-读不到} 行"
     elif [ "${SL:-0}" -lt 1 ]; then
       bad "${p} 页台面一格都没铺（surface_lines=${SL:-0}）：页面在，数据不在"
@@ -706,6 +723,79 @@ else
       psfail "${WORK}/t_psfail.txt" "${FIX7H}/tray-psfail.json" \
       nojson "${WORK}/t_nojson.txt" - > "${J7H}" 2>&1
     feed "${J7H}"
+  fi
+fi
+
+note "7i. J 页（安全）那六档形状：换成另一份报告时，这一页摆哪句、铺几行、那颗活读在不在"
+# 理由和 §7h 同一类，但这一页多一条只有这儿钉得到的硬规矩：进这一页一次都不许去现问苹果。
+# 为什么要单独钉：`sfltool dumpbtm` 停在一次系统授权上（本机实测：没人点那层密码框就五分钟 0 字节，
+# 掐掉客户端还不把弹窗带走）。屏幕上摞一层只有人能点的框是这一页最坏的缺陷，而它在渲染树里量不到
+# —— 只能拿替身核心的 argv 留底判（fake-core.sh 的 FAKE_LOG），所以每一档都另开一份留底文件。
+# 六档各自钉屏幕上的一句不同的话：cached 读到的是缓存（哪天读的必须说清）/ nocache 这台机器还没活读
+# / cut 活读被 120 秒掐掉（那层弹窗还在，要人自己关）/ partial 有报告但少一路（原因得逐行上屏，
+# 签名那两个数也是）/ empty 一条都没有（不许读成"这台机器一切安全"）/ nojson 答回来的不是 JSON。
+# 考卷出处与"哪几份是手写、哪几份派生"记在 tools/verify/pagesj.py 的抬头；期望值全部由夹具自己算。
+if [ ! -x "${SW}" ]; then
+  bad "第 6 节界面没编出来，这一节判不了"
+else
+  W7I="$(tok warn || true)"
+  E7I="$(tok alarm || true)"
+  if [ -z "${W7I}" ] || [ -z "${E7I}" ]; then
+    bad "灯色期望值没从真源取到（warn=${W7I:-空} alarm=${E7I:-空}）：这一节的判据没有出处"
+  else
+    FIX7I="${UI}/testdata"
+    /bin/chmod +x "${FIX7I}/fake-core.sh"
+    printf 'protecting' > "${WORK}/fake7i-state"
+    for c in "cached:security-cached.json:warn" "nocache:security-nocache.json:alarm" \
+             "cut:security-cut.json:alarm" "partial:security-partial.json:alarm" \
+             "empty:security-empty.json:alarm" "nojson:security-garbage.txt:none"; do
+      name="${c%%:*}"; rest="${c#*:}"; fx="${rest%%:*}"; lamp="${rest#*:}"
+      if [ ! -f "${FIX7I}/${fx}" ]; then
+        printf 'BAD %s 档的夹具不存在：%s（加了档忘了配考卷）\n' "${name}" "${fx}" \
+          > "${WORK}/u_${name}.txt"
+        continue
+      fi
+      # 灯色按档给：那三档读不到要 alarm、缓存档只有要紧是 warn、塌了那档不该点
+      # （spec 给什么都不影响最后一档，判据那边管"没传就不许判"）。
+      case "${lamp}" in
+        warn) speccol="${W7I}" ;;
+        *)    speccol="${E7I}" ;;
+      esac
+      # 其余几路一律给"正常"那份：这一节只动 security 那一路，别的路塌了会去改整页的树与控件，
+      # 行数、那颗按钮在不在就说不清是谁的锅。
+      : > "${WORK}/u_${name}.argv"
+      STEWARD_COLOR_SPEC="state-security=${speccol}" STEWARD_PROBE_OUT="${WORK}/u_${name}.txt" \
+      STEWARD_CORE="${FIX7I}/fake-core.sh" FAKE_STATE="${WORK}/fake7i-state" \
+      FAKE_LOG="${WORK}/u_${name}.argv" \
+      FAKE_STATS="${FIX7I}/stats-ok.json" FAKE_HIST="${FIX7I}/history-ok.json" \
+      FAKE_LEDGER="${FIX7I}/ledger-mixed.json" FAKE_CHECK="${FIX7I}/check-ok.json" \
+      FAKE_WINDOWS="${FIX7I}/windows-ok.json" FAKE_TRAY="${FIX7I}/tray-ok.json" \
+      FAKE_DISK="${FIX7I}/disk-clean.json" FAKE_APPS="${FIX7I}/apps-reuse.json" \
+      FAKE_SECURITY="${FIX7I}/${fx}" \
+        "${SW}" --window-probe 12 --page J >"${WORK}/u_${name}.log" 2>&1
+    done
+    # 那条硬规矩：进这一页只许叫 `security --json`，一次都不许叫 `--refresh`。
+    # 单独报一行是因为它不在 pagesj.py 的通道里（脚本读的是渲染树，argv 是另一件事）。
+    for name in cached nocache cut partial empty nojson; do
+      if [ ! -f "${WORK}/u_${name}.argv" ]; then
+        bad "${name} 档没有 argv 留底：判不了「进这一页有没有去现问苹果」"
+      elif /usr/bin/grep -q -- '--refresh' "${WORK}/u_${name}.argv"; then
+        bad "${name} 档进这一页就去现问苹果了（argv 里有 --refresh）：屏幕上会摞一层只有人能点的密码框"
+      elif ! /usr/bin/grep -qx 'security --json' "${WORK}/u_${name}.argv"; then
+        bad "${name} 档那一页没叫 security --json（argv 留底前四行：$(/usr/bin/head -4 "${WORK}/u_${name}.argv" | /usr/bin/tr '\n' ' ')）"
+      else
+        ok "${name} 档进页叫的是 security --json，一次都没去现问苹果"
+      fi
+    done
+    J7I="${WORK}/j7i.txt"
+    /usr/bin/python3 "${HERE}/pagesj.py" \
+      cached "${WORK}/u_cached.txt" "${FIX7I}/security-cached.json" \
+      nocache "${WORK}/u_nocache.txt" "${FIX7I}/security-nocache.json" \
+      cut "${WORK}/u_cut.txt" "${FIX7I}/security-cut.json" \
+      partial "${WORK}/u_partial.txt" "${FIX7I}/security-partial.json" \
+      empty "${WORK}/u_empty.txt" "${FIX7I}/security-empty.json" \
+      nojson "${WORK}/u_nojson.txt" - > "${J7I}" 2>&1
+    feed "${J7I}"
   fi
 fi
 

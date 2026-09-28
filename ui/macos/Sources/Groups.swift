@@ -403,14 +403,67 @@ struct CheckReport: Codable {
 
     var empty: Bool { items.isEmpty }
 
-    /// 这一趟里最该先看的判语：读不到排在要紧前面（一条没判出来的事比一条判坏了的事更该先看见）。
-    /// 判的材料全是核心带回来的 status，这里只挑最坏的那一个，不新起一套判定；
-    /// 全都判过没事就返 nil —— 界面那一格不点灯，也不许补一颗看着安全的绿。
-    var worst: String? {
-        if items.contains(where: { $0.status != "ok" && $0.status != "warn" }) { return "unread" }
-        if items.contains(where: { $0.status == "warn" }) { return "warn" }
-        return nil
+    /// 这一趟里最该先看的判语：见 worstWord（F 与 J 两页共用同一处挑法）。
+    var worst: String? { worstWord(items) }
+}
+
+/// 一趟报告里最该先看的判语：读不到排在要紧前面（一条没判出来的事比一条判坏了的事更该先看见）。
+/// 判的材料全是核心带回来的 status，这里只挑最坏的那一个，不新起一套判定；
+/// 全都判过没事就返 nil —— 界面那一格不点灯，也不许补一颗看着安全的绿。
+///
+/// 从 CheckReport.worst 抽成独立函数是因为 J 页（安全）的条目形状与 F 页一字不差
+/// （同为 healthcheck 那份三词表）：两处各写一遍"谁最该先看"，迟早出一处把
+/// 读不到排在要紧前、另一处反过来，两页的灯对着打架。
+func worstWord(_ items: [CheckItem]) -> String? {
+    if items.contains(where: { $0.status != "ok" && $0.status != "warn" }) { return "unread" }
+    if items.contains(where: { $0.status == "warn" }) { return "warn" }
+    return nil
+}
+
+// === J 组「安全」 ===
+//
+// 条目沿用 F 页那个 CheckItem：核心这一路返的也是 healthcheck 那份形状
+// （key/title/status/value/source/fix/group），界面对同一份形状只该有一套读法。
+// 这一页多出来的只有两件事：签名那一路「查了几家 / 预算外用掉几家」，
+// 和「苹果那本常驻账是哪儿来的」——后者由核心写进 btm 那一格的原文里，界面只搬字。
+
+struct SecurityReport: Codable {
+    enum K: String, CodingKey {
+        case generatedAt, tookMs, items, total, errors, line, scope
+        case sigChecked, sigSkipped
     }
+    let items: [CheckItem]
+    let total: Int
+    let errors: [String]
+    let line: String
+    let scope: String
+    let tookMs: Int64
+    let generatedAt: String
+    /// 签名那一路实际查了几家、因为页预算用完而没查几家。这两个数只在采集层知道：
+    /// 不搬过来，屏幕上那句「有 N 家没查」就成了界面自己数的，而界面看不见没查的那几家。
+    let sigChecked: Int
+    let sigSkipped: Int
+
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: K.self)
+        items = (try? c.decode([CheckItem].self, forKey: .items)) ?? []
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+        errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
+        line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
+        scope = try c.decodeIfPresent(String.self, forKey: .scope) ?? ""
+        tookMs = try c.decodeIfPresent(Int64.self, forKey: .tookMs) ?? 0
+        generatedAt = try c.decodeIfPresent(String.self, forKey: .generatedAt) ?? ""
+        sigChecked = try c.decodeIfPresent(Int.self, forKey: .sigChecked) ?? 0
+        sigSkipped = try c.decodeIfPresent(Int.self, forKey: .sigSkipped) ?? 0
+    }
+
+    var empty: Bool { items.isEmpty }
+    var worst: String? { worstWord(items) }
+
+    /// 常驻账那一格的原文。界面上那颗「重新读苹果那本账」到底该说什么话，
+    /// 由这一句决定（缓存来的就说缓存、没活读就说没活读）——它是核心写的，这里只取。
+    /// 按 key 取不算判定：这一页别处也在按 key 找同一格，出处与结论都在核心那一侧。
+    var btmValue: String { items.first { $0.key == "btm" }?.value ?? "" }
 }
 
 // === H 组「桌面与窗口」：一份 windows --json 的七个形状 ===
@@ -760,6 +813,20 @@ extension Core {
     /// 便宜就跟着进页取，不需要 I/F 那两页的「正在查」那一句。
     static func tray() -> Read<TrayReport> {
         read(["tray", "--json"], { (try? JSONDecoder().decode(TrayReport.self, from: $0)) })
+    }
+    /// J 组那一趟：九路取数收成一趟，本机实测 37 毫秒（常驻账读的是落盘那一份，
+    /// 不现问苹果）。便宜就跟着进页取，和 H 页同一个待遇。
+    static func security() -> Read<SecurityReport> {
+        read(["security", "--json"], { (try? JSONDecoder().decode(SecurityReport.self, from: $0)) })
+    }
+    /// 那颗「重新读苹果那本账」：显式带 --refresh 才会去要那一次系统授权。
+    /// 为什么单独一条路（本机实测逼出来的）：sfltool dumpbtm 停在 AuthorizationCopyRights，
+    /// 屏幕上会弹一层密码框，没人点就永不返回；核心给自己 120 秒，到点掐掉客户端并照实报
+    /// 「读不到（是我们掐的）」，而那一层弹窗不会被我们一起带走，要人自己关。
+    /// 所以这一路绝不跟着进页跑、也不跟着刷新跑。
+    static func securityRefresh() -> Read<SecurityReport> {
+        read(["security", "--refresh", "--json"],
+             { (try? JSONDecoder().decode(SecurityReport.self, from: $0)) })
     }
     /// 残留是按包名**推**出来的位置清单，所以一次只问一个应用：
     /// 一次给全机器推一遍会把别人的支持目录也报成"这个应用的残留"。

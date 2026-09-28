@@ -50,6 +50,12 @@ final class Model: ObservableObject {
     /// 菜单栏那一格（本机实测 82 毫秒：同一份窗口清单 + 一次 ps）。
     /// 与 windowsRead 同待遇：进页取一次，不挂 ticker。
     @Published var trayRead: Read<TrayReport> = .none
+    /// J 组那一趟（本机实测 37 毫秒：九路里贵的那一路读的是落盘那份常驻账）。
+    /// 进页取，不挂 ticker —— 快不等于该一直问，防线状态两秒内不会变。
+    @Published var secRead: Read<SecurityReport> = .none
+    /// 活读那一趟在跑：必须挂着说，因为它要人在屏幕上点一次系统授权，
+    /// 点与不点的差别是"这一页那两格有没有内容"，不是"卡了"。
+    @Published var secRunning = ""
     // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
     private var keepDisplayEdited = false
     // 实采流的生死：有人看才开（球/主窗口/面板），没人看就收掉那条子进程。
@@ -174,6 +180,15 @@ final class Model: ObservableObject {
                     self.trayRead = tr
                     then?()
                 }
+            } else if page == "J" {
+                // 进页只跑不带 --refresh 的那一路：现问苹果那本账要一次系统授权、
+                // 没人点就挂着（实测五分钟 0 字节），把它放在进页上等于每次翻到这页
+                // 就往人屏幕上摞一层密码框。活读只跟那颗按钮走（loadSecurityRefresh）。
+                let sr = Core.security()
+                DispatchQueue.main.async {
+                    self.secRead = sr
+                    then?()
+                }
             } else {
                 DispatchQueue.main.async { then?() }
             }
@@ -273,6 +288,31 @@ final class Model: ObservableObject {
         }
     }
 
+    /// J 页那一趟。两条路共用一个闸门：
+    /// · refresh=false —— 进页与「重新查一次」走的便宜那一路（本机实测 37 毫秒，常驻账读落盘那一份）。
+    /// · refresh=true —— 那颗「重新读苹果那本账」，会去要一次系统授权：屏幕上弹的那层密码框只有人能点，
+    ///   核心最多等 120 秒，到点照实报「读不到（是我们掐的）」。
+    /// 为什么两条挤同一个 secRunning：并发跑这两条会出"屏幕上这一份是哪一趟"没人说得清 ——
+    /// 便宜那一路几十毫秒就回来，会把还在等授权的那一份盖掉，而人正盯着密码框等自己点允许。
+    /// 所以这一处先在主线程问闸门再起工（F 页那写法是先把活派出去再问，两道都会跑起来）。
+    func loadSecurity(refresh: Bool, _ then: (() -> Void)? = nil) {
+        DispatchQueue.main.async {
+            if !self.secRunning.isEmpty { then?(); return }
+            self.secRunning = refresh
+                ? "正在等系统授权重读苹果那本账：屏幕上会弹一层密码框，只有您能点（没人点 120 秒我们掐掉，"
+                    + "那一层弹窗不会跟着一起关，要您自己关掉它）"
+                : "正在重查这一页（九路取数，本机实测几十毫秒）"
+            DispatchQueue.global(qos: .userInitiated).async {
+                let sr = refresh ? Core.securityRefresh() : Core.security()
+                DispatchQueue.main.async {
+                    self.secRunning = ""
+                    self.secRead = sr
+                    then?()
+                }
+            }
+        }
+    }
+
     /// 实采三份只在主窗口开着的时候取：菜单栏那一屏用不上，每 3 秒白烧三趟核心不值。
     /// 折线/台账各是一趟一次性读；实采那一趟**不**在这里重跑 —— 流一直活着，
     /// 只有流还没出第一个点时才在这儿等一把（等不到照实说"没等到"，不许沿用上一轮、更不许印 0）。
@@ -364,6 +404,20 @@ final class Model: ObservableObject {
                 $0.system.count + $0.power.count + $0.disks.count + $0.wakes.count + $0.periphs.count
             }
         case "F": return one("check", checkRead) { $0.items.count }
+        case "J":
+            // 光报行数判不到这一页最要紧的那件事：常驻账在「读到的是缓存」「这台机器还没活读过」
+            // 「活读被我们掐掉」三档里行数可以一模一样，只有那一格的原文不一样。
+            // 所以把屏幕上实际印出来的那句原话报回去（与 H 页 traySrc 同一个写法：
+            // 判据读的是界面画出来的字，不是在脚本里把核心的判定重算一遍）。
+            var s = one("security", secRead) { $0.items.count }
+            if case .value(let r) = secRead {
+                s += " secLine=" + oneLine(r.line)
+                s += " secBTM=" + oneLine(r.btmValue)
+                if r.sigChecked > 0 || r.sigSkipped > 0 {
+                    s += " secSig=" + oneLine("查了 \(r.sigChecked) 家，预算外用掉 \(r.sigSkipped) 家")
+                }
+            }
+            return s
         case "H":
             // 两路各报各的：windows 那一路的条数与 tray 那一路的格数是两件事，
             // 合成一个数就会出"菜单栏那一路整个没取，页面照样绿"的那种洞。
@@ -788,12 +842,15 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             let page = self.nav.selection
             self.model.refresh {
                 self.model.refreshMetrics {
-                    // B/C/D/E/F/H/I 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
+                    // B/C/D/E/F/H/I/J 那几页的实采只在停在那一页时取（disk 要走 du 扫盘、apps 要开 150 个 bundle、
                     // hw 要问 system_profiler 七类）。
                     // 探针必须走同一条路：不然拍到的是"还没取"那一格，判不出页面本身对不对。
                     // 这一串名单要跟着页面长：H 组进来的这一轮就差点漏在这儿——漏了的页
                     // 拍到的是空态那张卡（实测 views=98、reads=…=没取），看着像页面坏了。
-                    if ["B", "C", "D", "E", "F", "H", "I"].contains(page) {
+                    // J 组这一轮是真漏了并被抓到（2026-09-29 §7i 第一跑六档全红：
+                    // reads=security=没取，argv 留底里一条 security --json 都没有）——
+                    // 加一页就同时补这一串名单，别指望下一个人想起来。
+                    if ["B", "C", "D", "E", "F", "H", "I", "J"].contains(page) {
                         // 取回来还要等界面铺出来才数树：理由写在 afterSettle 的注释里。
                         self.model.refreshGroups(for: page) { self.afterSettle { self.writeWindowProbe() } }
                     } else {
@@ -844,6 +901,16 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             // 差别就在"有没有那一张带勾选框与回收按钮的表"。views 分不出（实测两种都 100 上下），
             // reads 只说核心的答到没到，都不等于人看见的是哪一张卡。
             "ctl_c=\(Self.countIds(root, prefix: "ctl-c-"))",
+            // J 页那颗「重新读苹果那本账」单独数一颗：这一页最要紧的一条是
+            // 「进页绝不现问苹果（那要人在屏幕上点一次授权），活读只跟这颗按钮走」，
+            // 而这颗在整页 controls 里混得下去 —— 少画它，页面照样报「15 行」。
+            // 前缀只圈这一颗：ctl-j-scan / ctl-j-rescan 那几颗是便宜那一路的，别把它们算进来
+            // 变成「有按钮就行」，那就判不到"有出路的那颗在不在"。
+            "ctl_j=\(Self.countIds(root, prefix: "ctl-j-btm-"))",
+            // J 页这一页的全部控件：空报告那一档上没有那颗「重新读苹果那本账」（整页没数据，
+            // 那颗按下去也读不出东西），但它必须还剩一条出路（再试一次）。
+            // 光看 ctl_j 会把"这一档该有几颗"和"这一档一颗都没有＝死路"混成一件事。
+            "ctl_jall=\(Self.countIds(root, prefix: "ctl-j-"))",
             // 屏幕上真铺出来几行结论：数的是每行那颗状态点（chip- 身份的真 NSView）。
             // 为什么要有这一行：reads= 取的是 model 里那份数据，它只证明"核心的答到界面了"，
             // 不证明"人看见了"——数据到了却没铺进树，reads 照样报 7 行。
@@ -862,6 +929,11 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             // 「少了一处」那几行也数一颗：trayErr= 报的是模型里那份原话，它只证明核心把原因送到了，
             // 不证明屏幕上真有那一行 —— 归属整路塌掉时最坏的错法就是把这句吞了、只留一个图标数。
             "trayErrs=\(Self.countIds(root, prefix: "tray-err"))",
+            // J 页那两句同理：secErr= / secSig= 报的是模型里那份原话，只证明核心送到了；
+            // 这两颗数的是渲染树里真摆出来的那一行（人看得见）。空表那一档屏幕上换成
+            // 「这一路没读到」那张卡，errors 照样逐行上树 —— 没有这一颗就分不出哪张卡。
+            "secErrs=\(Self.countIds(root, prefix: "sec-err"))",
+            "secSigOn=\(Self.countIds(root, prefix: "sec-sig"))",
             // 带身份的视图数：SwiftUI 的 .accessibilityIdentifier 落不到 NSView 上（实测 0 个），
             // 所以身份只由 SolidPad 那几块真 NSView 带。这个数是采色判据的死活。
             "ids=\(Self.countNamed(root))",

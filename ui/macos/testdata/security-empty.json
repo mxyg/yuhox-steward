@@ -1,0 +1,14 @@
+{
+  "generatedAt": "2026-09-29T02:20:00+08:00",
+  "tookMs": 12,
+  "items": [],
+  "total": 0,
+  "errors": [
+    "防线这一路没读到：csrutil / fdesetup / spctl 三条一起退非 0",
+    "常驻账那一路读的是缓存，而这份缓存读不出来"
+  ],
+  "line": "",
+  "scope": "",
+  "sigChecked": 0,
+  "sigSkipped": 0
+}

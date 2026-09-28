@@ -37,6 +37,8 @@ struct SolidPad: NSViewRepresentable {
 }
 
 // === 十组：done:true 的那些可进（做完了几组由 STEWARD_NAV_DONE 交给探针判），其余灰显 + mono 角标"未做" ===
+// A~J 十组现在全部 done:true：这一张表是侧栏与「哪几页该有内容」的唯一真源，
+// 判据读的是它经探针报回来的个数，不是脚本里自己数的一遍。
 struct NavGroup: Identifiable {
     let code: String        // A~J。侧栏字母≠能力矩阵小节字母：对应表在 docs/能力矩阵.md「侧栏那一格 ↔ 本文那一节」
     let title: String
@@ -58,9 +60,7 @@ let navGroups: [NavGroup] = [
     NavGroup(code: "G", title: "界面与悬浮球", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "H", title: "桌面与窗口", done: true, note: "", batch: "", canDoNow: ""),
     NavGroup(code: "I", title: "硬件与外设", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "J", title: "安全", done: false,
-             note: "流氓软件特征、主页劫持、签名异常、自启来源审计。",
-             batch: "S5", canDoNow: "这一批一条都不做，也不留半颗控件。"),
+    NavGroup(code: "J", title: "安全", done: true, note: "", batch: "", canDoNow: ""),
 ]
 
 final class Nav: ObservableObject {
@@ -99,6 +99,7 @@ struct MainWindow: View {
                             else if nav.selection == "F" { checkPage }
                             else if nav.selection == "H" { windowsPage }
                             else if nav.selection == "I" { hwPage }
+                            else if nav.selection == "J" { secPage }
                             else if nav.selection == "G" { uiPage }
                             else { placeholderPage }
                         }
@@ -126,8 +127,12 @@ struct MainWindow: View {
         // D/E/I 三页不在这一串里，故意的：它们各自要 15～60 秒，进页就起跑等于人一翻到这页
         // 就把机器按住，所以那三页上是「现在查一次」那颗片子（各自那一页的 .none 那一格）。
         // H 反过来：本机实测 47 毫秒，两趟指针查询，进页取没有等的代价。
+        // J 同 H 的待遇（本机实测 37 毫秒）：贵的那一路（常驻账要一次系统授权）进页不现问，
+        // 读的是上一次活读落盘的那一份 —— 现问只跟着那颗按钮走，见 PageJ 的 btmCard。
         .onChange(of: nav.selection) { code in
-            if code == "B" || code == "C" || code == "F" || code == "H" { model.refreshGroups(for: code) }
+            if code == "B" || code == "C" || code == "F" || code == "H" || code == "J" {
+                model.refreshGroups(for: code)
+            }
         }
         .background(Brand.C.canvas)
         // NSHostingView 会把内容压在标题栏底下（实测内容高 692 = 720-28），
@@ -257,8 +262,13 @@ struct MainWindow: View {
     /// H 页：这一页也有一条要跳组的（画不出来的窗 → B 组看它属于哪个进程），
     /// 所以同一颗 onJump 递过去；别的都不跳，这页只读不动别人的桌面。
     private var windowsPage: some View { WindowsPage(model: model, onJump: { nav.selection = $0 }) }
+    /// J 页：也带 onJump —— 常驻项那几格判出「去哪儿修」时指的是 B 组（那一页有停/卸的控件），
+    /// 而安全这一页自己一颗改系统的片子都不摆。
+    private var secPage: some View { SecPage(model: model, onJump: { nav.selection = $0 }) }
 
-    // === 没做的那一组（J 安全）：一行说明 + 排第几批 + 现在能做什么，零控件 ===
+    // === done:false 的那一组：一行说明 + 排第几批 + 现在能做什么，零控件 ===
+    // 十组现在全 done:true，这一格没有可画的对象；留着它是给下一组没做的用的
+    // —— 规矩在「没做的组零控件」那一条里，不在这一段代码里。
     @ViewBuilder private var placeholderPage: some View {
         let g = navGroups.first { $0.code == nav.selection }
         Card(title: "\(g?.code ?? "") · \(g?.title ?? "")") {

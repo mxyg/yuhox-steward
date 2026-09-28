@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-09-29T02:44:59+08:00",
+  "tookMs": 3093,
+  "items": [
+    {
+      "key": "sip",
+      "title": "系统完整性保护 SIP",
+      "status": "ok",
+      "value": "开着：系统文件别人改不动",
+      "source": "/usr/bin/csrutil status"
+    },
+    {
+      "key": "filevault",
+      "title": "磁盘加密 FileVault",
+      "status": "warn",
+      "value": "没开：机器丢了，里面所有文件都还在",
+      "source": "/usr/bin/fdesetup status",
+      "fix": "系统设置 → 隐私与安全性 → 文件保险箱（要重启一次，这一页不做这个动作）"
+    },
+    {
+      "key": "gatekeeper",
+      "title": "Gatekeeper 评估",
+      "status": "ok",
+      "value": "开着：新拖进来的东西要过签名与公证这一道",
+      "source": "/usr/sbin/spctl --status"
+    },
+    {
+      "key": "firewall",
+      "title": "防火墙",
+      "status": "warn",
+      "value": "关着：谁都能连进来的口就这么露着",
+      "source": "/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate",
+      "fix": "系统设置 → 网络 → 防火墙（这一页不做这个动作）"
+    },
+    {
+      "key": "listeners",
+      "title": "对外开着的端口",
+      "status": "warn",
+      "value": "32 个口绑在网卡上（本机另有 28 个只绑本机）：线 = 绑到网卡上的一个都不许有。端口 631、1883、3000、3002、3120、3139、4001、4300…另有 24 个",
+      "source": "/usr/sbin/netstat -an -p tcp（LISTEN 行，按端口去重）",
+      "fix": "这一页只摊开给你看，不替你关：想知道某个口是谁在听，去 B 组按进程找",
+      "group": "B"
+    },
+    {
+      "key": "btm",
+      "title": "常驻登记（BTSS）总览",
+      "status": "ok",
+      "value": "10 条登记（来自 3 个 UID 段）：现在开着且放行 7 条、已禁用 1 条（缓存，采于 2026-09-28 23:44，距今 3 小时 0 分钟）",
+      "source": "/usr/sbin/sfltool dumpbtm（苹果那本账：谁在开机时常驻、系统放没放行）—— 本机实测这一条要走一次系统授权（停在 AuthorizationCopyRights，屏幕上会弹密码框），没人点就不返回；所以进这一页读的是上一次活读的那一份，活读只跟着显式那颗按钮走"
+    },
+    {
+      "key": "btm-unsigned",
+      "title": "开着且放行、却说不出来自哪家",
+      "status": "warn",
+      "value": "开着且放行的 7 条里，2 条说不出来自哪家（线 = 苹果那本账上 Team Identifier 与 Developer Name 至少有一个；两个都空意味着这台机器上有个常驻东西查不到是谁装的）：365VPN、ifd-tdrccid.bundle",
+      "source": "同一份 dumpbtm：Team Identifier 与 Developer Name 两个字段都空的记录",
+      "fix": "这一页只摊开：删常驻项要在系统设置里动手，或看 B 组那一份启动项找是谁起的"
+    },
+    {
+      "key": "hosts",
+      "title": "hosts 文件里的域名指向",
+      "status": "ok",
+      "value": "没动过：出厂那 3 条之外一条映射都没有",
+      "source": "/etc/hosts（苹果出厂只有 localhost、broadcasthost 三条）"
+    },
+    {
+      "key": "browser-chrome",
+      "title": "Chrome 的主页与搜索",
+      "status": "ok",
+      "value": "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）",
+      "source": "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences（只按白名单字段读）"
+    },
+    {
+      "key": "browser-edge",
+      "title": "Edge 的主页与搜索",
+      "status": "ok",
+      "value": "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）",
+      "source": "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences（只按白名单字段读）"
+    },
+    {
+      "key": "browser-chromium",
+      "title": "Chromium 的主页与搜索",
+      "status": "ok",
+      "value": "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）",
+      "source": "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences（只按白名单字段读）"
+    },
+    {
+      "key": "browser-brave",
+      "title": "Brave 的主页与搜索",
+      "status": "ok",
+      "value": "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）",
+      "source": "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences（只按白名单字段读）"
+    },
+    {
+      "key": "browser-vivaldi",
+      "title": "Vivaldi 的主页与搜索",
+      "status": "ok",
+      "value": "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）",
+      "source": "~/Library/Application Support/ 下这家浏览器的 Preferences 与 Secure Preferences（只按白名单字段读）"
+    },
+    {
+      "key": "browser-safari",
+      "title": "Safari 的主页与搜索",
+      "status": "ok",
+      "value": "没在这台机器上找到它的偏好目录（这不等于没装 —— 装了没打开过的机器长这样）",
+      "source": "~/Library/Containers/com.apple.Safari/Data/Library/Preferences/com.apple.Safari.plist（苹果沙盒容器里的那份 plist，不是 Application Support 下的 JSON）"
+    },
+    {
+      "key": "signature",
+      "title": "常驻项所在包的签名与公证",
+      "status": "warn",
+      "value": "查了 5 家，1 家在线外（线 = 常驻项所在的包要已签名且已公证）：ToDesk.app 封好之后被动过；另有 2 家登记里还在、盘上已经不在了（卸载残留归 C 组那一份）：365VPN.app、Sideloadly.app",
+      "source": "/usr/sbin/spctl -a -vv -t install（一家一次，只查常驻项所在的包）—— 批量会给第一家不干净的整批断掉而仍退 0；判词在 stderr，stdout 恒为空。这一趟查了几家、还有几家没查到，看 Checked 与 Skipped 那两个数",
+      "fix": "这一页只摊开：动别人的包（重下、删除、改签名）都不在这一页做；想知道它是谁装的，看 B 组那一份自启来源"
+    }
+  ],
+  "total": 15,
+  "errors": [],
+  "line": "判了 15 格：要紧 5 格、读不到 0 格",
+  "scope": "这一版只摊开、不动手：不改任何防线开关、不删常驻项、不改浏览器设置。病毒查杀不做（没有特征库，也不打算联网上报）；苹果那本常驻账要一次系统授权才给，所以进这一页读的是上一次活读的那一份（活读是显式动作，我们代点不了那个密码框）；TCC 授权表与 Safari 的偏好本机实测读不到，那两格按读不到处理",
+  "sigChecked": 5,
+  "sigSkipped": 0
+}
