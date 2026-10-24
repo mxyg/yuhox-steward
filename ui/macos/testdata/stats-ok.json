@@ -20,9 +20,9 @@
   },
   "disk": { "total": 1995218165760, "free": 898054791168 },
   "procs": [
-    { "pid": 165, "cpuPct": 48.9, "memPct": 0.3, "comm": "WindowServer" },
-    { "pid": 74974, "cpuPct": 21.4, "memPct": 1.1, "comm": "Google Chrome" },
-    { "pid": 912, "cpuPct": 8.0, "memPct": 0.4, "comm": "steward" }
+    { "pid": 4101, "cpuPct": 48.9, "memPct": 0.3, "comm": "替身系统壳" },
+    { "pid": 4102, "cpuPct": 21.4, "memPct": 1.1, "comm": "替身浏览器" },
+    { "pid": 4103, "cpuPct": 8.0, "memPct": 0.4, "comm": "steward" }
   ],
   "host": { "goos": "darwin", "arch": "arm64", "memTotal": 68719476736, "pageSize": 16384 }
 }

@@ -186,6 +186,17 @@ else
   bad "签名或校验没过："; /usr/bin/sed 's/^/    /' "${WORK}/sign.log" "${WORK}/verify.log" | /usr/bin/head -8
 fi
 
+SCREEN="${STEWARD_ALLOW_SCREEN:-0}"
+# 第 6、7 两节要在桌面上真把面板开出来才有像素可量。那台机器可能正在被人用（2026-09-30 老板：
+# 「怎么又来回闪上了，影响我使用电脑了」），所以这两节跟着界面二进制那道屏上闸走：
+# 闸没开 → 记「没跑」，既不计红也不计过（出包本身照出）。
+screen_bad() {
+  if [ "${SCREEN}" = 1 ]; then bad "$1"; else printf '  · 没跑（屏上闸关着）：%s\n' "$1"; fi
+}
+if [ "${SCREEN}" != 1 ]; then
+  note "6/7 屏上自检没放行：包照出，这两节记「没跑」；这台机器腾开了再带 STEWARD_ALLOW_SCREEN=1 重跑"
+fi
+
 note "6. 判据：壳在包里能找到核心，并且面板真渲染出来"
 # 关键：这一跑**不给 STEWARD_CORE**，壳只能从 Contents/Resources/bin/steward 找到核心。
 # 找不到就是打包布局错了，跟界面无关。
@@ -201,12 +212,12 @@ ERR="$(/usr/bin/sed -n 's/^error=//p' "${PROBE}" | /usr/bin/head -1)"
 if [ -n "${W}" ] && [ -n "${H}" ] && [ "${W}" -ge 300 ] && [ "${H}" -ge 200 ]; then
   ok "包里的壳自己弹出面板并渲染：${W}x${H}"
 else
-  bad "面板没渲染出来：w=${W:-无} h=${H:-无}"; /usr/bin/sed 's/^/    /' "${WORK}/run.log" | /usr/bin/head -5
+  screen_bad "面板没渲染出来：w=${W:-无} h=${H:-无}"; /usr/bin/sed 's/^/    /' "${WORK}/run.log" | /usr/bin/head -5
 fi
-if [ -n "${N}" ] && [ "${N}" -ge 3 ]; then ok "面板上有 ${N} 颗可按控件"; else bad "可按控件数=${N:-读不到}"; fi
+if [ -n "${N}" ] && [ "${N}" -ge 3 ]; then ok "面板上有 ${N} 颗可按控件"; else screen_bad "可按控件数=${N:-读不到}"; fi
 # 这一跑没给 STEWARD_CORE，所以 error 非空只可能是包里的 Resources/bin/steward 没被找到。
 if [ -n "${ERR}" ]; then
-  bad "包里的壳找不到核心：${ERR}"
+  screen_bad "包里的壳找不到核心：${ERR}"
 else
   ok "壳是从 Contents/Resources/bin/steward 找到核心的（没靠环境变量兜底）"
 fi
@@ -214,7 +225,7 @@ fi
 # 起来的那一份才注册的。所以这里只把数打出来当参照，判定放在第 7 节 open 那一跑。
 FT="$(/usr/bin/sed -n 's/^font_text=//p' "${PROBE}" | /usr/bin/head -1)"
 if [ -z "${FT}" ]; then
-  bad "探针没回读字体：这条判据是死的"
+  screen_bad "探针没回读字体：这条判据是死的"
 else
   printf '  · 直跑包内二进制时的字体读数：%s（这一档不作判据，见第 7 节）\n' "${FT}"
 fi
@@ -224,7 +235,9 @@ wait "${RUN_PID}" 2>/dev/null || true
 note "7. 判据：open 起得来、进程在、字体真注册上了、退得干净"
 # 走 open（LaunchServices）才是用户实际的那条启动路径 —— 字体判据只能在这一跑上读。
 /bin/rm -f "${WORK}/open.log" /tmp/steward-render-probe.txt
-if /usr/bin/open -n "${APP}" --args --render-probe 12 >"${WORK}/open.log" 2>&1; then
+if [ "${SCREEN}" != 1 ]; then
+  printf '  · 没跑（屏上闸关着）：字体与启动这两条只认 open 起来那一跑的回读，那一跑要开面板\n'
+elif /usr/bin/open -n --env "STEWARD_ALLOW_SCREEN=${SCREEN}" "${APP}" --args --render-probe 12 >"${WORK}/open.log" 2>&1; then
   /bin/sleep 3
   PID="$(/usr/bin/pgrep -x steward-ui || true)"
   if [ -n "${PID}" ]; then

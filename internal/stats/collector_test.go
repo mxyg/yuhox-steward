@@ -160,3 +160,79 @@ func TestSampleWithin出数(t *testing.T) {
 		t.Fatalf("SampleWithin 必须自己等出一个窗口：got %v", s.WindowSec)
 	}
 }
+
+func psCalls(f *execx.Fake) int {
+	n := 0
+	psKey := CmdPS + " -Aceo pid,pcpu,pmem,comm -r"
+	for _, k := range f.Calls {
+		if k == psKey {
+			n++
+		}
+	}
+	return n
+}
+
+// 进程榜单独一档节奏：`ps -r` 这一台机器上一次要摊 961 行、0.03 秒（2026-09-29 实测五次都是
+// 0.03），而球是 1 秒一个点连着一整天跑的——每个点都重取，等于每秒起一个进程陪跑，
+// 为一列 5 秒都不会变的排行榜。ProcsEvery 把它降一档，别的块照常 1 秒一个点。
+// 榜降档了但内容不许跟着掉：沿用上一份并把年龄如实报出去，界面才说得出这是几秒前的。
+func Test进程榜按ProcsEvery重取且带年龄(t *testing.T) {
+	fake := &execx.Fake{Results: fixtureResults()}
+	base := time.Unix(1_700_000_000, 0)
+	c := New(fake)
+	c.Now = func() time.Time { base = base.Add(time.Second); return base }
+	c.ProcsEvery = 5 * time.Second
+
+	first, _ := c.Sample(context.Background()) // 第一个点只播种，但榜是真取的
+	if got := psCalls(fake); got != 1 {
+		t.Fatalf("第一个点该取一次榜：got %d", got)
+	}
+	if first.ProcsAgeSec != 0 {
+		t.Fatalf("刚取的榜年龄该是 0：got %v", first.ProcsAgeSec)
+	}
+	want := first.Procs
+	for i := 2; i <= 5; i++ {
+		s, err := c.Sample(context.Background())
+		if err != nil {
+			t.Fatalf("第 %d 个点：%v", i, err)
+		}
+		if got := psCalls(fake); got != 1 {
+			t.Fatalf("第 %d 个点不该重取榜（ProcsEvery=5s，才过了 %d 秒）：ps 跑了 %d 次", i, i-1, got)
+		}
+		if len(s.Procs) != len(want) || s.Procs[0].PID != want[0].PID {
+			t.Fatalf("第 %d 个点的榜掉了：got %+v", i, s.Procs)
+		}
+		if s.ProcsAgeSec < 1 || s.ProcsAgeSec > 4 {
+			t.Fatalf("第 %d 个点的榜年龄不对（该是 1~4 秒）：got %v", i, s.ProcsAgeSec)
+		}
+		if s.WindowSec != 1 {
+			t.Fatalf("降档不许动别的块：窗口该还是 1 秒，got %v", s.WindowSec)
+		}
+	}
+	s6, err := c.Sample(context.Background()) // 第 6 个点：距上次取榜满 5 秒
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := psCalls(fake); got != 2 {
+		t.Fatalf("满 5 秒该重取一次：ps 跑了 %d 次", got)
+	}
+	if s6.ProcsAgeSec != 0 {
+		t.Fatalf("重取之后年龄归零：got %v", s6.ProcsAgeSec)
+	}
+}
+
+// 不给 ProcsEvery 就是每个点都取：`steward stats --json` 那种一次性的命令走这条，
+// 拿一份 5 秒前的榜答"现在谁在烧"是假话。
+func Test不设ProcsEvery每个点都重取(t *testing.T) {
+	fake := &execx.Fake{Results: fixtureResults()}
+	base := time.Unix(1_700_000_000, 0)
+	c := New(fake)
+	c.Now = func() time.Time { base = base.Add(time.Second); return base }
+	_, _ = c.Sample(context.Background())
+	if _, err := c.Sample(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := psCalls(fake); got != 2 {
+		t.Fatalf("默认每个点各取一次：got %d want 2", got)
+	}
+}

@@ -383,3 +383,96 @@ func TestLoopStopsWithContext(t *testing.T) {
 		t.Fatal("ctx 取消后 Loop 没停")
 	}
 }
+
+// 不限时长这一档的安全性压在"还有一个管家活着"上，常驻核心就是那个"管家"之一：
+// 每一拍巡检都要摸一次心跳凭据。界面退了（用户关掉 app）而核心还在跑，
+// 保护必须照旧不受影响 —— 少了这一笔，装成常驻的机器反而比不装更容易自己收手。
+func TestTickRenewsClaimWhenUnlimited(t *testing.T) {
+	dir := t.TempDir()
+	st := openStore(t, dir)
+	cfgP := filepath.Join(dir, "config.json")
+	c := config.Default()
+	c.Lid = config.Switch{Enabled: true} // 没有到期时间＝不限时长
+	if err := config.Save(cfgP, c); err != nil {
+		t.Fatal(err)
+	}
+	d := New(Deps{Store: st, ConfigPath: cfgP, Paths: config.Paths{Run: dir},
+		Read: fakeRead{flag: 1}, Set: func(context.Context, int) error { return nil },
+		Hold: &holderStub{}, Now: func() time.Time { return time.Now() }})
+	res := d.Tick(context.Background())
+	if !res.Unlimited {
+		t.Fatalf("状态里没带出这一档：%+v", res)
+	}
+	claim := d.ClaimPath()
+	fi, err := os.Stat(claim)
+	if err != nil {
+		t.Fatalf("心跳凭据没落下（常驻核心就是管家，它活着就得让人看得见）：%v", err)
+	}
+	if time.Since(fi.ModTime()) > 5*time.Second {
+		t.Fatalf("凭据时间戳不是刚摸的：%v", fi.ModTime())
+	}
+	// 路径必须和 lid.Service 用的是同一个：两边各自拼一遍，改一边就静默失联
+	if claim != d.svc.ClaimPath() {
+		t.Fatalf("daemon=%s service=%s", claim, d.svc.ClaimPath())
+	}
+}
+
+// 反向：定时档与"根本没开"都不许留心跳文件。这一笔不是无害的写盘 ——
+// 它每秒把磁盘从睡眠里叫一次，而省这点电正好是这台机器要干的事。
+func TestTickDoesNotRenewClaimOtherwise(t *testing.T) {
+	for name, sw := range map[string]config.Switch{
+		"定时档":  {Enabled: true, Until: time.Now().Add(time.Hour)},
+		"没开":    {},
+		"过期了的": {Enabled: true, Until: time.Now().Add(-time.Minute)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := t.TempDir()
+			st := openStore(t, dir)
+			cfgP := filepath.Join(dir, "config.json")
+			c := config.Default()
+			c.Lid = sw
+			if err := config.Save(cfgP, c); err != nil {
+				t.Fatal(err)
+			}
+			d := New(Deps{Store: st, ConfigPath: cfgP, Paths: config.Paths{Run: dir},
+				Read: fakeRead{flag: 1}, Set: func(context.Context, int) error { return nil },
+				Hold: &holderStub{}, Now: func() time.Time { return time.Now() }})
+			res := d.Tick(context.Background())
+			if res.Unlimited {
+				t.Fatalf("%s 被当成了不限时长：%+v", name, res)
+			}
+			if _, err := os.Stat(d.ClaimPath()); err == nil {
+				t.Fatalf("%s 不该写心跳文件", name)
+			}
+		})
+	}
+}
+
+// 节流那一笔也要钉住：巡检一秒一拍，凭据窗口是 2 分钟，
+// 每拍都真写盘＝每秒叫醒一次磁盘，而叫盘的正是这台机器想省的东西。
+func TestTickClaimTouchIsThrottled(t *testing.T) {
+	dir := t.TempDir()
+	st := openStore(t, dir)
+	cfgP := filepath.Join(dir, "config.json")
+	c := config.Default()
+	c.Lid = config.Switch{Enabled: true}
+	if err := config.Save(cfgP, c); err != nil {
+		t.Fatal(err)
+	}
+	d := New(Deps{Store: st, ConfigPath: cfgP, Paths: config.Paths{Run: dir},
+		Read: fakeRead{flag: 1}, Set: func(context.Context, int) error { return nil },
+		Hold: &holderStub{}, Now: func() time.Time { return time.Now() }})
+	d.Tick(context.Background())
+	fi, err := os.Stat(d.ClaimPath())
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := fi.ModTime()
+	for i := 0; i < 5; i++ {
+		d.Tick(context.Background())
+	}
+	fi2, _ := os.Stat(d.ClaimPath())
+	if !fi2.ModTime().Equal(first) {
+		t.Fatalf("连跑六拍把磁盘叫了六次：%v → %v", first, fi2.ModTime())
+	}
+}

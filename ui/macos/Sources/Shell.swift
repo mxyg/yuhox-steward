@@ -43,6 +43,8 @@ final class Model: ObservableObject {
     /// 它两秒一趟，挂在 ticker 上等于让软件自己一直在体检，还把常驻启动项那些读反复问系统要。
     @Published var checkRead: Read<CheckReport> = .none
     @Published var checkRunning = ""
+    /// 去重期间来的等待者：见 loadCheck 的注释，不许当场放行。
+    var checkWaiters: [() -> Void] = []
     /// H 组那一趟（本机实测 47 毫秒：两次指针查询，不起子进程、不扫盘）。
     /// 它跟 E 页同一个待遇 —— 进页取一次，不挂 3 秒的 ticker：
     /// 快不等于该一直问，桌面没变的时候问十次得到的是同一份清单。
@@ -56,6 +58,9 @@ final class Model: ObservableObject {
     /// 活读那一趟在跑：必须挂着说，因为它要人在屏幕上点一次系统授权，
     /// 点与不点的差别是"这一页那两格有没有内容"，不是"卡了"。
     @Published var secRunning = ""
+    /// 去重期间来的等待者：见 loadCheck 的注释，不许当场放行。
+    var secWaiters: [() -> Void] = []
+    var diskWaiters: [() -> Void] = []
     // 人刚勾过的，3 秒一次的刷新不许替他取消（早先的 ticker 会盖掉没落地的输入）。
     private var keepDisplayEdited = false
     // 实采流的生死：有人看才开（球/主窗口/面板），没人看就收掉那条子进程。
@@ -243,7 +248,10 @@ final class Model: ObservableObject {
     /// 也会以为那颗按钮没生效再去按一次——两个核心同时扫同一块盘才是真卡。
     func rescanDisk(dupes: Bool, _ then: (() -> Void)? = nil) {
         DispatchQueue.main.async {
-            if !self.diskRunning.isEmpty { then?(); return }
+            if !self.diskRunning.isEmpty {
+                if let t = then { self.diskWaiters.append(t) }
+                return
+            }
             self.diskRunning = dupes ? "正在查重复文件（要把整棵树走一遍，比扫盘更久）" : "正在扫整盘（du）"
         }
         DispatchQueue.global(qos: .userInitiated).async {
@@ -251,7 +259,10 @@ final class Model: ObservableObject {
             DispatchQueue.main.async {
                 self.diskRunning = ""
                 self.diskRead = dr
+                let waiting = self.diskWaiters
+                self.diskWaiters.removeAll()
                 then?()
+                for w in waiting { w() }
             }
         }
     }
@@ -273,9 +284,17 @@ final class Model: ObservableObject {
     /// F 页那一趟体检。本机实测 2 秒：比守护那几格贵，比 I 组那趟便宜得多，
     /// 所以它进页就取，但仍要挂一句"正在查" —— 连点两颗按钮会起两个核心，
     /// 后回来的那份盖掉先回来的，屏幕上到底是哪一趟没人说得清。
+    ///
+    /// 去重那一路不许把等待者当场放行：`then` 的意思是"这一页的数落地之后再动手"，
+    /// 提前调等于让调用方拍着一张"还没取"的树自证通过（2026-09-30 §7 的 F 页就是这么
+    /// 读到 views=97 的：探针自己那一趟撞上进页那趟，被去重挡回来当场写了盘）。
+    /// 等待者攒起来，跟着真落地那一趟一起放。
     func loadCheck(_ then: (() -> Void)? = nil) {
         DispatchQueue.main.async {
-            if !self.checkRunning.isEmpty { then?(); return }
+            if !self.checkRunning.isEmpty {
+                if let t = then { self.checkWaiters.append(t) }
+                return
+            }
             self.checkRunning = "正在体检（七条判据，本机实测约 2 秒）"
         }
         DispatchQueue.global(qos: .userInitiated).async {
@@ -283,7 +302,10 @@ final class Model: ObservableObject {
             DispatchQueue.main.async {
                 self.checkRunning = ""
                 self.checkRead = cr
+                let waiting = self.checkWaiters
+                self.checkWaiters.removeAll()
                 then?()
+                for w in waiting { w() }
             }
         }
     }
@@ -297,7 +319,10 @@ final class Model: ObservableObject {
     /// 所以这一处先在主线程问闸门再起工（F 页那写法是先把活派出去再问，两道都会跑起来）。
     func loadSecurity(refresh: Bool, _ then: (() -> Void)? = nil) {
         DispatchQueue.main.async {
-            if !self.secRunning.isEmpty { then?(); return }
+            if !self.secRunning.isEmpty {
+                if let t = then { self.secWaiters.append(t) }
+                return
+            }
             self.secRunning = refresh
                 ? "正在等系统授权重读苹果那本账：屏幕上会弹一层密码框，只有您能点（没人点 120 秒我们掐掉，"
                     + "那一层弹窗不会跟着一起关，要您自己关掉它）"
@@ -307,7 +332,10 @@ final class Model: ObservableObject {
                 DispatchQueue.main.async {
                     self.secRunning = ""
                     self.secRead = sr
+                    let waiting = self.secWaiters
+                    self.secWaiters.removeAll()
                     then?()
+                    for w in waiting { w() }
                 }
             }
         }
@@ -442,6 +470,26 @@ final class Model: ObservableObject {
     }
 }
 
+/// 状态格那扇窗口的矩形，落不落在任何一块屏里。
+///
+/// 这一条只当"几何来路"读数用，**不当可见性判据**。为什么：
+/// 2026-09-29 本机实测，菜单栏右半边排满时，系统把新来的格子整个挪到屏幕左半边
+/// 那些应用菜单的底下去（实测 x=234、x=272 两回），而按坐标截那一格 —— 那里只有菜单字，
+/// 图标根本没画出来。所以"矩形在屏内"不等于看得见（H 组更早那条实测同形：x=0、259、297
+/// 三格都在清单里，截图上一格都没画）。
+/// 另一条试过的路也不可用：状态格那扇窗口的 occlusionState 读数是 8192，
+/// 而**同一进程里真开出来、真画在屏上的主窗口**读的是 8194 —— 两边都不含 `.visible` 那一位，
+/// 拿它判"格子画没画"会把画出来的也判成没画。
+/// 结论：这台机器上没法可靠回答"我那格在不在"，所以界面不许据此说话，
+/// 入口一律走"双击 .app 就把窗口开出来"这条不依赖菜单栏的路（见 revealAtLaunch）。
+func barSlotReading(_ item: NSRect?, _ screens: [NSRect]) -> String {
+    guard let f = item else { return "读不到" }
+    guard !screens.isEmpty else { return "读不到" }
+    guard f.width > 0, f.height > 0 else { return "屏外" }
+    for s in screens where s.intersects(f) { return "屏内" }
+    return "屏外"
+}
+
 final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
     let model = Model()
     let nav = Nav()
@@ -452,6 +500,13 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
     let pop = NSPopover()
     var timer: Timer?
     var probeOut: String?
+    /// --reopen-probe 收窗之后、外面的重开事件到达之前的读数。见 probeReopenStage。
+    var reopenBefore = "未采"
+    /// 只有"人把 app 点起来"那一路才在启动时开主窗口。验收探针带着自己的 flag 起来，
+    /// 它要量的是球、面板、某一页的树，不是"双击有没有反应"—— 跟着开一档就等于
+    /// 每跑一遍验收都在老板屏幕上摞一扇没人要的窗口（2026-09-30 他抓的正是这一句），
+    /// 而且开窗会让 nav.selection 的 onChange 抢先去取那一页的实采，把探针自己那一趟挤成去重早退。
+    var revealOnLaunch = true
     /// 探针写完读数就自己退（脚本给的那点秒数只当上限用）。见 writeProbe。
     var probeWritesExit = false
     var win: NSWindow?
@@ -486,6 +541,26 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         if BallController.wanted { _ = ball.setWanted(true) }
         syncBall()
         model.refresh()
+        // 双击 .app 起来那一下，屏上必须多出一个能点的东西。
+        // 为什么不"先判菜单栏那一格在不在、不在才开窗"：那一格在不在今天判不准
+        // （见 barSlotReading 上面那两条实测），而一旦判错，用户看到的就是
+        // 「我点了，没反应」—— 2026-09-29 老板本机撞的正是这一句。
+        // 开窗这条路不依赖任何几何读数，每台机器都成立；菜单栏那一格退成第二个入口。
+        // 但这条路只认"人点的这一下"：验收探针自己带 flag，那一档不许开窗（理由见 revealOnLaunch）。
+        if revealOnLaunch { showMainWindow() }
+    }
+
+    /// 状态格实测在哪 —— 只作读数落进探针，不当判据用（判不准，见 barSlotReading）。
+    func readBarSlot() -> String {
+        barSlotReading(item?.button?.window?.frame, NSScreen.screens.map { $0.frame })
+    }
+
+    /// 双击一个已经在跑的 .app：LaunchServices 不再起新进程，只发一次「重开」。
+    /// 不接的话默认实现什么都不做（LSUIElement 没有"主窗口"这个概念），
+    /// 用户看到的就是「我点了，没反应」。这一条把重开落到唯一那扇门上。
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMainWindow()
+        return true
     }
 
     /// 球的三个读数一次同步：要的、实测在不在、让路让给了谁。
@@ -630,6 +705,38 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         syncBall()
     }
 
+    /// 验收用：状态格那扇窗口的几何读数（只作读数，不当判据，见 barSlotReading 上面那两条实测）
+    /// + 启动那一下窗口开没开。
+    func probeBar() {
+        let w = win
+        let f = item?.button?.window?.frame
+        writeProbe("""
+        bar_slot=\(readBarSlot())
+        bar_frame=\(f.map { "x=\(Int($0.origin.x)) y=\(Int($0.origin.y)) w=\(Int($0.size.width)) h=\(Int($0.size.height))" } ?? "nil")
+        bar_screens=\(NSScreen.screens.map { "x=\(Int($0.frame.origin.x)) y=\(Int($0.frame.origin.y)) w=\(Int($0.frame.width)) h=\(Int($0.frame.height))" }.joined(separator: " | "))
+        bar_window=\((w?.isVisible ?? false) ? "visible" : "hidden")
+        bar_notice=\(model.notice ?? "无")
+
+        """)
+    }
+
+    /// 验收用：把「回菜单栏」那一步按下之后，等**外面**发一次重开事件，再回读窗口。
+    /// 收窗与读数之间不许我们自己调 applicationShouldHandleReopen ——
+    /// 自己调判的是"代码能跑通"，不是"双击 .app 有反应"，后者才是那句「打不开」。
+    func probeReopenStage() {
+        win?.orderOut(nil)
+        reopenBefore = (win?.isVisible ?? false) ? "visible" : "hidden"
+    }
+
+    func probeReopenRead() {
+        writeProbe("""
+        reopen_before=\(reopenBefore)
+        reopen_after=\((win?.isVisible ?? false) ? "visible" : "hidden")
+        reopen_slot=\(readBarSlot())
+
+        """)
+    }
+
     /// 验收用：由代码把面板弹出来，量它自己的窗口，不依赖任何人去点。
     func probeShow() {
         guard let b = item?.button else { writeProbe("probe=no-button"); return }
@@ -703,14 +810,47 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
     }
 
     // === 球探针（走产品那条路：BallController + 展开卡）===
+    /// 启动那一下球到底在不在：这一条**不**替用户点开，只回读。
+    /// 判的是「默认关」那句承诺——装完软件进程起来了，屏上不该多出一颗球，
+    /// 后台也不该已经在每秒烧一趟采样。
+    func probeBallBoot() {
+        let out = ball.probe() + "\n"
+            + "ball_stream=\(StatStream.shared.probeLine)\n"
+            + "ball_main_window=\(win?.isVisible ?? false ? 1 : 0)\n"
+        writeProbe(out)
+    }
+
     /// 球的整条产品路径：开一颗 → 点球展开 → 采卡面 → 再点球收起 →
     /// 点卡上的「收起」→ 点卡上的「主窗口」。
     /// 为什么不走 --ball-shell：那条只量壳的几何，卡与开关都不在那条路上，
     /// 拿它判"点一下有没有用"会永远读出"没反应"（本轮就是这么差点把功能判死）。
     func probeBall() {
+        // 摆位档：探针先把"上次记下的位置"写成一条记录，再开球 —— 走的是产品自己那条恢复路径
+        // （open → restoreOrigin → clamp），判到的是"球能停在哪儿"这件事本身。
+        // 探针自己算一遍坐标就等于给这句断言开了第二副本：clamp 坏了我也照样摆得对。
+        // 没给这一档时把记录清掉：探针跑的那几档共用同一个域，上一档摆的位置不许漏给下一档。
+        let park = ProcessInfo.processInfo.environment["STEWARD_BALL_PARK"] ?? ""
+        if let scr = NSScreen.main {
+            let num = (scr.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value ?? 0
+            // 记的是**越界**的位置（比屏底还低）：摆位对不对，全看恢复那一步钳不钳。
+            // 只摆屏底那一侧：屏顶那一侧系统自己会把面板按回可视区（实测请求 1065 落在 1025），
+            // 把我们的上界改坏了也量不出来；屏底这一侧系统不管，Dock 压住的那条带子里球真看不见。
+            // 存的是相对屏幕原点的偏移（save 就是这个格式），所以这里一律用宽高，不碰 frame 的原点。
+            switch park {
+            case "bottom":
+                UserDefaults.standard.set(
+                    "\(num),\(Int(scr.frame.width - Brand.M.ballDiameter - 40)),-200",
+                    forKey: BallShell.frameKey)
+            default:
+                // 没给这一档时把记录清掉：几档跑的是同一个域，上一档摆的位置不许漏给下一档。
+                UserDefaults.standard.removeObject(forKey: BallShell.frameKey)
+            }
+        }
         if !ball.isShown { setBall(true) }
         ball.tick()
-        var out = ball.probe() + "\n"
+        // 开关那句回读的话是要给人看见的（G 页与菜单都靠它），探针把它连同按下去之前的
+        // 那一档一起印出来：只印"球已开（实测在屏）"判不到"意图与实测不一致时不许说开好了"。
+        var out = "ball_on_notice=\(model.notice ?? "无")\n" + ball.probe() + "\n"
         guard let p0 = ball.shell.panel else {
             writeProbe(out + "ball_panel=none\n"); return
         }
@@ -718,6 +858,20 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             + "ball_panel_h=\(Int(p0.frame.height.rounded()))\n"
         // 球停在哪儿是不许动的基准：每一拍都拿它比，动了就是缺陷。
         let before = ball.shell.ballOrigin()
+        // 屏幕这一块和基准点也印出来：shift 只说"挪了几个点"，光凭那个数分不开
+        // "贴边钳位造成的"和"面板尺寸没还原造成的"（本轮 -36 与 -144 就是这么混在一起的）。
+        // 两个盒子都印：判"卡摊在看不见的带子里没有"要拿可视区比，而可视区只能问系统，
+        // 判据自己算不出来（菜单栏多高、Dock 在哪一边，各台机器都不一样）。
+        let scr = ball.shell.panel?.screen ?? NSScreen.main
+        let scrBox = scr.map { f in
+            String(format: "%.0f,%.0f,%.0f,%.0f|%.0f,%.0f,%.0f,%.0f",
+                   f.frame.minX, f.frame.minY, f.frame.width, f.frame.height,
+                   f.visibleFrame.minX, f.visibleFrame.minY,
+                   f.visibleFrame.width, f.visibleFrame.height)
+        } ?? "none"
+        out += "ball_screen=\(scrBox)\n"
+            + "ball_park=\(park.isEmpty ? "默认" : park)\n"
+            + String(format: "ball_origin_before=%.0f,%.0f\n", before.x, before.y)
         // 控制器与壳都是活到进程结束的对象：局部常量和 self 指向同一块，
         // 但闭包里写 self 才 compiles（这里只是嫌满屏 self 挡读）。
         let sh = ball.shell
@@ -738,10 +892,21 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
             return true
         }
         let isExpanded: () -> Bool = { sh.expanded }
-        /// 球有没有被这一下碰走：动了就是缺陷（卡开合只许面板变尺寸，球留在原地）。
-        let ballMoved: () -> Int = {
+        /// 面板与球视图各自的 frame，探针里每一拍都印一份：
+        /// shift 只有配上这两个才分得清是"面板被系统按住了"还是"球在面板里的偏移算错了"。
+        let frames: () -> String = {
+            guard let p = sh.panel else { return "none" }
+            return String(format: "panel=%.0f,%.0f,%.0fx%.0f view=%.0f,%.0f",
+                          p.frame.origin.x, p.frame.origin.y, p.frame.width, p.frame.height,
+                          sh.view.frame.origin.x, sh.view.frame.origin.y)
+        }
+        /// 球有没有被这一下碰走：卡开合只许面板变尺寸，球留在原地。
+        /// 报的是**位移量**（"dx,dy"），不是 0/1：一旦读到"动了"，0/1 只知道动了、
+        /// 不知道挪了几个点，是贴边钳位还是整颗弹走，分不开（本轮三条 moved 读数全为 1，
+        /// 光看那个 1 就只能猜）。判据按"两轴都 < 1 点"收。
+        let ballShift: () -> String = {
             let o = sh.ballOrigin()
-            return abs(o.x - before.x) < 1 && abs(o.y - before.y) < 1 ? 0 : 1
+            return String(format: "%.1f,%.1f", o.x - before.x, o.y - before.y)
         }
 
         // 一拍一动作、下一拍读结果：SwiftUI 的开合要过一趟 runloop 才落到面板尺寸上。
@@ -750,8 +915,9 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         steps.append {
             guard let p = sh.panel else { return }
             out += "ball_click_expanded=\(isExpanded() ? 1 : 0)\n"
-                + "ball_click_moved=\(ballMoved())\n"
+                + "ball_click_shift=\(ballShift())\n"
                 + "ball_panel_opened_w=\(Int(p.frame.width.rounded()))\n"
+                + "ball_frame_expanded=\(frames())\n"
                 + "ball_became_key=\(p.isKeyWindow ? 1 : 0)\n"
             // 卡面到底铺没铺上：按身份找到那块真 NSView，采它自己的像素，不看代码。
             let root = sh.container
@@ -767,6 +933,11 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
                 + "ball_card_buttons=\(Self.countButtons(sh.cardHost))\n"
                 + "ball_card_colors=\(cardReading)\n"
                 + "ball_stream_at_card=\(StatStream.shared.probeLine)\n"
+                // 两条通道分开数：rows 是渲染树里真摆出来的那几行（每行一颗 ball-proc），
+                // lines/caption 是核心那份到的地方——只有前者能证明"人看见了这一列"。
+                + "ball_proc_rows=\(Self.countIdsExact(root, id: "ball-proc"))\n"
+                + "ball_proc_caption=\(ballProcCaption(self.model.statsRead))\n"
+                + "ball_proc_lines=\(ballProcLines(self.model.statsRead, limit: 3).joined(separator: " | "))\n"
             if let path = ProcessInfo.processInfo.environment["STEWARD_SHOT_OUT"] {
                 Self.writeShot(root, to: path)
             }
@@ -774,14 +945,19 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         steps.append { clickBall() }
         steps.append {
             out += "ball_second_click_collapsed=\(isExpanded() ? 0 : 1)\n"
-                + "ball_back_moved=\(ballMoved())\n"
+                + "ball_back_shift=\(ballShift())\n"
+                // 收回量的是面板宽度回不回 80：卡上的行在收起后仍留在渲染树里
+                // （cardHost.isHidden=true，见 Ball.swift 的 setExpanded），按身份数视图数不到"看不看得见"，
+                // 拿它判"内容撤没撤"会把隐藏的树读成缺陷。
+                + "ball_panel_collapsed_w=\(Int((self.ball.shell.panel?.frame.width ?? 0).rounded()))\n"
+                + "ball_frame_collapsed=\(frames())\n"
         }
         steps.append { clickBall() }
         steps.append { out += "ball_reexpanded=\(isExpanded() ? 1 : 0)\n" }
         steps.append { out += "ball_collapse_clicked=\(clickCard("ballCollapse") ? 1 : 0)\n" }
         steps.append {
             out += "ball_collapse_worked=\(isExpanded() ? 0 : 1)\n"
-                + "ball_collapse_ball_moved=\(ballMoved())\n"
+                + "ball_collapse_ball_shift=\(ballShift())\n"
         }
         steps.append { clickBall() }
         steps.append { out += "ball_main_clicked=\(clickCard("ballMain") ? 1 : 0)\n" }
@@ -790,6 +966,19 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
                 + "ball_yield_after=\(self.ball.yielding ?? "none")\n"
                 + "ball_stream=\(StatStream.shared.probeLine)\n"
             if self.win?.isVisible ?? false { self.closeMain() }   // 探针不留一个开着的窗口
+        }
+        // 最后关一次开关：球撤了、实采那路子进程也该跟着收。
+        // 这一档不判就等于没说：默认关的产品，如果关掉还在后台每秒烧一次采样，用户看不见。
+        // 走 Shell.setBall 这一条路（产品上那颗开关也走它）：直接叫 ball.setWanted 会漏掉
+        // syncBall 里那次"观众没了就放流"，关完还剩一个 consumers=1 proc=1 的采集器在烧 ——
+        // 上一轮这条探针正是这么读到的，那不是产品行为，是探针抄近路造出来的。
+        steps.append { self.setBall(false) }
+        steps.append {
+            out += "ball_off_wanted=\(BallController.wanted ? 1 : 0)\n"
+                + "ball_off_notice=\(self.model.notice ?? "无")\n"
+                + "ball_off_open=\(self.ball.shell.isOpen ? 1 : 0)\n"
+                + "ball_off_visible=\(self.ball.isShown ? 1 : 0)\n"
+                + "ball_stream_off=\(StatStream.shared.probeLine)\n"
             self.writeProbe(out)
             NSApp.terminate(nil)
         }
@@ -1110,8 +1299,29 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
     }
 }
 
+/// 这台机器可能正在被人用。屏上探针必须真开一扇窗才有像素可采、才有树可数，
+/// 而"一扇接一扇地开"＝把老板的桌面当试验台（2026-09-30 他抓的原话：「怎么又来回闪上了，
+/// 影响我使用电脑了」）。所以开屏这个动作要一道明闸，而且闸必须在二进制里：
+/// 放在脚本里，换一条来路（手工跑、下一份脚本、`open`）就绕过去了。
+///
+/// 拒开的时候不许静默退：探针文件照样写，里面带 `error=`，判据读到的就是
+/// 「这一页报着错：error=STEWARD_ALLOW_SCREEN 没开」—— 那句自家的"没跑"通道，
+/// 比"文件是空的（跑满了秒数）"这种会把人引向误判的话准。
+func refuseScreenUnlessAllowed(_ flag: String) {
+    if ProcessInfo.processInfo.environment["STEWARD_ALLOW_SCREEN"] == "1" { return }
+    let why = "STEWARD_ALLOW_SCREEN 没开：这台机器可能正在被人用，屏上探针不放行（这一节是没跑，不是过了，也不是回归）"
+    let path = ProcessInfo.processInfo.environment["STEWARD_PROBE_OUT"]
+    if let p = path {
+        try? "window=refused\nmode=\(flag)\nerror=\(why)\n"
+            .write(toFile: p, atomically: true, encoding: .utf8)
+    }
+    FileHandle.standardError.write("steward-ui \(flag)：\(why)\n".data(using: .utf8)!)
+    exit(3)
+}
+
 func runShell(probeSeconds: Double?, windowProbe: (secs: Double, page: String?)? = nil,
-              ballProbe: Double? = nil) -> Never {
+              ballProbe: Double? = nil, ballBoot: Double? = nil,
+              barProbe: Double? = nil, reopenProbe: Double? = nil) -> Never {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
     let shell = Shell()
@@ -1119,14 +1329,34 @@ func runShell(probeSeconds: Double?, windowProbe: (secs: Double, page: String?)?
     app.delegate = shell
     if let wp = windowProbe {
         shell.probeWritesExit = true
+        shell.revealOnLaunch = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeWindow(page: wp.page) }
         DispatchQueue.main.asyncAfter(deadline: .now() + wp.secs) { NSApp.terminate(nil) }
     } else if let s = probeSeconds {
+        shell.revealOnLaunch = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeShow() }
         DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
+    } else if let s = ballBoot {
+        // 只回读，不替用户点开：这一条判的是"默认关"那句承诺。
+        shell.probeWritesExit = true
+        shell.revealOnLaunch = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeBallBoot() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
+    } else if let s = barProbe {
+        shell.probeWritesExit = true
+        // 1.2 秒＝等过 +0.8 那一档恢复，再量几何与"门开没开"。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { shell.probeBar() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
+    } else if let s = reopenProbe {
+        shell.probeWritesExit = true
+        // +0.8 收窗（模拟人点「回菜单栏」），脚本在这之后从外面发一次重开事件，
+        // 到 +s 才回读 —— 中间这一大段全是"等事件"，我们一行代码都不替系统做。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { shell.probeReopenStage() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { shell.probeReopenRead() }
     } else if let s = ballProbe {
         // 走**产品那条路**验球：球是 BallController 装的（含展开卡），
         // --ball-shell 那条只量壳自己的几何，那里没装卡，点了当然不展开 —— 那不等于"点没用"。
+        shell.revealOnLaunch = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeBall() }
         DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
     }

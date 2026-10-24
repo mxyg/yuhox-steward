@@ -2,6 +2,7 @@ package lid
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -251,21 +252,19 @@ func TestEnableBuildsRootScriptFromAbsoluteBinAndFlags(t *testing.T) {
 
 // 持有上限必须由未提权这一侧就算好：传一个负数或"一万年"进去，root 半边会
 // 要么立刻到期、要么永远不到期，两个都是事故。
+//
+// 零值到期时间不是"一万年"，它是不限时长那一档：这里只交接管的开关，
+// 时长那把闸整个换掉（见 TestEnableUnlimitedHandsOverForever）。
 func TestEnableClampsDurationToThresholds(t *testing.T) {
 	f := newSvc(t, 0, false)
-	// 不设到期（零值）→ 压到 MaxDuration（8h）
-	if _, err := f.s.Enable(context.Background(), time.Time{}); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(f.script, "'--duration' '8h0m0s'") {
-		t.Fatalf("零值到期该压到最长持有：\n%s", f.script)
-	}
-	// 超上限 → 同样压住
 	if _, err := f.s.Enable(context.Background(), time.Now().Add(100*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(f.script, "'--duration' '8h0m0s'") {
 		t.Fatalf("超上限该压到 8h：\n%s", f.script)
+	}
+	if strings.Contains(f.script, "--unlimited") {
+		t.Fatalf("定时档不许带不限时长：\n%s", f.script)
 	}
 	// 已经过去的到期时间 → 直接拒绝，不许起一个立刻到期的 root 半边（白弹一次窗）
 	if _, err := f.s.Enable(context.Background(), time.Now().Add(-time.Minute)); err == nil {
@@ -309,5 +308,104 @@ func TestEnableRecordsFullEvidence(t *testing.T) {
 		if r.State != action.Verified {
 			t.Fatalf("state=%s", r.State)
 		}
+	}
+}
+
+// 不限时长：意图存"零到期"（WantOn 认这个值为"一直想开着"），交给 root 半边的是
+// --unlimited 而不是一个很长的 --duration。后者是个假办法：传"一万年"进去，
+// 进程被杀就再没人还原，而 claim 那把闸也就没机会落。
+func TestEnableUnlimitedHandsOverForever(t *testing.T) {
+	f := newSvc(t, 0, false)
+	if _, err := f.s.Enable(context.Background(), time.Time{}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := config.Load(f.cfgP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Lid.Enabled || !c.Lid.Until.IsZero() {
+		t.Fatalf("不限时长的意图必须存成\"没有到期\"：%+v", c.Lid)
+	}
+	if !c.Lid.WantOn(time.Now().Add(100 * 24 * time.Hour)) {
+		t.Fatal("一百天后仍然想开着，否则对账会说谎")
+	}
+	if !strings.Contains(f.script, "'--unlimited'") {
+		t.Fatalf("脚本里没交接过去：%s", f.script)
+	}
+	if !strings.Contains(f.script, "'--claim'") {
+		t.Fatalf("不限时长必须带凭据文件：%s", f.script)
+	}
+	// 摸一次凭据：root 半边起来第一眼就得看见"有人活着"，否则它会立刻收手，
+	// 用户看到的是"开了又自己关了"。
+	claim := claimPathIn(f.script)
+	if claim == "" {
+		t.Fatal("--claim 的参数读不出来")
+	}
+	if fi, err := os.Stat(claim); err != nil || fi.ModTime().IsZero() {
+		t.Fatalf("凭据文件得在动手之前就存在（%v）", err)
+	}
+	// 定时档不许被牵连：给了真实到期时间就不该带 --unlimited
+	g := newSvc(t, 0, false)
+	if _, err := g.s.Enable(context.Background(), time.Now().Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(g.script, "--unlimited") || strings.Contains(g.script, "'--claim'") {
+		t.Fatalf("定时档不该带不限时长那两个参数：%s", g.script)
+	}
+}
+
+// 不限时长时界面的对账口径：值是 1 就是保护中，且没有到期时间可印。
+func TestStatusReportsUnlimited(t *testing.T) {
+	f := newSvc(t, 1, false)
+	cfg, err := config.Load(f.cfgP)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Lid = config.Switch{Enabled: true}
+	if err := config.Save(f.cfgP, cfg); err != nil {
+		t.Fatal(err)
+	}
+	st, v := f.s.Status(context.Background())
+	if st != StateProtecting {
+		t.Fatalf("%s", st)
+	}
+	if !v.Unlimited {
+		t.Fatalf("没标出不限时长：%+v", v)
+	}
+	if !v.Until.IsZero() {
+		t.Fatalf("不限时长没有到期：%+v", v)
+	}
+}
+
+// claimPathIn 从 elevate 拼出来的脚本里读 --claim 后面那一串。
+// 测试不自己再拼一遍路径：那等于拿自己造的期望去比对，实现改了参数名也照样绿。
+func claimPathIn(script string) string {
+	q := func(s string) string { return "'" + s + "'" }
+	for i, a := range strings.Fields(script) {
+		if a == q("--claim") && i+1 < len(strings.Fields(script)) {
+			return strings.Trim(strings.Fields(script)[i+1], "'")
+		}
+	}
+	return ""
+}
+
+// root 半边收手的那句理由要能穿过对账到界面。原来它只在 Resets>0 时才并进来看，
+// 而不限时长这一档最该说的一句话（"上次是管家退了、没人认领才归零的"）恰好
+// 一路都没被系统重置过 —— 那道门槛把它正好挡掉了。
+func TestStatusSurfacesEndedReasonWithoutResets(t *testing.T) {
+	f := newSvc(t, 0, false)
+	if err := os.MkdirAll(filepath.Dir(f.s.statusFP()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(Status{Phase: PhaseDone, Reason: ReasonNoKeeper, Flag: 0, PID: 4321})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f.s.statusFP(), b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	_, v := f.s.Status(context.Background())
+	if v.Reason != ReasonNoKeeper {
+		t.Fatalf("Resets=0 的收手理由没被并进来：%+v", v)
 	}
 }

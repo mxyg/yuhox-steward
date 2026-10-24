@@ -183,6 +183,7 @@ func usage() {
   keepawake off            撤常亮
   stats [--json]           机器实采一次：CPU、内存、交换、网速、磁盘、前 5 名进程（只读）
   stats --watch [--every 1] 连续实采：先一行 hello，之后一行一份 JSON（界面用它）
+                             [--procs-every 5] 进程榜的重取节奏，榜那一路比球面慢一档
   boot [status|disable|enable]   启动项与后台常驻审计（LaunchAgents/Daemons、登录项、cron、定时）；
                              disable/enable 只动用户域，改完回读 launchctl 定态
   procs [status] [--json]  进程实采一趟：按应用归组（谁在烧）、残留与孤儿、内存压力剩余口径
@@ -281,6 +282,8 @@ func (c *core) status(ctx context.Context, args []string) error {
 		Assertions:  mine,
 		AgentLoaded: c.mgr.Loaded(ctx),
 		MaxMinutes:  int(cfg.Guards.MaxDuration.Minutes()),
+		// 这一档由开关的"没有到期时间"决定，界面上不许自己从 until 键缺席去猜。
+		LidUnlimited: v.Unlimited,
 	}
 	if err != nil {
 		// 界面上"一条都没有"必须只表示真的一条都没有，读不出得单说。
@@ -319,15 +322,21 @@ func agentLine(loaded bool, uid int) string {
 func (c *core) lid(ctx context.Context, argv []string) error {
 	switch arg(argv, 0) {
 	case "on":
+		// 0 = 不限时长那一档：不存到期时间，root 半边改守"还有管家活着"那份心跳。
+		// 为什么给它一个 0 而不是一个新的开关：界面上那三档本来就是一排时长，
+		// "不限"是它们的下一档，不是一件事的第二种说法。
 		mins := intFlag(argv, "--minutes", 240)
-		if mins <= 0 {
-			return fmt.Errorf("--minutes 得是正数，给了 %d", mins)
+		if mins < 0 {
+			return fmt.Errorf("--minutes 要么正数（定时）要么 0（不限时长），给了 %d", mins)
 		}
-		until := time.Now().Add(time.Duration(mins) * time.Minute)
+		var until time.Time
+		if mins > 0 {
+			until = time.Now().Add(time.Duration(mins) * time.Minute)
+		}
 		st, err := c.svc.Enable(ctx, until)
 		_, v := c.svc.Status(ctx)
 		res := c.result(ctx, st, v)
-		if v.Until.Before(until) {
+		if !until.IsZero() && v.Until.Before(until) {
 			fmt.Println("已按守卫上限收起：请求到 " + until.Format("15:04") + "，本次窗口只到 " +
 				v.Until.Format("15:04") + "（上限是硬约束，不是设置项；读不到热压力时更短）")
 		}
@@ -408,7 +417,7 @@ func (c *core) result(ctx context.Context, st lid.State, v lid.View) cli.Result 
 	mine := sysinfo.HeldBy(sysinfo.Assertions(out), keepawake.ReasonPrefix)
 	r := cli.Result{
 		State: st, Flag: v.Flag, Resets: v.Resets, Until: v.Until, Reason: v.Reason,
-		Assertions: mine, KeepAwakeActive: len(mine) > 0,
+		Assertions: mine, KeepAwakeActive: len(mine) > 0, LidUnlimited: v.Unlimited,
 	}
 	if v.LidClosed != nil {
 		r.LidClosed = *v.LidClosed
@@ -470,6 +479,13 @@ func (c *core) stats(ctx context.Context, args []string) error {
 		if every <= 0 {
 			return fmt.Errorf("--every 得是正数秒，给了 %v", every)
 		}
+		// 进程榜单独一档节奏：球面 1 秒一个点是便宜的 tick/网卡读数，而榜要跑一次
+		// `ps -r`（本机实测摊 961 行、0.03 秒）。给 0 就是每个点都重取。
+		procsEvery := floatFlag(args, "--procs-every", stats.DefaultProcsEverySec)
+		if procsEvery < 0 {
+			return fmt.Errorf("--procs-every 得是 0 或正数秒，给了 %v", procsEvery)
+		}
+		col.ProcsEvery = time.Duration(procsEvery * float64(time.Second))
 		return cli.Watch(ctx, col, time.Duration(every*float64(time.Second)), os.Stdout)
 	}
 	s, err := col.SampleWithin(ctx, time.Duration(sec*float64(time.Second)))
@@ -554,18 +570,33 @@ func (c *core) lidRoot(ctx context.Context, argv []string) error {
 	lowBattery := fs.Int("low-battery", 20, "低于该电量就还原")
 	maxDur := fs.Duration("max", 8*time.Hour, "单次最长持有")
 	maxBlind := fs.Duration("max-blind", 2*time.Hour, "读不到热压力时的最长持有")
+	unlimited := fs.Bool("unlimited", false, "不限时长：时长闸换成心跳凭据")
+	claimFile := fs.String("claim", "", "心跳凭据文件（不限时长必填）")
+	claimWindow := fs.Duration("claim-window", lid.DefaultClaimWindow, "多久没心跳就自己归零")
 	if err := fs.Parse(argv); err != nil {
 		return err
 	}
-	if *duration <= 0 || *cancelFile == "" || *statusFile == "" {
-		return fmt.Errorf("lid-root 参数不全：--duration/--cancel/--status 都得给")
+	if *cancelFile == "" || *statusFile == "" {
+		return fmt.Errorf("lid-root 参数不全：--cancel/--status 都得给")
+	}
+	if *unlimited {
+		// 不限时长少了凭据文件就是"没有任何东西顶上时长那把闸"：
+		// 这一趟会把标志留在 1，而除了这个进程没人能归零 —— 拒绝，别硬跑。
+		if *claimFile == "" {
+			return fmt.Errorf("lid-root：--unlimited 必须带 --claim，不然没人认领时没法归零")
+		}
+	} else if *duration <= 0 {
+		return fmt.Errorf("lid-root 参数不全：定时档得给正的 --duration（不限时长请带 --unlimited）")
 	}
 	rc := lid.NewRootChild(lid.RootDeps{
 		Cmd: c.cmd, Read: c.read,
 		CancelFile: *cancelFile, StatusFile: *statusFile,
-		Duration:   *duration,
-		Thresholds: config.Thresholds{LowBatteryPct: *lowBattery, MaxDuration: *maxDur, MaxDurationBlind: *maxBlind},
-		Sleep:      2 * time.Second,
+		Duration:    *duration,
+		Unlimited:   *unlimited,
+		ClaimFile:   *claimFile,
+		ClaimWindow: *claimWindow,
+		Thresholds:  config.Thresholds{LowBatteryPct: *lowBattery, MaxDuration: *maxDur, MaxDurationBlind: *maxBlind},
+		Sleep:       2 * time.Second,
 	})
 	return rc.Run(ctx)
 }

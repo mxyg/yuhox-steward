@@ -8,6 +8,16 @@ import (
 	"github.com/yuhox/steward/internal/config"
 )
 
+// 守卫那一路的理由 token。它们是 root 半边落盘的字，界面那一层要照着翻成人话，
+// 所以名字得在外头够得着 —— 翻错了不如不翻，但"认不出来的 token"必须原样带出来。
+const (
+	ReasonThermal            = "thermal"
+	ReasonBattery            = "battery"
+	ReasonExpiry             = "expiry"
+	ReasonThermalBlindExpiry = "thermal-blind-expiry"
+	ReasonAlreadyOff         = "already-off"
+)
+
 // Sample 是一帧实时读数。BatteryPct=-1 表示读不到（台式机、或命令没吐数）。
 type Sample struct {
 	Now             time.Time
@@ -18,6 +28,10 @@ type Sample struct {
 	BatteryPct      int
 	ThermalWarned   bool
 	ThermalReadable bool
+	// Unlimited：用户要的是"不限时长"这一档。它只撤掉时长那两把闸（到期、
+	// 读不到热压力时的盲上限），低电量与热告警照旧还原 ——
+	// 顺手多撤一把，留下的就是一台在包里跑到没电的机器。
+	Unlimited bool
 }
 
 type Verdict struct {
@@ -34,18 +48,19 @@ func Decide(s Sample, th config.Thresholds) Verdict {
 	case s.SleepDisabled == 0:
 		// 值早就是 0：没东西要还原，但也绝不许算"在保护"。故意不再写一次 0——
 		// 那只会把"这个 0 是谁留的"搅浑，而这条线的全部价值就在于说得清。
-		return Verdict{Reason: "already-off"}
+		return Verdict{Reason: ReasonAlreadyOff}
 	case s.ThermalWarned:
-		why = "thermal"
+		why = ReasonThermal
 	case !s.OnAC && (s.BatteryPct < 0 || s.BatteryPct <= th.LowBatteryPct):
 		// 电量读不到 + 不接电，按最保守处理：宁可不承诺长时间。
-		why = "battery"
-	case s.SinceEnabled >= th.MaxDuration:
-		why = "expiry"
-	case !s.ThermalReadable && s.SinceEnabled >= th.MaxDurationBlind:
+		why = ReasonBattery
+	case !s.Unlimited && s.SinceEnabled >= th.MaxDuration:
+		why = ReasonExpiry
+	case !s.Unlimited && !s.ThermalReadable && s.SinceEnabled >= th.MaxDurationBlind:
 		// 本机 pmset -g therm 三行全是 "No … recorded"，也就是读不到温度。
-		// 读不到不许当作凉快，改用更短的时长上限兜底。
-		why = "thermal-blind-expiry"
+		// 读不到不许当作凉快，改用更短的时长上限兜底。不限时长那一档不用这把闸，
+		// 顶上去的是"还有个管家活着"那条心跳（见 claim.go）。
+		why = ReasonThermalBlindExpiry
 	}
 	if why == "" {
 		return Verdict{Keep: true}

@@ -435,28 +435,47 @@ final class BallShell {
             cardHost?.isHidden = true
             container.frame = NSRect(x: 0, y: 0, width: b, height: b)
             view.setFrameOrigin(.zero)
-            p.setFrameOrigin(BallShell.clamp(ballHere, to: screen))
+            // 收起要把面板**尺寸**一起换回来：只挪原点的话，桌面上会留一块 384×260 的
+            // 透明面板压着（实测收起后 ball_panel_collapsed_w=384，球还从原地掉下 144 点）——
+            // 那块不吃绘制也不报错，只把底下的点击全截走，落档（settle 拿 p.frame 当球）跟着一起歪。
+            let back = BallShell.clamp(ballHere, to: screen)
+            p.setFrame(NSRect(x: back.x.rounded(), y: back.y.rounded(), width: b, height: b),
+                       display: true)
             return
         }
         guard cardHost != nil else { expanded = false; return }
         // 横向：往屏内那一边长。球贴右沿 → 卡摊在左边；贴左沿 → 摊在右边。
-        let fitsRight = ballHere.x + b + Self.cardGap + cw <= screen.frame.maxX - Self.edgeMargin
-        let fitsLeft = ballHere.x - Self.cardGap - cw >= screen.frame.minX + Self.edgeMargin
+        // 盒子统一取 visibleFrame（菜单栏与 Dock 占掉的地方不摊卡）；球那头的 clamp 用的是同一块。
+        let fitsRight = ballHere.x + b + Self.cardGap + cw <= screen.visibleFrame.maxX - Self.edgeMargin
+        let fitsLeft = ballHere.x - Self.cardGap - cw >= screen.visibleFrame.minX + Self.edgeMargin
         let onRight = fitsRight || !fitsLeft
         var ox = onRight ? ballHere.x : ballHere.x - Self.cardGap - cw
-        ox = min(max(ox, screen.frame.minX + Self.edgeMargin),
-                 max(screen.frame.minX + Self.edgeMargin, screen.frame.maxX - Self.edgeMargin - (cw + Self.cardGap + b)))
+        ox = min(max(ox, screen.visibleFrame.minX + Self.edgeMargin),
+                 max(screen.visibleFrame.minX + Self.edgeMargin,
+                     screen.visibleFrame.maxX - Self.edgeMargin - (cw + Self.cardGap + b)))
         let relX = min(max(ballHere.x - ox, 0), cw + Self.cardGap)
         // 竖向：球心尽量对齐卡心；卡出界就挪卡，球留在原地（球在卡里的偏移可给 0..ch-b）。
+        // 上下都按 visibleFrame：系统按菜单栏给面板封顶，拿 screen.frame 算出来的位置是"看着合法、
+        // 落下来被按住"的（本机实测请求 1061、落在 1025，球被顶着往下滑 36 点）；
+        // Dock 那一条同理——面板底边压进 Dock 里，Dock 的窗口层级比我们高，卡的下半截就看不见。
         var oy = ballHere.y + b / 2 - ch / 2
-        let lo = screen.frame.minY + Self.edgeMargin
-        let hi = max(lo, screen.frame.maxY - Self.edgeMargin - ch)
+        let lo = screen.visibleFrame.minY + Self.edgeMargin
+        let hi = max(lo, screen.visibleFrame.maxY - ch)
         oy = min(max(oy, lo), hi)
-        let relY = min(max(ballHere.y - oy, 0), ch - b)
         p.setFrame(NSRect(x: ox.rounded(), y: oy.rounded(), width: cw + Self.cardGap + b, height: ch),
                    display: true)
         container.frame = NSRect(x: 0, y: 0, width: cw + Self.cardGap + b, height: ch)
-        view.setFrameOrigin(NSPoint(x: relX.rounded(), y: relY.rounded()))
+        // 回读定偏移：面板真正落在哪儿只有它自己知道，拿实测原点重算球在面板里的第几格，
+        // 才算兑现"球一点都不能动"；算出来的偏移容不下时（球贴得太靠上）把面板往下挪，
+        // 而不是把球塞进卡里 —— 挪位置系统不会反对，塞球会当场跳。
+        let got = p.frame
+        let wantRel = ballHere.y - got.minY
+        if wantRel < 0 || wantRel > ch - b {
+            p.setFrameOrigin(NSPoint(x: got.origin.x,
+                                     y: (ballHere.y - min(max(wantRel, 0), ch - b)).rounded()))
+        }
+        view.setFrameOrigin(NSPoint(x: relX.rounded(),
+                                    y: min(max(ballHere.y - p.frame.minY, 0), ch - b).rounded()))
         installCard()
     }
 
@@ -629,8 +648,10 @@ final class BallShell {
         send(.leftMouseUp, l)
         let endStored = stored()
         let fin = p.frame.origin
-        let left = abs(fin.x - (screen.frame.minX + edgeMargin)) < 1
-        let right = abs(fin.x + p.frame.width - (screen.frame.maxX - edgeMargin)) < 1
+        // 「贴到边」量的是产品落档那块盒子（visibleFrame），不是整屏：Dock 在左边时
+        // frame.minX 与球能停的那条边差着一整条 Dock，拿 frame 量会把合格的落位读成没贴边。
+        let left = abs(fin.x - (screen.visibleFrame.minX + edgeMargin)) < 1
+        let right = abs(fin.x + p.frame.width - (screen.visibleFrame.maxX - edgeMargin)) < 1
         return [
             // 13＝起点 + 12 下每一下都不同；中途一次都不写盘，松手那一下才落。
             "drag_frames=\(frames.count)",
@@ -659,11 +680,13 @@ final class BallShell {
         guard let p = panel, let screen = p.screen ?? NSScreen.main else { return }
         let f = p.frame        // 收起态下面板就是球
         let mid = screen.frame.midX
-        let x = f.midX < mid ? screen.frame.minX + BallShell.edgeMargin
-                             : screen.frame.maxX - f.width - BallShell.edgeMargin
-        let y = min(max(f.origin.y, screen.frame.minY + BallShell.edgeMargin),
-                    screen.frame.maxY - f.height - BallShell.edgeMargin)
-        p.setFrameOrigin(NSPoint(x: x.rounded(), y: y.rounded()))
+        // 落档只挑左右；竖向整个交给 clamp 一处。这一条是拖完松手真正写盘的那一下，
+        // 自己再算一遍盒子就是 clamp 的第二副本 —— 两处不一致时 clamp 白修，
+        // 球照样停在菜单栏或 Dock 压住的那条带子里（展开卡在那儿摊不开）。
+        let x = f.midX < mid ? screen.visibleFrame.minX + BallShell.edgeMargin
+                             : screen.visibleFrame.maxX - f.width - BallShell.edgeMargin
+        let o = BallShell.clamp(NSPoint(x: x, y: f.origin.y), to: screen)
+        p.setFrameOrigin(NSPoint(x: o.x.rounded(), y: o.y.rounded()))
         save()
     }
 
@@ -687,12 +710,15 @@ final class BallShell {
         (s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value
     }
 
-    /// 不许把球拖到摸不着的地方：整颗圆都得留在所在屏幕里。
+    /// 不许把球拖到摸不着的地方：整颗圆都得留在**看得见、点得着**的那块里。
+    /// 用的是 visibleFrame，与展开卡算边界那块**同一个盒子**（见 setExpanded）——
+    /// 球要是能停在菜单栏或 Dock 压住的那两条带子里，卡在那儿就摊不开：面板被系统按回可视区，
+    /// 球被顶着跳走，"点开不许动球"这句当场失效。两头各用一个盒子，修一个也漏一个。
     static func clamp(_ p: NSPoint, to screen: NSScreen?) -> NSPoint {
         guard let s = screen ?? NSScreen.main else { return p }
         let w = Brand.M.ballDiameter
-        return NSPoint(x: min(max(p.x, s.frame.minX + edgeMargin), s.frame.maxX - w - edgeMargin),
-                       y: min(max(p.y, s.frame.minY + edgeMargin), s.frame.maxY - w - edgeMargin))
+        return NSPoint(x: min(max(p.x, s.visibleFrame.minX + edgeMargin), s.visibleFrame.maxX - w - edgeMargin),
+                       y: min(max(p.y, s.visibleFrame.minY + edgeMargin), s.visibleFrame.maxY - w - edgeMargin))
     }
 
     /// 同上，但传的是**面板**原点：展开卡开着时面板比球大，clamp 的仍然是那颗球。

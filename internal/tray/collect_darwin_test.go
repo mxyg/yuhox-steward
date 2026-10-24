@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/yuhox/steward/internal/execx"
+	"github.com/yuhox/steward/internal/windows"
 )
 
 // 真机器上跑一趟。这一条不为判"能读出几个图标"（那台机器上挂着几家是随人的），
@@ -48,9 +49,34 @@ func TestAuditLive(t *testing.T) {
 	if rep.UnknownOwnerCount == rep.Icons && rep.Icons > 0 {
 		t.Errorf("所有图标格都读不到归属，ps 那一路八成塌了：errors=%v", rep.Errors)
 	}
+	// 每一格都得落在某一块真屏上。这一条替掉了原来那句「横坐标不许为负」——
+	// 后者是对别人家的窗口过度断言：2026-09-29 本机实测昱弘播控那条 1040×37 的整条覆盖层
+	// 自己把窗口摆出屏外 18 点（x=-18，判成覆盖层、不是图标格），而副屏摆在主屏左边时
+	// 连真图标都会是负数。矩形来路对不对，判的是「在不在屏上」，不是「正不正」。
+	// 屏的位置不随窗口动，所以这里另取一份快照只用来读显示器几何，不与上面那份比窗口清单。
+	snap, err := windows.List(ctx)
+	if err != nil {
+		t.Fatalf("显示器那一路没读到（%v）：这一条判不了「格子在不在屏上」，别让它默默通过", err)
+	}
+	if len(snap.Displays) == 0 {
+		t.Fatal("显示器清单为空：判不了「格子在不在屏上」")
+	}
 	for _, it := range rep.Items {
-		if it.Bounds.X < 0 {
-			t.Errorf("%s 那格横坐标是负的（%d）：菜单栏那一路的矩形不是这么来的", it.Owner, it.Bounds.X)
+		// 0×0 那一族谁也盖不住，拿「在不在屏上」问它是问不到东西；
+		// 它归另一条判据管（数进 Placeholders、不许数进 Icons，见上面那行加总）。
+		if it.Shape == ShapePlaceholder {
+			continue
+		}
+		onScreen := false
+		for _, d := range snap.Displays {
+			if it.Bounds.Overlaps(d.Bounds) {
+				onScreen = true
+				break
+			}
+		}
+		if !onScreen {
+			t.Errorf("%s 那格 %+v 不在任何一块屏上：这个矩形不是从 CGWindowList 那一趟搬来的",
+				it.Owner, it.Bounds)
 		}
 	}
 	t.Logf("真读数：图标 %d 格（苹果 %d、第三方 %d、归属读不到 %d）、覆盖层 %d、占位 %d，整张清单 %d 扇，用时 %dms",

@@ -130,3 +130,33 @@ func TestReconcileThreeStates(t *testing.T) {
 type switchLike struct{ want bool }
 
 func (s switchLike) WantOn(time.Time) bool { return s.want }
+
+// 不限时长那一档：到点不再是理由，但低电量与热告警仍然是。
+// 这一条是本产品最容易被做错的地方 —— "不限"两个字只撤掉时长这一把闸，
+// 不许顺手把安全那两把一起撤了（撤了就是一台在包里跑到没电的机器）。
+func TestUnlimitedSkipsExpiryButNotSafety(t *testing.T) {
+	on := func(mut func(*Sample)) Verdict {
+		s := base()
+		s.Unlimited = true
+		mut(&s)
+		return Decide(s, th())
+	}
+	if v := on(func(s *Sample) { s.SinceEnabled = 30 * 24 * time.Hour }); !v.Keep || v.Restore {
+		t.Fatalf("不限时长：持有多久都不该因为到点还原 %+v", v)
+	}
+	// 读不到热压力时那条更短的盲上限，同样不该在不限时长这一档生效
+	if v := on(func(s *Sample) { s.ThermalReadable = false; s.SinceEnabled = 5 * time.Hour }); !v.Keep || v.Restore {
+		t.Fatalf("不限时长：热压力读不到不该按时长收口 %+v", v)
+	}
+	// 但这两条不许跟着失效
+	if v := on(func(s *Sample) { s.OnAC = false; s.BatteryPct = 5 }); !v.Restore || v.Reason != "battery" {
+		t.Fatalf("不限时长不豁免低电量：%+v", v)
+	}
+	if v := on(func(s *Sample) { s.ThermalWarned = true }); !v.Restore || v.Reason != "thermal" {
+		t.Fatalf("不限时长不豁免热告警：%+v", v)
+	}
+	// 定时那一档必须照旧按到点收口（别把 Unlimited 的豁免漏给定时档）
+	if v := Decide(func() Sample { s := base(); s.SinceEnabled = 9 * time.Hour; return s }(), th()); !v.Restore || v.Reason != "expiry" {
+		t.Fatalf("定时档的到期被改坏了：%+v", v)
+	}
+}

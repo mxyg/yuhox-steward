@@ -84,6 +84,16 @@ const (
 	ReasonCancel   = "cancel"
 	ReasonDuration = "duration"
 	ReasonContext  = "context"
+	// ReasonNoKeeper：不限时长那一档的心跳断了 —— 界面和常驻核心都不在了，
+	// 没人能替这一趟还原，所以自己收。status 里留着它，是为了下次开界面能答
+	// "上次为什么睡了"，而不是让人对着一个开关猜。
+	ReasonNoKeeper = "no-keeper"
+	// 失败那四条同样是给人看的字：它们落进 status.json 的 reason，
+	// 界面那一层要翻成人话 —— 尤其最后一条，那意味着机器现在合盖不会睡。
+	ReasonSetFailed       = "set-failed"
+	ReasonReadbackNot1    = "readback-not-1"
+	ReasonRestoreFailed   = "restore-failed"
+	ReasonRestoreReadback = "restore-readback-not-0"
 )
 
 type Status struct {
@@ -94,6 +104,10 @@ type Status struct {
 	PID       int       `json:"pid"`
 	StartedAt time.Time `json:"startedAt"`
 	Until     time.Time `json:"until"`
+	// Unlimited：这一趟没有到期时间。另一半边靠它决定印"到点自动还原"还是印"不限时长"。
+	// 不许拿"Until 是零值"去猜：零串在 JSON 里既可能是"没有到期"，也可能是没写进去过，
+	// 而这两种话在用户屏幕上印成同一个意思就是说谎。
+	Unlimited bool `json:"unlimited,omitempty"`
 }
 
 type RootDeps struct {
@@ -105,6 +119,12 @@ type RootDeps struct {
 	Thresholds       config.Thresholds
 	Sleep            time.Duration // 巡检间隔，生产用 2s，测试压小
 	ReconsiderWindow time.Duration // 补睡前的反悔窗，生产用 10s
+	// Unlimited：时长那两把闸不生效，改由下面这把心跳守。
+	// 为什么要有这把：时长上限防的是"开了忘了关"，撤掉它就必须换一个顶得上的东西，
+	// 否则 root 半边死了、标志留在 1，机器会在包里跑到没电。
+	Unlimited   bool
+	ClaimFile   string        // "还有管家活着"的凭据，判据是 mtime
+	ClaimWindow time.Duration // 多久没被摸过就算没人认领
 }
 
 type RootChild struct {
@@ -119,11 +139,16 @@ func NewRootChild(d RootDeps) *RootChild {
 	if d.ReconsiderWindow <= 0 {
 		d.ReconsiderWindow = 10 * time.Second
 	}
+	if d.ClaimWindow <= 0 {
+		d.ClaimWindow = DefaultClaimWindow
+	}
 	now := time.Now()
-	return &RootChild{d: d, status: Status{
-		PID: os.Getpid(), StartedAt: now, Until: now.Add(d.Duration),
-		Flag: -1,
-	}}
+	st := Status{PID: os.Getpid(), StartedAt: now, Flag: -1, Unlimited: d.Unlimited}
+	if !d.Unlimited {
+		// 不限时长没有"到几点"可印，也不许印一个"一万年以后"骗界面。
+		st.Until = now.Add(d.Duration)
+	}
+	return &RootChild{d: d, status: st}
 }
 
 // Run 必须在同一次授权里把"开 → 回读 → 盯梢 → 还原 → 必要时补睡"全部办完。
@@ -137,14 +162,14 @@ func NewRootChild(d RootDeps) *RootChild {
 func (r *RootChild) Run(ctx context.Context) error {
 	r.write(ctx, PhaseSetting, "")
 	if err := r.d.Cmd.Set(ctx, 1); err != nil {
-		r.write(ctx, PhaseFailed, "set-failed")
+		r.write(ctx, PhaseFailed, ReasonSetFailed)
 		return err
 	}
 	if v := r.d.Read.SleepDisabled(ctx); v != 1 {
 		// 点了"好"但值没进去。这一步之后没有东西需要还原（值本来就不是 1），
 		// 但仍然写一次 0：把"也许值是 2/别的怪东西"这种边角扫平，别留下半成品。
 		_ = r.d.Cmd.Set(ctx, 0)
-		r.write(ctx, PhaseFailed, "readback-not-1")
+		r.write(ctx, PhaseFailed, ReasonReadbackNot1)
 		return ErrFlagNotSet
 	}
 
@@ -154,11 +179,11 @@ func (r *RootChild) Run(ctx context.Context) error {
 
 	r.write(ctx, PhaseRestoring, reason)
 	if err := r.d.Cmd.Set(ctx, 0); err != nil {
-		r.write(ctx, PhaseFailed, "restore-failed")
+		r.write(ctx, PhaseFailed, ReasonRestoreFailed)
 		return err
 	}
 	if v := r.d.Read.SleepDisabled(ctx); v != 0 {
-		r.write(ctx, PhaseFailed, "restore-readback-not-0")
+		r.write(ctx, PhaseFailed, ReasonRestoreReadback)
 		return ErrRestoreNotConfirmed
 	}
 
@@ -184,6 +209,11 @@ func (r *RootChild) hold(ctx context.Context, resets *int) string {
 			// 否则下一轮刚起来就看见旧的取消标记。
 			return ReasonCancel
 		}
+		if r.d.Unlimited && !claimFresh(r.d.ClaimFile, time.Now(), r.d.ClaimWindow) {
+			// 不限时长换掉的是"到点自己收"，顶上它的是"没人看着就收"。
+			// 心跳断了＝界面退了、常驻核心也不在＝这一趟没人认领，标志不许留在 1。
+			return ReasonNoKeeper
+		}
 
 		flag := r.d.Read.SleepDisabled(ctx)
 		if flag == 0 {
@@ -194,7 +224,7 @@ func (r *RootChild) hold(ctx context.Context, resets *int) string {
 			flag = r.d.Read.SleepDisabled(ctx)
 		}
 
-		if d := r.d.Duration; d > 0 && time.Since(start) >= d {
+		if d := r.d.Duration; !r.d.Unlimited && d > 0 && time.Since(start) >= d {
 			return ReasonDuration
 		}
 
@@ -203,14 +233,14 @@ func (r *RootChild) hold(ctx context.Context, resets *int) string {
 		v := Decide(Sample{
 			Now: time.Now(), SinceEnabled: time.Since(start), LidClosed: r.d.Read.LidClosed(ctx),
 			SleepDisabled: flag, OnAC: ac, BatteryPct: pct,
-			ThermalWarned: warn, ThermalReadable: readable,
+			ThermalWarned: warn, ThermalReadable: readable, Unlimited: r.d.Unlimited,
 		}, r.d.Thresholds)
 		r.status.Reason = v.Reason
 		r.status.Resets = *resets
 		if v.Restore {
 			return v.Reason
 		}
-		if !v.Keep && v.Reason != "already-off" {
+		if !v.Keep && v.Reason != ReasonAlreadyOff {
 			return v.Reason
 		}
 		r.write(ctx, PhaseHolding, "")

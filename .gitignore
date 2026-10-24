@@ -25,3 +25,6 @@ Package.resolved.bak
 
 # 出包产物（tools/build/macos-app.sh）
 输出/
+
+# 反证驱动器从盘上那份 s1c.sh 现抽的切片（.sliceNNN.sh）：抽一次一份，进仓库就是第二副本
+tools/verify/.slice*.sh

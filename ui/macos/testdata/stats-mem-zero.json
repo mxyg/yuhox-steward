@@ -30,19 +30,19 @@
   },
   "procs": [
     {
-      "pid": 165,
+      "pid": 4101,
       "cpuPct": 48.9,
       "memPct": 0.3,
-      "comm": "WindowServer"
+      "comm": "替身系统壳"
     },
     {
-      "pid": 74974,
+      "pid": 4102,
       "cpuPct": 21.4,
       "memPct": 1.1,
-      "comm": "Google Chrome"
+      "comm": "替身浏览器"
     },
     {
-      "pid": 912,
+      "pid": 4103,
       "cpuPct": 8.0,
       "memPct": 0.4,
       "comm": "steward"

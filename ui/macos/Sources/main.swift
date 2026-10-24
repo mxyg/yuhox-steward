@@ -21,6 +21,12 @@ func fixture<T>(_ path: String, _ decode: (Data) -> T?) -> Read<T> {
     return .value(v)
 }
 
+// 会在桌面上真开东西的那些 flag：没带 STEWARD_ALLOW_SCREEN=1 一律拒开（理由见 refuseScreenUnlessAllowed）。
+// 闸放在这里而不是只放在验收脚本里：脚本换了、手滑忘了带变量、别人手工跑 —— 都还得照样拦住。
+let onScreenFlags: [String] = ["--window-probe", "--render-probe", "--ball-live", "--ball-boot",
+                               "--ball-shell", "--bar-probe", "--reopen-probe"]
+if let first = argv.first, onScreenFlags.contains(first) { refuseScreenUnlessAllowed(first) }
+
 switch argv.first {
 case "--probe-copy":
     // 只吃一份 status 时输出与 S1-b 的基线逐字节相同（copy_snapshot.sh 判）；
@@ -70,6 +76,20 @@ case "--ball-live":
     // 球的产品路径：开关 → 开出一颗 → 点一下展开卡 → 采卡面 → 收回。
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: nil, ballProbe: secs)
+case "--ball-boot":
+    // 进程起来那一下球在不在：只回读，不替任何人点开（默认关这条承诺只能这么判）。
+    let secs = argv.count > 1 ? (Double(argv[1]) ?? 3) : 3
+    runShell(probeSeconds: nil, ballBoot: secs)
+case "--bar-probe":
+    // 菜单栏那一格实测在哪、以及格子进不去时那扇门开没开。这台机器就是"进不去"那一档，
+    // 所以这一条不需要构造现场，真读数直接就能判。
+    let secs = argv.count > 1 ? (Double(argv[1]) ?? 3) : 3
+    runShell(probeSeconds: nil, barProbe: secs)
+case "--reopen-probe":
+    // 收窗 → 等**外面**（脚本发 osascript reopen，走 LaunchServices）把窗口叫回来。
+    // 双击一个已经在跑的 .app 有没有反应，只能这么判：自己调处理器判的是代码，不是那条事件。
+    let secs = argv.count > 1 ? (Double(argv[1]) ?? 4) : 4
+    runShell(probeSeconds: nil, reopenProbe: secs)
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)

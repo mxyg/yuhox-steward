@@ -35,11 +35,21 @@ struct BallCard: View {
                 }
             }
             Divider().overlay(Brand.C.lineSoft)
-            Text("谁在烧（ps 前 3 名）").font(Brand.F.caption).foregroundColor(Brand.C.muted)
+            Text(ballProcCaption(model.statsRead)).font(Brand.F.caption)
+                .foregroundColor(Brand.C.muted)
+                .fixedSize(horizontal: false, vertical: true)
             // 三名不是五名：卡高按规格写死 260，五名连标题把底下那排按钮挤出卡外（截图实测）。
             // 五名在主窗口那一页给全，这里给"瞟一眼"的三名。
+            // 每行前面那颗点是 ball-proc 身份的真 NSView：探针数得出这一列到底铺了几行，
+            // 只靠 reads 分不出"榜到了模型"和"人看见了这一列"。
             ForEach(Array(ballProcLines(model.statsRead, limit: 3).enumerated()), id: \.offset) { _, l in
-                Text(l).font(Brand.F.monoMicro).foregroundColor(Brand.C.ink2).lineLimit(1)
+                HStack(alignment: .top, spacing: 5) {
+                    SolidPad(raw: Brand.C.lineRaw, id: "ball-proc")
+                        .frame(width: 4, height: 4)
+                        .clipShape(Circle())
+                        .padding(.top, 4)
+                    Text(l).font(Brand.F.monoMicro).foregroundColor(Brand.C.ink2).lineLimit(1)
+                }
             }
             Spacer(minLength: 0)
             // 守护那一句直接吃 panelCopy 的结果：判定只在 Status.swift 一处。
@@ -177,6 +187,15 @@ struct CardTapView: NSViewRepresentable {
         v.title = title
         v.tapEnabled = enabled
     }
+}
+
+/// 谁在烧那一列的标题。核心把榜降了一档（`--procs-every`，默认 5 秒），
+/// 沿用上一份时年龄必须跟着上屏：不许把 4 秒前的排行印成"这一秒谁在烧"。
+/// 年龄没报（旧核心、手写夹具）按不写处理——那是"不知道"，不是"0 秒前"。
+func ballProcCaption(_ r: Read<StatsSnapshot>) -> String {
+    let base = "谁在烧（ps 前 3 名）"
+    guard case .value(let s) = r, !s.procs.isEmpty, let age = s.procsAgeSec, age >= 2 else { return base }
+    return base + "，这一列是 \(String(format: "%.0f", age)) 秒前取的"
 }
 
 /// 谁在烧：卡片只有 260 高，一行一名，名字截断、数不截断。

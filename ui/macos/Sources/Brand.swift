@@ -136,7 +136,7 @@ enum Brand {
         static let cardBorder: CGFloat = 1
         static let ballDiameter: CGFloat = 80
         // 展开卡那一块面的尺寸：球只答"现在有多忙"，点开要答"谁在烧"，
-        // 五行进程榜 + 一行守护一句结论，260 高放得下且不会盖住大半屏。
+        // 三名进程榜 + 守护那一句 + 卡上那两颗，260 高刚好放得下（五名连标题把底下那排挤出卡外，截图实测）。
         static let ballCardW: CGFloat = 300
         static let ballCardH: CGFloat = 260
         // 悬浮球盘面的不透明度：球要让人看出桌面在它后面，但字得读得清。

@@ -193,3 +193,46 @@ func TestJSONCarriesAssertionsError(t *testing.T) {
 		t.Fatalf("读不出的原因没地方说：%s", s)
 	}
 }
+
+// 不限时长那一档在 CLI 上要说清两件事：没有到期时间，以及"谁会把标志收回来"。
+// 反证点在这里：不许沿用定时档那句"本次窗口到 HH:MM"—— 没有窗口的时候那串是编的。
+func TestHumanUnlimited(t *testing.T) {
+	s := Human(lid.StateProtecting, Result{Flag: 1, LidUnlimited: true})
+	if !strings.Contains(s, "不限时长") {
+		t.Fatalf("没说出这一档：%s", s)
+	}
+	if strings.Contains(s, "本次窗口") {
+		t.Fatalf("没有窗口还报窗口：%s", s)
+	}
+	// 旧字段没清干净也不许印出窗口：这一档的 Until 一定是零值，但界面不能靠它去猜
+	if s2 := Human(lid.StateProtecting, Result{Flag: 1, LidUnlimited: true, Until: time.Now().Add(time.Hour)}); strings.Contains(s2, "本次窗口") {
+		t.Fatalf("%s", s2)
+	}
+	// 定时档照旧：有窗口、且不许多说"不限时长"
+	if s3 := Human(lid.StateProtecting, Result{Flag: 1, Until: time.Now().Add(time.Hour)}); !strings.Contains(s3, "本次窗口") || strings.Contains(s3, "不限时长") {
+		t.Fatalf("定时档被改坏了：%s", s3)
+	}
+}
+
+// 守卫理由要翻成人话。这些 token 是 root 半边落盘的字，直接印在屏幕上没人读得懂；
+// 而认不出来的 token 必须原样带出来 —— 认不出来不等于没有。
+func TestHumanReasonTranslated(t *testing.T) {
+	for _, tc := range []struct{ token, want string }{
+		{lid.ReasonNoKeeper, "管家"},
+		{lid.ReasonCancel, "按钮"},
+		{lid.ReasonExpiry, "到点"},
+		{lid.ReasonThermal, "温度"},
+		{lid.ReasonBattery, "电量"},
+	} {
+		s := Human(lid.StateOff, Result{Reason: tc.token})
+		if !strings.Contains(s, tc.want) {
+			t.Errorf("%s 没翻成人话：%s", tc.token, s)
+		}
+		if strings.Contains(s, tc.token) {
+			t.Errorf("%s 还带着内部 token：%s", tc.token, s)
+		}
+	}
+	if s := Human(lid.StateOff, Result{Reason: "brand-new-reason"}); !strings.Contains(s, "brand-new-reason") {
+		t.Fatalf("认不出来的理由被吞了：%s", s)
+	}
+}

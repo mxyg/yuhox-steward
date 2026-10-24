@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"runtime"
 	"strconv"
 	"strings"
@@ -22,6 +23,10 @@ const (
 
 	// ProcTop 是界面"谁在烧机器"那一栏的行数。
 	ProcTop = 5
+
+	// DefaultProcsEverySec 是连续流里进程榜的重取节奏（秒）。榜要跑一次 `ps -r`，
+	// 而球面那一档 1 秒一个点吃的是 tick 与网卡计数——两件事不该按同一个节奏烧。
+	DefaultProcsEverySec = 5.0
 )
 
 // ErrNoWindow 表示这是本进程的第一个采样点：绝对值已经有了，
@@ -79,6 +84,10 @@ type Stats struct {
 	Disk        DiskStat `json:"disk"`
 	Procs       []Proc   `json:"procs"`
 	ProcsErr    string   `json:"procsError,omitempty"`
+	// ProcsAgeSec 说这份榜是几秒前取的：0 = 就是这一轮取的。
+	// 连续流里榜降一档（见 Collector.ProcsEvery），沿用上一份时这一格必须自己说得出年龄，
+	// 不然屏幕上那三行"谁在烧"会把 5 秒前的数当成这一秒的。
+	ProcsAgeSec float64  `json:"procsAgeSec"`
 	Host        HostInfo `json:"host"`
 }
 
@@ -88,6 +97,15 @@ type Collector struct {
 	R     execx.Runner
 	Ticks func() (Ticks, int, error)
 	Now   func() time.Time
+
+	// ProcsEvery > 0 时进程榜按这个节奏重取，中间沿用上一份（ProcsAgeSec 报年龄）。
+	// 只有连续流需要降档：`stats --json` 那种一次性的命令留 0，每个点各取一次——
+	// 拿一份几秒前的榜答"现在谁在烧"是假话。
+	ProcsEvery time.Duration
+
+	lastProcs    []Proc
+	lastProcsErr string
+	lastProcsAt  time.Time
 
 	prevTicks Ticks
 	prevNet   NetPair
@@ -119,11 +137,13 @@ type point struct {
 	disk     DiskStat
 	procs    []Proc
 	procsErr string
+	procsAt  time.Time
 	host     HostInfo
 }
 
 // readPoint 取一次绝对量。差值一律不在这里算——这里算不出窗口。
-func (c *Collector) readPoint(ctx context.Context) point {
+// now 由调用方给：测试里 Now 每调一次就走一格，这里再调一次会把窗口挪歪。
+func (c *Collector) readPoint(ctx context.Context, now time.Time) point {
 	p := point{host: HostInfo{GOOS: runtime.GOOS, Arch: runtime.GOARCH}}
 	p.ticks, _, p.cpuErr = c.Ticks()
 
@@ -165,11 +185,20 @@ func (c *Collector) readPoint(ctx context.Context) point {
 		p.disk = DiskStat{Total: total, Free: free}
 	}
 
+	// 进程榜按节奏重取，没到点的沿用上一份：连续流是 1 秒一个点连着一整天跑的，
+	// 而 `ps -r` 一次要摊 961 行（本机实测 0.03 秒）——为一列 5 秒不会变的榜每秒起一个进程，
+	// 这笔账不划算。沿用时必须把年龄如实带出去，界面才知道那一列是几秒前的。
+	if c.ProcsEvery > 0 && !c.lastProcsAt.IsZero() && now.Sub(c.lastProcsAt) < c.ProcsEvery {
+		p.procs, p.procsErr, p.procsAt = c.lastProcs, c.lastProcsErr, c.lastProcsAt
+		return p
+	}
 	if procs, e := ParsePS(c.run(ctx, CmdPS, "-Aceo", "pid,pcpu,pmem,comm", "-r"), ProcTop); e != nil {
 		p.procsErr = e.Error()
 	} else {
 		p.procs = procs
 	}
+	p.procsAt = now
+	c.lastProcs, c.lastProcsErr, c.lastProcsAt = p.procs, p.procsErr, now
 	return p
 }
 
@@ -177,7 +206,7 @@ func (c *Collector) readPoint(ctx context.Context) point {
 // 而不是 0%、0 B/s。
 func (c *Collector) Sample(ctx context.Context) (Stats, error) {
 	now := c.Now()
-	p := c.readPoint(ctx)
+	p := c.readPoint(ctx, now)
 
 	s := Stats{
 		GeneratedAt: now.Format(time.RFC3339),
@@ -187,6 +216,7 @@ func (c *Collector) Sample(ctx context.Context) (Stats, error) {
 		Disk:        p.disk,
 		Procs:       p.procs,
 		ProcsErr:    p.procsErr,
+		ProcsAgeSec: round1(now.Sub(p.procsAt).Seconds()),
 		Net:         NetStat{Iface: p.iface, TotalIn: p.net.In, TotalOut: p.net.Out},
 	}
 	if p.memErr != nil {
@@ -238,9 +268,10 @@ func (c *Collector) SampleWithin(ctx context.Context, gap time.Duration) (Stats,
 	return c.Sample(ctx)
 }
 
-var tickNames = [4]string{"user", "system", "idle", "nice"}
+// round1 把秒数收成一位小数：榜的年龄给人看的是"半秒前"还是"四秒前"，不是纳秒。
+func round1(v float64) float64 { return math.Round(v*10) / 10 }
 
-// BusyPct 把两次 tick 摊成 0~100 的占用率。
+var tickNames = [4]string{"user", "system", "idle", "nice"}// BusyPct 把两次 tick 摊成 0~100 的占用率。
 // busy = user + system + nice（低优先级任务也在烧 CPU，活动监视器就这么算）。
 // 没有增量时报错而不是返回 0：0% 会被读成「这台机器闲着」。
 func BusyPct(prev, cur Ticks) (pct float64, cores int, err error) {

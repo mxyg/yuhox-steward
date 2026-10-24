@@ -42,6 +42,10 @@ struct StatsSnapshot: Decodable {
     var disk: Disk
     var procs: [Proc]
     var procsError: String?
+    /// 这份榜是几秒前取的（0＝这一轮取的）。核心把榜降了一档（`--procs-every`），
+    /// 界面拿它判"这一列是几秒前的"，不许把 5 秒前的榜印成这一秒的。
+    /// 可选：旧核心与手写的夹具不带这一格，不带时按"没报年龄"处理，不许当 0。
+    var procsAgeSec: Double?
     var host: Host
 
     static func decode(_ data: Data) -> StatsSnapshot? {

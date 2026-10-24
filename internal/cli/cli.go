@@ -36,6 +36,9 @@ type Result struct {
 	AgentLoaded bool `json:"agentLoaded"`
 	// MaxMinutes 是守卫的单次最长持有，界面靠它把超档的按钮置灰，不许自己编上限。
 	MaxMinutes int `json:"maxMinutes"`
+	// LidUnlimited：这一趟是不限时长那一档。界面不许从"until 键缺席"去反推它 ——
+	// 键缺席同时意味着"没有到期"和"这一趟没写进来"，而这两句话在屏幕上不一样。
+	LidUnlimited bool `json:"lidUnlimited,omitempty"`
 }
 
 func JSON(r Result) (string, error) {
@@ -83,7 +86,11 @@ func Human(st lid.State, r Result) string {
 		if r.Resets > 0 {
 			s += fmt.Sprintf("，期间被系统重置 %d 次，已重新生效", r.Resets)
 		}
-		if !r.Until.IsZero() {
+		if r.LidUnlimited {
+			// 这一句里"管家退出后自动归零"不是客套话，是那档安全性的全部来源：
+			// 时限撤掉了，顶上去的是心跳凭据（见 internal/lid/claim.go）。
+			s += "，不限时长（管家退出后自动归零）"
+		} else if !r.Until.IsZero() {
 			s += "，本次窗口到 " + r.Until.Format("15:04") + "（到点自动还原）"
 		}
 	case lid.StateNeedsAction:
@@ -97,12 +104,47 @@ func Human(st lid.State, r Result) string {
 		s = "合盖保护：状态读不出来"
 	}
 	if r.Reason != "" {
-		s += "；原因：" + r.Reason
+		s += "；原因：" + reasonText(r.Reason)
 	}
 	if r.LidRecoveryRolledBack {
 		s += "（上次有登记未闭合，本次启动已还原为 0）"
 	}
 	return s
+}
+
+// reasonText 把守卫与盯梢那一路的理由 token 翻成人话。
+//
+// 翻在这一层是因为这些字是 root 半边落盘的读数字（status.json 的 reason），
+// 屏幕上印 "no-keeper" 没人读得懂。认不出来的 token 一律原样带出 ——
+// 我们不认识它，不等于它不该被人看见；把它吞掉才是真事故。
+func reasonText(r string) string {
+	switch r {
+	case lid.ReasonExpiry, lid.ReasonDuration:
+		return "到点了，已自动还原"
+	case lid.ReasonThermalBlindExpiry:
+		return "读不到机器温度，按时长上限收了手"
+	case lid.ReasonThermal:
+		return "系统报了温度告警，先让机器能睡"
+	case lid.ReasonBattery:
+		return "没接电源且电量低（或电量读不到），先让机器能睡"
+	case lid.ReasonCancel:
+		return "按您按下的那颗按钮还原"
+	case lid.ReasonNoKeeper:
+		return "管家不在跑了（界面退了、常驻核心也没了），没人认领的标志已自动归零"
+	case lid.ReasonContext:
+		return "这一趟被中止了"
+	case lid.ReasonAlreadyOff:
+		return "系统里本来就不是 1，没有要还原的东西"
+	case lid.ReasonSetFailed:
+		return "写入命令没跑起来"
+	case lid.ReasonReadbackNot1:
+		return "授权点了、值却没进去（不是 root，或被策略挡住）"
+	case lid.ReasonRestoreFailed:
+		return "还原命令没跑起来：标志可能还留在 1"
+	case lid.ReasonRestoreReadback:
+		return "还原没落实：系统实测仍不是 0，这台机器现在合盖不会睡"
+	}
+	return r
 }
 
 // HumanKeepAwake 把"开关开着"和"系统里真有断言"分开说。

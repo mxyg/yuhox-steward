@@ -28,6 +28,10 @@ const (
 	defaultSampleEvery = 6
 	// pruneEverySamples：清理不必每拍做，约一小时一次就够（保留期是 7 天这个量级）。
 	pruneEverySamples = 120
+	// claimTouchThrottle：不限时长档的心跳。巡检一秒一拍，真写盘三十秒一次就够——
+	// root 半边认的失效窗口是 lid.DefaultClaimWindow（2 分钟），这里留四倍余量。
+	// 每拍都写盘等于每秒把睡着的磁盘叫起来一次，而省电正是这台机器要干的事。
+	claimTouchThrottle = 30 * time.Second
 )
 
 type Deps struct {
@@ -56,6 +60,9 @@ type Status struct {
 	Resets    int       `json:"resets,omitempty"`
 	Until     time.Time `json:"until,omitempty"`
 	LidClosed bool      `json:"lidClosed,omitempty"`
+	// 不限时长档：没有到期时间，靠心跳凭据续命。界面那句"管家退出后自动归零"
+	// 只能从这一读出来，不许拿"Until 是零值"去猜——零值也可能是根本没开过。
+	Unlimited bool `json:"unlimited,omitempty"`
 
 	// 上次有登记没闭合，本次启动已经确认机器侧回到 0。
 	LidRecoveryRolledBack bool `json:"lidRecoveryRolledBack,omitempty"`
@@ -141,6 +148,7 @@ func (d *Daemon) Tick(ctx context.Context) Status {
 	d.Status.Flag = v.Flag
 	d.Status.Resets = v.Resets
 	d.Status.Until = v.Until
+	d.Status.Unlimited = v.Unlimited
 	if v.LidClosed != nil {
 		d.Status.LidClosed = *v.LidClosed
 	}
@@ -156,6 +164,10 @@ func (d *Daemon) Tick(ctx context.Context) Status {
 	d.applyKeepAwake(cfg)
 	return d.Status
 }
+
+// ClaimPath 把 lid.Service 那份心跳凭据路径透出来，不自己拼：
+// 核心、界面、root 半边三方认的是同一个文件，这里多一个定义就多一个失联点。
+func (d *Daemon) ClaimPath() string { return d.svc.ClaimPath() }
 
 // 开关说了要常亮才建断言；开关说没开就撤。断言挂在活进程上，进程没了苹果自己收——
 // 所以核心崩溃不会留下一台永不休眠的机器，这里也就不需要任何"退出清理"的承诺。

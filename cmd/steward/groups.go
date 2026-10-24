@@ -128,6 +128,7 @@ func loadedOf(rep bootitem.Report, label string) any {
 // 而反过来把布尔选项当成带值的，就会静默吃掉 `--json status` 里的 status，去做另一件事。
 var valuedFlags = map[string]bool{
 	"--minutes": true, "--interval": true, "--every": true, "--limit": true,
+	"--procs-every": true,
 	"--pid": true, "--mode": true, "--budget": true, "--label": true,
 	"--bundle-id": true, "--path": true, "--key": true,
 }

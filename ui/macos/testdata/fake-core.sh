@@ -49,6 +49,20 @@ case "${1:-} ${2:-}" in
   "stats --json")
     [ -f "${FAKE_STATS:-}" ] && /bin/cat "${FAKE_STATS}"
     /usr/bin/printf '已按窗口 %.1fs 采完\n' 1.5 ;;
+  # 连续流那一路（球与主窗口吃的就是这条）。为什么整条流重播**同一份**点：
+  # 探针里动作与读数各隔 0.45 秒拍一拍，卡上那一列吃的是"最后落进模型的那个点"，
+  # 流里每行各不相同的话，读到的就是赛跑的结果，同一份判据没法写死期望值。
+  # 节奏仍然按秒走（真核心那条也是 --every 1），这样"沿用上一份 + 报年龄"这一档才考得到。
+  "stats --watch")
+    printf '{"kind":"hello","everyMs":1000}\n'
+    if [ -f "${FAKE_STATS_STREAM:-}" ]; then
+      i=0
+      while [ "${i}" -lt "${FAKE_STATS_STREAM_N:-30}" ]; do
+        /bin/cat "${FAKE_STATS_STREAM}"
+        i=$((i + 1))
+        sleep 1
+      done
+    fi ;;
   "history --json"*) [ -f "${FAKE_HIST:-}" ] && /bin/cat "${FAKE_HIST}" ;;
   "actions --json"*) [ -f "${FAKE_LEDGER:-}" ] && /bin/cat "${FAKE_LEDGER}" ;;
   # F 页那一份体检报告：内容由 ${FAKE_CHECK} 指过来。五档（正常 / 只有一条要紧 / 整条缺判语 /
