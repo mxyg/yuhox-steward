@@ -8,7 +8,11 @@
   "scripts": {
     "prestart": "node scripts/copy-brand.js",
     "start": "electron .",
-    "core": "cd .. && go build -o desktop/resources/core/steward ./cmd/steward && go build -o desktop/resources/core/steward.exe ./cmd/steward",
+    "core": "cd .. && go build -trimpath -ldflags \"-s -w\" -o desktop/resources/core-arm64/steward ./cmd/steward && mkdir -p desktop/resources/core-x64 && CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags \"-s -w\" -o desktop/resources/core-x64/steward ./cmd/steward && GOOS=windows GOARCH=amd64 go build -trimpath -ldflags \"-s -w\" -o desktop/resources/core/steward.exe ./cmd/steward && mkdir -p desktop/resources/core-linux && GOOS=linux GOARCH=amd64 go build -trimpath -ldflags \"-s -w\" -o desktop/resources/core-linux/steward ./cmd/steward",
+    "dist:mac-arm": "electron-builder --mac",
+    "dist:mac-intel": "electron-builder --mac --x64",
+    "dist:win": "electron-builder --win --x64",
+    "dist:linux": "electron-builder --linux --x64",
     "pack": "electron-builder --dir",
     "dist": "electron-builder"
   },
@@ -20,16 +24,6 @@
       "src/**/*",
       "scripts/**/*"
     ],
-    "extraResources": [
-      {
-        "from": "resources/core/",
-        "to": "core/",
-        "filter": [
-          "steward",
-          "steward.exe"
-        ]
-      }
-    ],
     "directories": {
       "output": "dist"
     },
@@ -40,18 +34,45 @@
         "zip"
       ],
       "identity": null,
-      "darkModeSupport": false
+      "darkModeSupport": false,
+      "extraResources": [
+        {
+          "from": "resources/core-${arch}/",
+          "to": "core/",
+          "filter": [
+            "steward"
+          ]
+        }
+      ]
     },
     "win": {
       "target": [
         "zip"
+      ],
+      "extraResources": [
+        {
+          "from": "resources/core/",
+          "to": "core/",
+          "filter": [
+            "steward.exe"
+          ]
+        }
       ]
     },
     "linux": {
       "target": [
         "AppImage"
       ],
-      "category": "Utility"
+      "category": "Utility",
+      "extraResources": [
+        {
+          "from": "resources/core-linux/",
+          "to": "core/",
+          "filter": [
+            "steward"
+          ]
+        }
+      ]
     }
   },
   "devDependencies": {
