@@ -9,6 +9,7 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -219,6 +220,61 @@ func TestFailLimitStopsServer(t *testing.T) {
 	// 绑址守卫：通配地址不许绑（Stop 后可以再次 Start 尝试）。
 	if err := s.Start("0.0.0.0", 0); !errors.Is(err, ErrNotLAN) {
 		t.Fatalf("0.0.0.0 必须被绑址守卫拒绝，得到 %v", err)
+	}
+}
+
+// 2.5) 错码 5 次停服后定态必须摘掉：status --json 的 running 不许再报「在跑」。
+// 2026-12-04 验收 §1 抓到的 P2：failLogin 只停监听不摘定态，status 照旧定态说谎。
+// 这里按 remoteServe 的真实接线走一遍（SaveState + OnStop 摘定态），再走实况口径。
+func TestFailLimitStopsServerClearsStateFile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "run", "remote.json")
+
+	store, err := action.Open(filepath.Join(t.TempDir(), "actions.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+
+	s, err := New(Deps{
+		Code:  "777777",
+		Store: store,
+		Status: func(ctx context.Context) (any, error) {
+			return map[string]any{}, nil
+		},
+		// 与 cmd/steward remoteServe 同一条接线：服务真停就摘定态。
+		OnStop: func() { RemoveState(path) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Start("127.0.0.1", 0); err != nil {
+		t.Fatal(err)
+	}
+	st := s.State()
+	if err := SaveState(path, StateFile{
+		PID: os.Getpid(), Port: st.Port, Addr: st.Addr, Code: st.Code, StartedAt: st.StartedAt,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	base := fmt.Sprintf("http://127.0.0.1:%d", st.Port)
+	for i := 0; i < MaxFails; i++ {
+		if resp := login(t, base, "000001"); i < MaxFails-1 && resp.StatusCode != http.StatusUnauthorized {
+			t.Fatalf("第 %d 次错码应 401，得到 %d", i+1, resp.StatusCode)
+		}
+	}
+
+	// 服务定态：必须不在跑。
+	if s.State().Running {
+		t.Fatal("连错 5 次必须停服（State().Running 应为 false）")
+	}
+	// 磁盘定态：必须已摘 —— status --json 只认这份，摘不干净就会误报在跑。
+	if _, err := LoadState(path); err == nil {
+		t.Fatal("停服后定态文件还在，status --json 会误报 running=true")
+	}
+	// 实况口径：定态地址上的监听端口必须已不接客（连接被拒）。
+	if !PortRefused(st.Addr, st.Port) {
+		t.Fatal("停服后监听端口应拒绝连接（实况口径 PortRefused 应为 true）")
 	}
 }
 

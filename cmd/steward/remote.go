@@ -146,6 +146,8 @@ func (c *core) remoteServe(ctx context.Context, argv []string) error {
 		Store:  c.store,
 		Status: c.buildRemoteStatus,
 		Action: c.remoteAction,
+		// 服务真停（连错停服/收尾）就摘定态：定态还亮着「在跑」，status 就会说谎。
+		OnStop: func() { remote.RemoveState(c.remoteStatePath()) },
 	})
 	if err != nil {
 		return err
@@ -160,6 +162,8 @@ func (c *core) remoteServe(ctx context.Context, argv []string) error {
 		s.Stop()
 		return fmt.Errorf("定态写不出去（stop/status 就找不到这一趟服务了）：%w", err)
 	}
+	// 定态写成功后任何退出路径都要摘干净：进程收摊了，磁盘上不许留「在跑」的旧账。
+	defer remote.RemoveState(c.remoteStatePath())
 	fmt.Printf("远程助手已在 %s:%d 起来，配对码 %s\n", st.Addr, st.Port, st.Code)
 	addrs := remote.LANAddrs()
 	for _, a := range addrs {
@@ -229,6 +233,11 @@ func (c *core) remoteStatusCmd(ctx context.Context, argv []string) error {
 		v.Reason = "定态还在但进程已不在（上次没来得及收尾；stop 会自动清）"
 	case err != nil:
 		v.Reason = "没在跑：" + err.Error()
+	case remote.PortRefused(st.Addr, st.Port):
+		// 进程活着但监听端口已不接客：以实况为准，定态作废（连错 5 次自动停服
+		// 就是这个形状——服务真停了，status 不许照旧定态报「在跑」）。
+		remote.RemoveState(c.remoteStatePath())
+		v.Reason = "定态还在但监听端口已不接客（服务已被停掉，如配对码连错自动停服）；残留定态已清掉"
 	default:
 		v.Running = true
 		v.State = &st

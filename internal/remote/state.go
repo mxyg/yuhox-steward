@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"syscall"
 	"time"
 )
@@ -73,4 +75,20 @@ func ProcessAlive(pid int) bool {
 	}
 	err = p.Signal(syscall.Signal(0))
 	return err == nil || errors.Is(err, syscall.EPERM)
+}
+
+// PortRefused 探一眼监听端口还在不在接客。只有「连接被拒」才算服务真停——
+// 定态里的进程活着、端口却不收连接，就是「停服了但定态没摘」的实况
+// （连错 5 次自动停服就是这个形状）。超时/网络错不算停：宁可存疑，不误判。
+// 返回 true 表示实况是「端口已不接客，定态作废」。
+func PortRefused(addr string, port int) bool {
+	if port <= 0 {
+		return false
+	}
+	c, err := net.DialTimeout("tcp", net.JoinHostPort(addr, strconv.Itoa(port)), 1500*time.Millisecond)
+	if err != nil {
+		return errors.Is(err, syscall.ECONNREFUSED)
+	}
+	_ = c.Close()
+	return false
 }

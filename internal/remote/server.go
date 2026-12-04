@@ -32,6 +32,10 @@ type Deps struct {
 	// Action 执行一个白名单动作，返回给人看的一句话。越权已在服务端被 Guard 拦下，
 	// 这里只会收到白名单内的名字。
 	Action func(ctx context.Context, name string) (string, error)
+	// OnStop 是服务真停下来的通知口（连错 MaxFails 次自动停服、serve 收尾都走这里）。
+	// 接线方用它摘 run/remote.json 定态 —— 服务真停了，定态不许还亮着「在跑」，
+	// 否则 status 只看定态就会说谎（2026-12-04 验收 §1 抓到的 P2）。
+	OnStop func()
 	Log    *log.Logger
 }
 
@@ -134,6 +138,7 @@ func (s *Server) Start(addr string, port int) error {
 }
 
 // Stop 停服：关监听、清会话、清计数。连错 5 次自动停服也走这里。
+// 停完顺手通知 OnStop（接线方摘定态）：监听关了就是真停，磁盘上不许再留「在跑」的旧账。
 func (s *Server) Stop() {
 	s.mu.Lock()
 	srv := s.srv
@@ -147,6 +152,9 @@ func (s *Server) Stop() {
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(ctx)
+	}
+	if s.deps.OnStop != nil {
+		s.deps.OnStop()
 	}
 }
 
