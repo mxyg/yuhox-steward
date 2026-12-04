@@ -4,6 +4,7 @@ package tray
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 //     命令路径不存在这类当场就塌的错；
 //  2. 三态加总等于图标数（真数据里也有 0×0 与非路径 comm 这两族，
 //     夹具只是把它们各摆了一个；真机器上是混在一起出现的）；
-//  3. 平台那句"动不了手"是从采集层带出来的，不是界面编的。
+//  3. 有第三方图标时必须标成可以动手（至少能关对应应用），原话由采集层带出来。
 func TestAuditLive(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
@@ -42,8 +43,33 @@ func TestAuditLive(t *testing.T) {
 	if rep.AppleCount == 0 {
 		t.Errorf("一趟里连一格苹果自带都没认出来（控制中心、聚焦至少各一格）：%q", rep.Line)
 	}
-	if rep.Manageable || rep.ManageNote == "" {
-		t.Errorf("macOS 上应当是动不了手且带原话：manageable=%v note=%q", rep.Manageable, rep.ManageNote)
+	if rep.ThirdPartyCount > 0 {
+		if !rep.Manageable || rep.ManageNote == "" {
+			t.Errorf("有第三方图标时应当标成可以动手且带原话：manageable=%v note=%q third=%d",
+				rep.Manageable, rep.ManageNote, rep.ThirdPartyCount)
+		}
+		if !strings.Contains(rep.ManageNote, "对应应用") {
+			t.Errorf("能动的那句原话里要说清关掉的是对应应用：%q", rep.ManageNote)
+		}
+	}
+	for _, it := range rep.Items {
+		if it.Shape != ShapeIcon {
+			continue
+		}
+		if it.Kind == KindThirdParty && !IsSelf(it) && !it.CanClose {
+			t.Errorf("第三方图标 %s 应当能关，却 canClose=false note=%q", it.Owner, it.CloseNote)
+		}
+		if it.Kind == KindApple && it.CanClose {
+			t.Errorf("苹果自带 %s 不该能从这里关：note=%q", it.Owner, it.CloseNote)
+		}
+	}
+	for _, it := range rep.Items {
+		if it.Shape != ShapeIcon {
+			continue
+		}
+		if (it.Key == "com.apple.menuextra.wifi" || it.Key == "com.apple.menuextra.battery") && !it.CanHide {
+			t.Errorf("%s 应当能藏，却 canHide=false note=%q", it.Key, it.HideNote)
+		}
 	}
 	// 归属那一路塌了要在 errors 里说话，不许让 19 格默默变成"读不到归属"。
 	if rep.UnknownOwnerCount == rep.Icons && rep.Icons > 0 {

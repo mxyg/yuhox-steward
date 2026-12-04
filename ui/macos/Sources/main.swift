@@ -24,7 +24,7 @@ func fixture<T>(_ path: String, _ decode: (Data) -> T?) -> Read<T> {
 // 会在桌面上真开东西的那些 flag：没带 STEWARD_ALLOW_SCREEN=1 一律拒开（理由见 refuseScreenUnlessAllowed）。
 // 闸放在这里而不是只放在验收脚本里：脚本换了、手滑忘了带变量、别人手工跑 —— 都还得照样拦住。
 let onScreenFlags: [String] = ["--window-probe", "--render-probe", "--ball-live", "--ball-boot",
-                               "--ball-shell", "--bar-probe", "--reopen-probe"]
+                               "--ball-shell", "--bar-probe", "--reopen-probe", "--pop-probe"]
 if let first = argv.first, onScreenFlags.contains(first) { refuseScreenUnlessAllowed(first) }
 
 switch argv.first {
@@ -90,6 +90,11 @@ case "--reopen-probe":
     // 双击一个已经在跑的 .app 有没有反应，只能这么判：自己调处理器判的是代码，不是那条事件。
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 4) : 4
     runShell(probeSeconds: nil, reopenProbe: secs)
+case "--pop-probe":
+    // 菜单栏弹窗由代码展开量自己：无焦点激活下没人去点那颗状态栏图标，
+    // 总览/守护两个标签只能这么开出来（截图/探针核对两页版式）。
+    let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
+    runShell(probeSeconds: nil, popProbe: secs)
 case "--render-probe":
     let secs = argv.count > 1 ? (Double(argv[1]) ?? 6) : 6
     runShell(probeSeconds: secs)

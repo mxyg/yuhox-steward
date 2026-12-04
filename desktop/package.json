@@ -1,0 +1,61 @@
+{
+  "name": "yuhong-steward",
+  "productName": "昱弘管家",
+  "version": "0.3.0",
+  "description": "昱弘管家 · 新手友好的跨平台设备管理助手（Electron 桌面端）",
+  "author": "辽宁昱弘智能科技有限公司",
+  "main": "src/main/main.js",
+  "scripts": {
+    "prestart": "node scripts/copy-brand.js",
+    "start": "electron .",
+    "core": "cd .. && go build -o desktop/resources/core/steward ./cmd/steward && go build -o desktop/resources/core/steward.exe ./cmd/steward",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.yuhox.steward",
+    "productName": "昱弘管家",
+    "asar": true,
+    "files": [
+      "src/**/*",
+      "scripts/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/core/",
+        "to": "core/",
+        "filter": [
+          "steward",
+          "steward.exe"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.utilities",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": null,
+      "darkModeSupport": false
+    },
+    "win": {
+      "target": [
+        "zip"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    }
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^26.18.0"
+  }
+}

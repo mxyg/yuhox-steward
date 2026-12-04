@@ -34,7 +34,8 @@ enum Brand {
         static let canvas = Color(hex: 0xF7F9FC)     // 窗口底
         static let cardRaw: UInt32 = 0xFFFFFF        // 卡片面（探针采它）
         static let card = Color(hex: cardRaw)
-        static let sunken = Color(hex: 0xEEF2F8)     // 陷进去的面（读数槽）
+        static let sunkenRaw: UInt32 = 0xEEF2F8      // 陷进去的面（读数槽；菜单栏面板的小槽同用它）
+        static let sunken = Color(hex: sunkenRaw)    // 陷进去的面（读数槽）
         static let vent = Color(hex: 0xF0F2F6)
         static let paper = Color(hex: paperRaw)
         // 深底（台面/左栏）上的正文。品牌里这一档就叫 paper：

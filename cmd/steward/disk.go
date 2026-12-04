@@ -55,6 +55,11 @@ type diskReport struct {
 	HasScan   bool      `json:"hasScan"`
 	FromCache bool      `json:"fromCache"`
 	ScannedAt time.Time `json:"scannedAt"`
+	// 「敢动手的那一堆到底多少」——界面那颗大数字直接吃这几个字段。
+	// 界面不许自己再把 Entries 加一遍：那是第二处口径，去重规则一改就印出两个数。
+	ReclaimBytes    uint64 `json:"reclaimBytes"`
+	ReclaimKept     int    `json:"reclaimKept"`
+	ReclaimNonEmpty int    `json:"reclaimNonEmpty"`
 	// 日期在这一层排好版：界面再格式化一次就是两处口径，早晚印出两个"几点扫的"。
 	ScanAtText string `json:"scannedAtText"`
 	ScanAge    string `json:"scanAge"`
@@ -239,6 +244,7 @@ func diskFinalize(rep *diskReport, now time.Time) {
 			"重复文件这一趟没查（要先把整棵树走一遍，只在点「查一次重复」那颗按钮时跑）—— 没查不等于没有")
 	}
 	t := reclaimTotals(rep)
+	rep.ReclaimBytes, rep.ReclaimKept, rep.ReclaimNonEmpty = t.Bytes, t.Kept, t.NonEmpty
 	if t.Skipped > 0 {
 		// 去重这件事必须留在 errors 里：界面只印合并后的总数，
 		// 用户回头对不上「我勾了 30 格怎么只腾出 20 G」时，这里是有话的。

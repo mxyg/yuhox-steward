@@ -77,6 +77,12 @@ case "${1:-} ${2:-}" in
   # 或者清单里一层都不落在 25），界面对这两档印的是两张卡 —— 只给一份 windows 好数据，
   # "菜单栏那路塌了页面上还剩什么"这一判就永远是空的。
   "tray --json") [ -f "${FAKE_TRAY:-}" ] && /bin/cat "${FAKE_TRAY}" ;;
+  # 动手那几条在探针里不该被叫到；认下来是免得哪天漏闸时替身退 2，把日志弄脏。
+  "tray apply-hidden") printf '{"ok":true,"line":"替身核心：隐藏名单是空的，不用动手"}\n' ;;
+  "tray allow-ax") printf '{"ok":false,"line":"替身核心不弹真的授权窗","axTrusted":false}\n' ;;
+  "tray hide") printf '{"ok":false,"line":"替身核心不动真的菜单栏图标"}\n' ;;
+  "tray show") printf '{"ok":false,"line":"替身核心不动真的菜单栏图标"}\n' ;;
+  "tray close") printf '{"ok":false,"line":"替身核心不退出真的应用"}\n' ;;
   # C 页那一份空间与垃圾报告：内容由 ${FAKE_DISK} 指过来。
   # 这一页有两种都算正常的形状（有上一趟的实测 / 这台机器还没扫过），真机器上一次验收只会给
   # 其中一种（取决于这台机扫没扫过），另一种造不出来 —— 而界面对这两档印的是两张完全不同的卡。

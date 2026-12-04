@@ -48,6 +48,30 @@ struct StatsSnapshot: Decodable {
     var procsAgeSec: Double?
     var host: Host
 
+    enum CodingKeys: String, CodingKey {
+        case generatedAt, windowSec, cpu, mem, swap, net, disk
+        case procs, procsError, procsAgeSec, host
+    }
+
+    // procs 核心会在 ps 那一趟没赶上时给成 null（本机 2026-11-26 实测：watch --every 1 的
+    // 快照里 "procs":null）—— null 是"这一趟没取到"，不是坏数据。整份快照跟着塌掉的话，
+    // 内存/磁盘这些已经到手的实数也要陪葬。所以 null/缺键都按空数组进场，为什么没有榜由
+    // procsError 说（核心那句话自带口径）。
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        generatedAt = try c.decode(String.self, forKey: .generatedAt)
+        windowSec = try c.decode(Double.self, forKey: .windowSec)
+        cpu = try c.decode(CPU.self, forKey: .cpu)
+        mem = try c.decode(Mem.self, forKey: .mem)
+        swap = try c.decode(Swap.self, forKey: .swap)
+        net = try c.decode(Net.self, forKey: .net)
+        disk = try c.decode(Disk.self, forKey: .disk)
+        procs = (try? c.decode([Proc].self, forKey: .procs)) ?? []
+        procsError = try? c.decode(String.self, forKey: .procsError)
+        procsAgeSec = try? c.decode(Double.self, forKey: .procsAgeSec)
+        host = try c.decode(Host.self, forKey: .host)
+    }
+
     static func decode(_ data: Data) -> StatsSnapshot? {
         try? JSONDecoder().decode(StatsSnapshot.self, from: data)
     }
@@ -141,6 +165,31 @@ func liveReads(_ s: Read<StatsSnapshot>) -> [(label: String, value: String)] {
 
 func rate(_ bps: Double) -> String {
     bps < 1e6 ? String(format: "%.0f KB/s", bps / 1e3) : String(format: "%.1f MB/s", bps / 1e6)
+}
+
+// === 菜单栏面板总览的档位判定（弹窗那一屏的状态灯/进度条只吃这里的结果） ===
+// 阈值只写这一处；视图里不许再写 if 百分比。
+// 内存：六成以下算轻松，八成五以上该人看一眼了。
+func memLoadTone(used: UInt64, total: UInt64) -> Tone? {
+    guard total > 0 else { return nil }
+    let pct = Double(used) / Double(total) * 100
+    if pct < 60 { return .good }
+    if pct < 85 { return .watch }
+    return .bad
+}
+
+func memLoadPct(used: UInt64, total: UInt64) -> Double? {
+    guard total > 0 else { return nil }
+    return Double(used) / Double(total) * 100
+}
+
+// 磁盘：剩两成以下开始盯，一成以下要动手。
+func diskFreeTone(free: UInt64, total: UInt64) -> Tone? {
+    guard total > 0 else { return nil }
+    let pct = Double(free) / Double(total) * 100
+    if pct < 10 { return .bad }
+    if pct < 20 { return .watch }
+    return .good
 }
 
 // === 台面四格 ===

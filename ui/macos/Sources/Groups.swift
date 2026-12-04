@@ -650,19 +650,39 @@ struct WindowsReport: Codable {
 //
 // 契约与 windows 那一包同一个形状：三态、错误数组、line 与 scope 都由核心给，
 // 界面只搬字。为什么"能不能动手"是一对字段而不是界面自己判：
-// macOS 上苹果没给我们能用的口子（本机实测：往系统偏好写显隐键，读回来还是原样），
-// 而 Windows 那一半能不能做要等真机验过注册表才知道 —— 这话只能由采集层说，
+// 「能不能动手」仍由采集层说：菜单栏图标可以隐藏（Wi-Fi / 电池走控制中心显隐键，部分第三方小助手可重启后藏；其它应用由界面盖住，不用退出；时钟等系统强制显示的格子不摆隐藏）；
+// 第三方还可以关对应应用，苹果自带的不从这里关。Windows 那一半还要等真机验过注册表。
 // 界面要是自己数"这页少了颗按钮"，同一件事就有了第二个答案。
 struct TrayRow: Codable, Identifiable {
-    enum K: String, CodingKey { case owner, pid, number, bounds, kind, shape }
+    enum K: String, CodingKey {
+        case owner, pid, number, bounds, kind, shape
+        case key, canHide, canClose, hideNote, closeNote, hidden
+        case label, phantom, route
+    }
     let owner: String
     let pid: Int
     let number: Int
     let x: Int
+    let y: Int
     let w: Int
     let h: Int
     let kind: String
     let shape: String
+    let key: String
+    let canHide: Bool
+    let canClose: Bool
+    let hideNote: String
+    let closeNote: String
+    let hidden: Bool
+    /// 辅助功能里读到的短名（「音频和视频控制」）。控制中心一家的归属全是「控制中心」，
+    /// 名字这一格才是分得清哪格是谁的那一个。
+    let label: String
+    /// 名单里补出来的幽灵格：这一趟清单里没有它的窗口，坐标是记下的旧位置。
+    /// 盖板不许照它盖，界面要照实说「现在不在菜单栏上」。
+    let phantom: Bool
+    /// 这格隐藏走的路线（stash=收纳区 / cover=盖板兜底）。壳按它分工：
+    /// 收纳区的归 TrayStash 拖拽，盖板的归 TrayCover。
+    let route: String
 
     var id: Int { number }
 
@@ -673,23 +693,34 @@ struct TrayRow: Codable, Identifiable {
         number = try c.decodeIfPresent(Int.self, forKey: .number) ?? 0
         kind = try c.decodeIfPresent(String.self, forKey: .kind) ?? ""
         shape = try c.decodeIfPresent(String.self, forKey: .shape) ?? ""
+        key = try c.decodeIfPresent(String.self, forKey: .key) ?? ""
+        canHide = try c.decodeIfPresent(Bool.self, forKey: .canHide) ?? false
+        canClose = try c.decodeIfPresent(Bool.self, forKey: .canClose) ?? false
+        hideNote = try c.decodeIfPresent(String.self, forKey: .hideNote) ?? ""
+        closeNote = try c.decodeIfPresent(String.self, forKey: .closeNote) ?? ""
+        hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden) ?? false
+        label = try c.decodeIfPresent(String.self, forKey: .label) ?? ""
+        phantom = try c.decodeIfPresent(Bool.self, forKey: .phantom) ?? false
+        route = try c.decodeIfPresent(String.self, forKey: .route) ?? ""
         // bounds 是嵌套那层，取不到任何一个数就当 0 —— 但 0 在这里不是"读不到"，
         // 而是这一格压根没尺寸（本机真有一族 0×0 的占位窗），所以形状那一列会跟着说清。
         // ?? nil 是把 try? 套 decodeIfPresent 那两层 Optional 摊平（少这一层就是 Optional<Optional>）。
         if let b = (try? c.decodeIfPresent(TrayBounds.self, forKey: .bounds)) ?? nil {
-            x = b.x; w = b.w; h = b.h
-        } else { x = 0; w = 0; h = 0 }
+            x = b.x; y = b.y; w = b.w; h = b.h
+        } else { x = 0; y = 0; w = 0; h = 0 }
     }
 }
 
 struct TrayBounds: Codable {
-    enum K: String, CodingKey { case x, w, h }
+    enum K: String, CodingKey { case x, y, w, h }
     let x: Int
+    let y: Int
     let w: Int
     let h: Int
     init(from d: Decoder) throws {
         let c = try d.container(keyedBy: K.self)
         x = try c.decodeIfPresent(Int.self, forKey: .x) ?? 0
+        y = try c.decodeIfPresent(Int.self, forKey: .y) ?? 0
         w = try c.decodeIfPresent(Int.self, forKey: .w) ?? 0
         h = try c.decodeIfPresent(Int.self, forKey: .h) ?? 0
     }
@@ -700,6 +731,7 @@ struct TrayReport: Codable {
         case generatedAt, tookMs, items, icons, overlays, placeholders, owners
         case appleCount, thirdPartyCount, unknownOwnerCount
         case manageable, manageNote, rawTotal, errors, line, scope
+        case axTrusted, hiddenCount
     }
     let items: [TrayRow]
     let icons: Int
@@ -711,6 +743,8 @@ struct TrayReport: Codable {
     let unknownOwnerCount: Int
     let manageable: Bool
     let manageNote: String
+    let axTrusted: Bool
+    let hiddenCount: Int
     let rawTotal: Int
     let errors: [String]
     let line: String
@@ -730,6 +764,8 @@ struct TrayReport: Codable {
         unknownOwnerCount = try c.decodeIfPresent(Int.self, forKey: .unknownOwnerCount) ?? 0
         manageable = try c.decodeIfPresent(Bool.self, forKey: .manageable) ?? false
         manageNote = try c.decodeIfPresent(String.self, forKey: .manageNote) ?? ""
+        axTrusted = try c.decodeIfPresent(Bool.self, forKey: .axTrusted) ?? false
+        hiddenCount = try c.decodeIfPresent(Int.self, forKey: .hiddenCount) ?? 0
         rawTotal = try c.decodeIfPresent(Int.self, forKey: .rawTotal) ?? 0
         errors = try c.decodeIfPresent([String].self, forKey: .errors) ?? []
         line = try c.decodeIfPresent(String.self, forKey: .line) ?? ""
@@ -753,8 +789,17 @@ struct TrayReport: Codable {
     /// 那就是界面在替平台编一句过期的谎（这一条本机踩过：见记忆「界面里『后端还没做』是会过期的谎」）。
     /// 反过来也不许印成"能动"：这一页真的没有那颗按钮（苹果没给公开手段，见上面那段）。
     var manageLine: String {
-        manageable ? "核心说这一台可以动手，而这一页还没做动手那一半 —— 两边对不上，这句按读不到处理。"
-                   : "只做看清，不做动手：" + manageNote
+        if manageable {
+            return manageNote.isEmpty
+                ? "菜单栏图标可以隐藏（含苹果自带的）；第三方还可以关掉对应应用。苹果自带的不从这里关。"
+                : manageNote
+        }
+        return "只做看清，不做动手：" + manageNote
+    }
+
+    /// 夹具里没有 hideNote 时不算：验收那五档不能因为多出一颗按钮把控件数判翻。
+    var wantsAx: Bool {
+        !axTrusted && items.contains { $0.hideNote.contains("需要辅助功能") }
     }
 
     var emptyLine: String {
@@ -1152,6 +1197,10 @@ enum GroupAction {
     /// 卸载走的也是"移到废纸篓"，不是 rm：一次点错要能拖回去。
     /// 路径一条条给，核心那边还有一道位置白名单——界面从来不自作主张凑清单。
     case uninstall(paths: [String])
+    case trayHide(key: String)
+    case trayShow(key: String)
+    case trayClose(key: String)
+    case trayAllowAX
 
     var args: [String] {
         switch self {
@@ -1169,6 +1218,14 @@ enum GroupAction {
             var a = ["apps", "uninstall", "--json"]
             for p in paths { a += ["--path", p] }
             return a
+        case .trayHide(let key):
+            return ["tray", "hide", "--key", key, "--json"]
+        case .trayShow(let key):
+            return ["tray", "show", "--key", key, "--json"]
+        case .trayClose(let key):
+            return ["tray", "close", "--key", key, "--json"]
+        case .trayAllowAX:
+            return ["tray", "allow-ax", "--json"]
         }
     }
 
@@ -1186,6 +1243,14 @@ enum GroupAction {
             return "要把这 \(keys.count) 项移到废纸篓（不是直接删，废纸篓里的东西还能拖回去；清空废纸篓得你自己动手）"
         case .uninstall(let paths):
             return "要把这 \(paths.count) 个位置移到废纸篓（不是直接删，还能拖回去；每一条都要过核心那道位置白名单，不让动的会原样把理由退回）"
+        case .trayHide:
+            return "要把这一家的菜单栏图标藏起来（微信这类会收进管家收纳区，图标真消失；应用继续跑，随时可以再显示）"
+        case .trayShow:
+            return "要把藏起来的菜单栏图标显示回来"
+        case .trayClose:
+            return "要让这一家对应的应用退出（优雅退出，不关苹果自带的，也不关管家自己）"
+        case .trayAllowAX:
+            return "要请系统弹出辅助功能授权，放行后才能把图标藏起来"
         }
     }
 }
@@ -1211,6 +1276,14 @@ extension Model {
     /// 组页面的动作为什么走这一条：动作层（Actions.swift）的枚举只服务守护那几颗，
     /// B/C 每一颗都带着 pid／label／key 这类只在这里有意义的参数，
     /// 硬塞进那个枚举只会让守护的动作层长出一堆 nil。规矩不变：跑完必须再读一次核心。
+    /// 按隐藏名单再藏一遍。不占忙碌态、不上通知条：这是回到前台时的静默补手，
+    /// 失败由下一次进 H 页的盘点照实说。
+    func applyTrayHidden() {
+        DispatchQueue.global(qos: .utility).async {
+            _ = Core.run(["tray", "apply-hidden", "--json"])
+        }
+    }
+
     func runGroupAction(_ a: GroupAction) {
         busy = true
         notice = nil
@@ -1266,6 +1339,7 @@ extension GroupAction {
         case .bootSet: return "B"
         case .trash: return "C"
         case .uninstall: return "D"
+        case .trayHide, .trayShow, .trayClose, .trayAllowAX: return "H"
         }
     }
 }

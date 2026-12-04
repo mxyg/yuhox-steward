@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>昱弘管家</title>
+<!-- 首屏内联：拖动区在样式表到达前就成立，窗口一出现就能按住标题栏拖动 -->
+<style>.titlebar{-webkit-app-region:drag}.titlebar .tb-btn{-webkit-app-region:no-drag}</style>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="brand"><div class="logo"><img src="brand/icon.png" style="width:17px;height:17px;border-radius:4px"></div><b>昱弘管家</b><small>设备管理助手</small></div>
+    <div class="tb-right">
+      <div class="tb-btn" onclick="toast('⌨️','快捷键：1~9、0 切换页面 · Esc 关弹窗 · 右键卡片有更多操作 · 屏幕右侧悬浮球：拖动可挪位，右键可隐藏')">⌨️ 快捷键</div>
+    </div>
+  </div>
+  <div class="body">
+    <div class="nav">
+      <div class="nitem on" data-p="home"><div class="ic">🏠</div>首页<span class="kbd">1</span></div>
+      <div class="cap">管好这台电脑</div>
+      <div class="nitem" data-p="checkup"><div class="ic">🩺</div>一键体检<span class="bdg">1</span></div>
+      <div class="nitem" data-p="clean"><div class="ic">🧹</div>清理瘦身<span class="kbd">3</span></div>
+      <div class="nitem" data-p="move"><div class="ic">💽</div>C 盘搬家<span class="kbd">4</span></div>
+      <div class="nitem" data-p="keep"><div class="ic">⚡</div>速度与守护<span class="kbd">5</span></div>
+      <div class="nitem" data-p="apps"><div class="ic">📦</div>软件管理<span class="kbd">6</span></div>
+      <div class="nitem" data-p="store"><div class="ic">🛍️</div>软件商店<span class="kbd">7</span></div>
+      <div class="nitem" data-p="menubar"><div class="ic">🎯</div>菜单栏图标<span class="kbd"></span></div>
+      <div class="cap">看清这台机器</div>
+      <div class="nitem" data-p="procs"><div class="ic">🧠</div>进程</div>
+      <div class="nitem" data-p="net"><div class="ic">🌐</div>网络</div>
+      <div class="nitem" data-p="hw"><div class="ic">🔩</div>硬件</div>
+      <div class="nitem" data-p="storage"><div class="ic">🗄️</div>存储空间</div>
+      <div class="cap">守好这台电脑</div>
+      <div class="nitem" data-p="guard"><div class="ic">🦠</div>安全防护<span class="kbd">8</span></div>
+      <div class="nitem" data-p="ext"><div class="ic">🧩</div>扩展中心<span class="kbd">9</span></div>
+      <div class="cap">管好别的设备</div>
+      <div class="nitem" data-p="remote"><div class="ic">📱</div>远程助手<span class="kbd">0</span></div>
+      <div class="cap">更多</div>
+      <div class="nitem" data-p="settings"><div class="ic">⚙️</div>设置与安全</div>
+      <div class="foot"><div class="card">💡 每个动作都标了 <b>安全 / 需确认 / 危险</b>。动你东西之前一定先问，做了都记台账、可撤销。</div></div>
+    </div>
+    <div class="main">
+
+      <!-- ===== 首页 ===== -->
+      <div class="page on" id="p-home">
+        <div class="hero">
+          <div class="face">😊</div>
+          <div>
+            <h2 id="heroTitle">下午好！正在看这台电脑…</h2>
+            <p id="heroSub">守护正常运行 6 天了 · 内存轻松 · 磁盘还有 148 GB。有 1 件小事建议处理一下，别的都不用管。</p>
+          </div>
+          <div class="act">
+            <button class="btn btn-xi btn-lg" onclick="go('checkup')">🩺 一键体检</button>
+            <span class="chip" id="ckChip">正在问核心…</span>
+          </div>
+        </div>
+        <div class="drag-hint">💡 首页卡片可以<b>按住拖动</b>调顺序；点卡片右上角 ⋮ 或<b>右键</b>，可固定到最前 / 收起。</div>
+        <div class="tiles" id="homeTiles">
+          <div class="tile" draggable="true" onclick="go('keep')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🛡️ 守护</div><div class="v" id="homeGuard" style="color:var(--muted)">—</div><div class="n" id="homeGuardN">正在问核心…</div></div>
+          <div class="tile" draggable="true" onclick="go('clean')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🧹 可清理</div><div class="v"><span id="homeClean">—</span> <small>GB</small></div><div class="bar"><i id="homeCleanBar" style="width:0%;background:var(--xi)"></i></div><div class="n" id="homeCleanN">正在问核心…</div></div>
+          <div class="tile" draggable="true" onclick="go('checkup')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🩺 体检结果</div><div class="v" id="homeCk" style="color:var(--faint)">—</div><div class="n" id="homeCkN">正在问核心…</div></div>
+          <div class="tile" draggable="true" onclick="go('procs')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🧠 进程</div><div class="v" id="homeProc" style="color:var(--faint)">—</div><div class="n" id="homeProcN">正在问核心…</div></div>
+        </div>
+        <div class="card">
+          <h3>常用场景 · 一下就好</h3>
+          <p class="desc">按你正要做的事选，助手自动把相关设置调到位，做完会帮你还原。</p>
+          <div class="scenes">
+            <div class="scene" onclick="sceneDemo()"><div class="sic">🖥️</div><b>要演示了</b><p>屏幕不熄灭（真开系统防休眠），演示完点一下关掉。</p></div>
+            <div class="scene" onclick="sceneHang()"><div class="sic">🌙</div><b>挂机下载 / 跑任务</b><p>合盖不断网 4 小时，到点自动还原。</p></div>
+            <div class="scene" onclick="go('clean')"><div class="sic">🧹</div><b>睡前清理</b><p>去清理页勾选要清的，动手前都会先问你。</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>待办 · 只写人话</h3>
+          <p class="desc">助手帮你挑出来的、真正需要动手的事。不想管就点「先不管」，不会重复烦你。</p>
+          <div id="homeTodo"><div class="todo"><span class="dot" style="background:var(--faint)"></span><div><b>正在问核心…</b><p>体检的七条判据读完就把真需要动手的事摆这儿。</p></div></div></div>
+        </div>
+        <div class="buddy">
+          <div class="av" onclick="toast('🤖','小昱在的，有话直说～')">🤖</div>
+          <p id="homeBuddy"><b>小昱（你的助手）</b>：正在读这台机器的体检结果…</p>
+        </div>
+      </div>
+
+      <!-- ===== 一键体检 ===== -->
+      <div class="page" id="p-checkup">
+        <div class="pg-head"><div><h1>一键体检</h1><div class="sub">只按一个键，剩下的我来。每一项都告诉你：有没有事、要不要动手、动手危不危险。数字全部来自核心实查。</div></div>
+          <div class="right"><button class="btn btn-xi" id="ckRun">🔄 再体检一次</button></div></div>
+        <div class="card" id="ck-progress">
+          <h3>体检进度</h3><p class="desc">本机实测约 2~3 秒，查的是系统真实读数，不用等页面。</p>
+          <div class="bar" style="height:8px"><i id="ckbar" style="width:100%;background:linear-gradient(90deg,var(--xi),#F0B054)"></i></div>
+          <div class="hint" id="ckmsg">还没体检——按上面的按钮，或直接看下面各项的最新实测。</div>
+        </div>
+        <div class="card">
+          <h3>体检结论（重要程度排序）<span class="badge mute" id="ckTag">还没问核心</span></h3>
+          <p class="desc">✅ 表示没问题；⚠️ 才需要看一眼；「读不到」是这一项的实采被挡住了，我们写原因、绝不填假数。</p>
+          <div id="ckList">
+            <div class="res"><div class="st" style="background:#EDF1F6;color:var(--faint)">…</div>
+              <div><b>正在问核心</b><p>读的是内存、交换、磁盘、启动项、残留、热告警、泄漏趋势这七条。</p></div></div>
+          </div>
+          <div class="hint" id="ckLine" style="margin-top:10px">核心原话：还没读。</div>
+        </div>
+      </div>
+
+      <!-- ===== 清理瘦身 ===== -->
+      <div class="page" id="p-clean">
+        <div class="pg-head"><div><h1>清理瘦身</h1><div class="sub">只清垃圾，绝不碰你的文件。页面上的数字都是核心当场量出来的；量不到就写「读不到」，绝不给 0。</div></div></div>
+        <div class="card big-clean">
+          <div>
+            <div class="num"><span id="cleanNum">—</span> <small id="cleanUnit">GB 敢动手</small></div>
+            <p id="cleanSub" style="font-size:13px;color:var(--muted);max-width:640px">正在问核心要上一趟的实测…</p>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:12px;align-items:center">
+            <button class="btn btn-ghost" id="cleanRescan">重新扫描</button>
+            <button class="btn btn-xi btn-lg" id="cleanGo">🧹 清理勾选的</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>清理清单 <span class="badge mute" id="cleanTag">还没问核心</span></h3>
+          <p class="desc" id="cleanDesc">「可勾选」= 缓存与构建中间产物，删了会自动重建，而且先移到废纸篓；「只报数」= 管家不动手，只告诉你它占多少。</p>
+          <div id="cleanList">
+            <div class="clean-item"><div class="ck lock"></div><div><b>正在问核心…</b><p>读完编目就出来；慢的话是本机 du 正在数目录。</p></div><span class="sz">—</span></div>
+          </div>
+          <button class="morebtn" id="cleanMore" style="display:none"></button>
+          <div class="dropzone" id="cleanDrop" style="margin-top:14px">📄 把<b>不要的文件或文件夹</b>从访达拖到这里<br><span style="font-size:11.5px">我不会直接删——先放进废纸篓，后悔随时找得回</span></div>
+        </div>
+        <div class="hint" id="cleanLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 速度与守护 ===== -->
+      <div class="page" id="p-keep">
+        <div class="pg-head"><div><h1>速度与守护</h1><div class="sub">让电脑听话：该跑的时候跑，该停的时候停。所有改动都能一键还原。</div></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">现在忙不忙</div><div class="v" id="kTilesBusy" style="color:var(--faint)">读不了</div><div class="n" id="kTilesBusyN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">当前在守护</div><div class="v" id="kTilesGuard">—</div><div class="n" id="kTilesGuardN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">最吃资源的</div><div class="v" id="kTilesHot" style="color:var(--faint)">—</div><div class="n" id="kTilesHotN">正在问核心…</div></div>
+        </div>
+        <div class="card">
+          <h3>守护开关（每个开关都写清做了什么、怎么还原）</h3>
+          <div class="setrow"><div><b><span class="risk ask">需确认</span>合盖不断网</b><p>合上盖子任务照跑。开的时候会弹一次系统授权。<b>关闭开关就自动还原，台账留记录。</b></p></div>
+            <div class="dur" style="margin-right:14px"><span class="durchip">15 分</span><span class="durchip">1 时</span><span class="durchip on">4 时</span></div>
+            <div class="sw2" id="swLid" onclick="toggleLid(this)"></div></div>
+          <div class="setrow"><div><b><span class="risk safe">安全</span>屏幕常亮</b><p>演示或看片时屏幕不熄灭。只是临时防止锁屏，不改任何系统设置。</p></div><div class="sw2" id="swKeep" onclick="toggleKeepAwake(this)"></div></div>
+          <div class="setrow"><div><b>跑完自动睡觉</b><p>下载/传输完成后自动进入睡眠，不用你守着。<span class="badge mute">即将上线</span></p></div><div class="sw2 dis"></div></div>
+          <div class="setrow"><div><b>卡了自动救</b><p>某个软件卡死时，先问你要不要帮它退出，绝不自动强杀。<span class="badge mute">即将上线</span></p></div><div class="sw2 dis"></div></div>
+        </div>
+        <div class="card">
+          <h3>系统加速</h3>
+          <p class="desc">一键动作，全部带确认，做完给前后对比报告。对电脑只有临时调整，不改动系统本身。</p>
+          <div class="cmds">
+            <div class="cmd" onclick="confirmAct('内存加速','让核心判过「已登记、可回收」的残留进程优雅退出（相当于替它们点一次「退出」）。不动正在用的应用，不强制杀。','boost','开始加速')">🧠 内存加速<p>收回残留进程占的内存，立刻松快</p></div>
+            <div class="cmd" onclick="go('net')">🌐 网络体检<p>连接、端口、DNS 哪一路不对</p></div>
+            <div class="cmd" onclick="go('procs')">🧠 看谁在烧<p>按应用归组，最吃资源的排前面</p></div>
+            <div class="cmd" onclick="showBoot()" id="cmdBoot"><b>🚀 开机加速</b><p id="cmdBootN">正在数这台机的常驻…</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>最近我帮你做的事 <span class="badge mute" id="keepLogTag">还没问核心</span></h3>
+          <p class="desc">核心的台账：每一笔都写了做了什么、原值是什么、怎么回滚。这里只复述，不美化。</p>
+          <div id="keepLog"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>读这一台的动作记录。</p></div><span class="sz">—</span></div></div>
+        </div>
+      </div>
+
+      <!-- ===== 应用管理 ===== -->
+      <div class="page" id="p-apps">
+        <div class="pg-head"><div><h1>应用管理</h1><div class="sub">四个安装位置实扫（含签名、架构、体积），读不到的如实写。卸载走核心：先确认、进废纸篓、记台账。</div></div>
+          <div class="right"><button class="btn btn-ghost" onclick="go('store')">🛍️ 去软件商店装新软件</button>
+          <button class="btn btn-ghost" id="appsRescan">🔄 重扫一遍</button></div></div>
+        <div class="chipbar" id="appsBar">
+          <button class="fchipbtn on" data-f="all">全部</button><button class="fchipbtn" data-f="running">在运行</button><button class="fchipbtn" data-f="big">大块头</button><button class="fchipbtn" data-f="unsigned">签名读不到</button><button class="fchipbtn" data-f="system">系统自带</button>
+        </div>
+        <div class="card">
+          <h3>装机清单 <span class="badge mute" id="appsTag">还没问核心</span></h3>
+          <p class="desc" id="appsLine">核心实扫一遍约 15 秒；第一次慢，之后体积用上次的实测（包没动过就复用）。</p>
+          <div id="appsList">
+            <div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>在开每个应用的 Info.plist 和签名。</p></div><span class="sz">—</span></div>
+          </div>
+          <button class="morebtn" id="appsMore" style="display:none"></button>
+          <div class="hint" id="appsNote" style="margin-top:8px">「卸载」把应用移进废纸篓（7 天可反悔）；残留清理走「应用残留」入口，位置会先列给你看。</div>
+        </div>
+      </div>
+
+      <!-- ===== 进程 ===== -->
+      <div class="page" id="p-procs">
+        <div class="pg-head"><div><h1>进程</h1><div class="sub">谁在吃资源、谁偷偷常驻。数都是核心当场读的 ps；读不到就写读不到，绝不给 0。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="prcRescan">🔄 重读一遍</button></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">进程数</div><div class="v" id="prcN">—</div><div class="n" id="prcNN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">内存压力</div><div class="v" id="prcMem">—</div><div class="n" id="prcMemN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">最吃内存</div><div class="v" id="prcHot" style="color:var(--faint)">—</div><div class="n" id="prcHotN">正在问核心…</div></div>
+        </div>
+        <div class="chipbar" id="prcBar">
+          <button class="fchipbtn on" data-f="apps">按应用</button>
+          <button class="fchipbtn" data-f="procs">全部进程</button>
+          <button class="fchipbtn" data-f="residual">残留与孤儿</button>
+        </div>
+        <div class="card">
+          <h3 id="prcTitle">按应用</h3>
+          <p class="desc" id="prcDesc">同一家应用的主进程和助手进程归成一行；「退出」只发优雅退出请求，系统关键进程由核心白名单拦着。</p>
+          <div id="prcList"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>核心正在读这一趟的进程表。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="hint" id="prcLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 网络 ===== -->
+      <div class="page" id="p-net">
+        <div class="pg-head"><div><h1>网络</h1><div class="sub">谁连进来了、谁在往外走。四路各带出处：连接表、监听端口、DNS 与代理、按进程的累计流量。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="netRescan">🔄 重读一遍</button></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">连接</div><div class="v" id="netConns">—</div><div class="n" id="netConnsN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">在听的口</div><div class="v" id="netPorts">—</div><div class="n" id="netPortsN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">出口</div><div class="v" id="netGw" style="color:var(--faint)">—</div><div class="n" id="netGwN">正在问核心…</div></div>
+        </div>
+        <div class="card">
+          <h3>谁在走流量 <span class="badge mute" id="netTalkTag">还没问核心</span></h3>
+          <p class="desc">口径：各进程自建立连接以来的累计字节，<b>不是每秒速率</b>。看谁在偷跑，不看此刻快慢。</p>
+          <div id="netTalk"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>这一路要走 nettop，慢的话十几秒。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="card">
+          <h3>在听的口与 DNS</h3>
+          <p class="desc">绑定在网卡上的口才是对外开着的；只绑本机的口别人连不进来。</p>
+          <div id="netPortList"></div>
+          <div class="hint" id="netDnsLine" style="margin-top:12px">核心原话：还没读。</div>
+        </div>
+        <div class="hint" id="netLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 硬件 ===== -->
+      <div class="page" id="p-hw">
+        <div class="pg-head"><div><h1>硬件</h1><div class="sub">这台机器到底是什么配置、还健康吗。每条都带来源命令；读不到的照实写原因。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="hwRescan">🔄 重读一遍</button></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">芯片</div><div class="v" id="hwChip">—</div><div class="n" id="hwChipN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">内存</div><div class="v" id="hwMem">—</div><div class="n" id="hwMemN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">电池健康</div><div class="v" id="hwBat" style="color:var(--faint)">—</div><div class="n" id="hwBatN">正在问核心…</div></div>
+        </div>
+        <div id="hwCards"></div>
+        <div class="hint" id="hwLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 存储空间 ===== -->
+      <div class="page" id="p-storage">
+        <div class="pg-head"><div><h1>存储空间</h1><div class="sub">空间被谁吃了。编目、大文件、本地快照、重复文件都在这里看；要清就去「清理瘦身」，两边用同一份核心编目。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="stgRescan">🔄 重读一遍</button></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">卷容量</div><div class="v" id="stgTotal">—</div><div class="n" id="stgTotalN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">还剩</div><div class="v" id="stgFree">—</div><div class="n" id="stgFreeN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">敢动手的</div><div class="v" id="stgReclaim">—</div><div class="n" id="stgReclaimN">正在问核心…</div></div>
+        </div>
+        <div class="chipbar" id="stgBar">
+          <button class="fchipbtn on" data-f="cat">空间编目</button>
+          <button class="fchipbtn" data-f="large">大文件</button>
+          <button class="fchipbtn" data-f="snap">本地快照</button>
+          <button class="fchipbtn" data-f="dupe">重复文件</button>
+        </div>
+        <div class="card">
+          <h3 id="stgTitle">空间编目</h3>
+          <p class="desc" id="stgDesc">按核心的编目摊开：能清的、只报数的、要管理员的各是什么，都写在每行里。</p>
+          <div id="stgList"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>有上一趟的实测就直接用，没有要等 du 数目录。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="hint" id="stgLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 远程助手（真做：局域网小服务 + 6 位配对码） ===== -->
+      <div class="page" id="p-remote">
+        <div class="pg-head"><div><h1>远程助手</h1><div class="sub">同一 WiFi 下的手机，用浏览器输配对码就能看这台电脑的状态、点几个安全动作。不上云、不穿透：电脑关了服务，外面一点都连不上。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="rmFix">换一个配对码</button></div></div>
+        <div class="card">
+          <h3>这台电脑能被连吗</h3>
+          <div class="setrow"><div><b><span class="risk ask">需确认</span>允许同一 WiFi 下的手机连</b>
+            <p>开的时候会起一个只在局域网里的小服务，手机要拿到下面的 6 位码才能进。连错 5 次自动停服。关掉开关立刻断开所有手机。</p></div>
+            <div class="sw2" id="rmSw" onclick="toggleRemote(this)"></div></div>
+          <div id="rmBox" style="margin-top:14px"></div>
+        </div>
+        <div class="card">
+          <h3>手机能做什么（只有这些）</h3>
+          <div class="setrow"><div><b>看状态</b><p>CPU、内存、网速、磁盘剩余、现在守着什么。每 3 秒自动刷新。</p></div><span class="badge ok">可以</span></div>
+          <div class="setrow"><div><b>一键加速</b><p>和电脑上那颗球同一个动作：只让核心判过「已登记可回收」的残留进程优雅退出。</p></div><span class="badge ok">可以</span></div>
+          <div class="setrow"><div><b>合盖不断网 / 屏幕常亮 / 全部撤销</b><p>都是核心已有的临时调整，到点或点撤销就还原。</p></div><span class="badge ok">可以</span></div>
+          <div class="setrow"><div><b>改文件、装软件、关机重启</b><p>手机上说不清后果的事一律不给。要做请回电脑上，用主界面那些带确认的入口。</p></div><span class="badge mute">不给</span></div>
+        </div>
+        <div class="hint">🔒 只在这台电脑所在的局域网里有效，流量不经过任何服务器；配对码只显示在这台电脑的屏幕上。</div>
+      </div>
+
+      <!-- ===== 菜单栏图标 ===== -->
+      <div class="page" id="p-menubar">
+        <div class="pg-head"><div><h1>菜单栏图标</h1><div class="sub">看看菜单栏上挂着哪些图标。不常用的可以收起来：Wi-Fi 这类系统格会直接从菜单栏拿走；微信、钉钉这类会收进管家在菜单栏的「收纳区」——图标真消失，应用照常跑，点菜单栏上的收纳格随时能临时显示回来。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="mbRescan" style="white-space:nowrap" onclick="menuScan(true)">重新看一次</button></div></div>
+        <div class="card" style="padding:12px 18px;display:none" id="mbAx">
+          <b>还差一步授权：</b>把图标收起来需要「辅助功能」权限。<button class="btn btn-gan btn-sm" style="margin-left:8px" onclick="menuAllowAx()">去放行</button>
+          <span style="color:var(--muted);font-size:12px;margin-left:8px">系统会弹出授权窗，放行后可能要再开一次管家。</span></div>
+        <div class="card" style="padding:14px 18px" id="mbSummary">正在问核心…</div>
+        <div class="card">
+          <h3>菜单栏上的格子（从右往左，跟屏幕上看到的一样）</h3>
+          <div id="mbRows"><p class="desc">正在问核心…</p></div>
+          <div class="hint" id="mbScope" style="display:none"></div>
+        </div>
+      </div>
+
+      <!-- ===== C盘搬家 ===== -->
+      <div class="page" id="p-move">
+        <div class="pg-head"><div><h1>C 盘搬家</h1><div class="sub">把 C 盘里你写得动的大头（下载、文档、聊天数据、应用缓存）搬到空间大的盘。先复制、回读验数、原目录留备份、原位置建链接，全部确认后才删备份；任何一步失败自动还原。Program Files 下的软件搬家要管理员授权，这一版不做。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="mvRescan">🔄 重扫一遍</button></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">C 盘（系统盘）还剩</div><div class="v" id="mvFree" style="color:var(--faint)">—</div><div class="bar"><i id="mvFreeBar" style="width:0;background:var(--warn)"></i></div><div class="n" id="mvFreeN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">可以搬走的</div><div class="v" id="mvTotal" style="color:var(--faint)">—</div><div class="n" id="mvTotalN">在下面勾选，一次搬一家</div></div>
+          <div class="tile" style="cursor:default"><div class="k">已经是链接的</div><div class="v" id="mvLinked" style="color:var(--faint)">—</div><div class="n">多半以前搬过；管家不再动它</div></div>
+        </div>
+        <div class="card">
+          <h3>可以搬的大头（勾上要搬的） <span class="badge mute" id="mvTag">还没问核心</span></h3>
+          <div id="mvList"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>量体积带预算；太大的先报到一半也如实说。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="card">
+          <h3>搬到哪个盘？</h3>
+          <div id="mvDrives"><div class="approw"><div class="apic">·</div><div><b>等盘点回来</b><p>搬家目标默认放在「盘根\\昱弘管家搬家」下面。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;margin:4px 0 16px">
+          <button class="btn btn-xi btn-lg" id="mvGo">🚚 开始搬家</button>
+          <span style="font-size:12.5px;color:var(--muted)">一次搬一家；搬之前会先问你，全程有台账可回溯</span>
+        </div>
+        <div class="hint" id="mvLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 安全防护 ===== -->
+      <div class="page" id="p-guard">
+        <div class="pg-head"><div><h1>安全防护</h1><div class="sub">这台机器的五道防线、常驻账、hosts 与浏览器主页各自什么状态，全部当场读、每条带出处。只摊开不动手：不改开关、不删常驻项；病毒查杀不做（没有特征库，也不联网上报）。</div></div>
+          <div class="right">
+            <button class="btn btn-ghost" id="secRescan">🔄 重读一遍</button>
+            <button class="btn btn-ghost" id="secDeep">深读常驻账（弹一次授权）</button>
+          </div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">要紧的</div><div class="v" id="secAlarm" style="color:var(--faint)">—</div><div class="n" id="secAlarmN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">读不到</div><div class="v" id="secUnread" style="color:var(--faint)">—</div><div class="n">读不到不等于没问题</div></div>
+          <div class="tile" style="cursor:default"><div class="k">这一趟判了</div><div class="v" id="secTotal" style="color:var(--faint)">—</div><div class="n" id="secTotalN">正在问核心…</div></div>
+        </div>
+        <div class="card">
+          <h3>防线与常驻账 <span class="badge mute" id="secTag">还没问核心</span></h3>
+          <p class="desc" id="secDesc">五道防线（SIP、磁盘加密、Gatekeeper、防火墙、对外监听口）＋苹果那本常驻账＋hosts＋各家浏览器主页。管家只报告，改不改由你。</p>
+          <div id="secList"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>这一趟读系统防线，约一两秒。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="hint" id="secLine">核心原话：还没读。</div>
+      </div>
+
+      <!-- ===== 软件商店（真后端：macOS=Homebrew / Windows=winget） ===== -->
+      <div class="page" id="p-store">
+        <div class="pg-head"><div><h1>软件商店</h1><div class="sub" id="storeSrc">软件目录直接问这台机器的包管理器，装、卸、升级都是真动系统——不摆假货。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="storeRefresh" onclick="storeRefresh()">🔄 刷新</button></div></div>
+
+        <div class="chipbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="storeQ" placeholder="搜软件名，比如 wget、chrome、ffmpeg…" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;font-family:inherit;font-size:13px;outline:none" onkeydown="if(event.key==='Enter')storeSearch()">
+          <button class="btn btn-gan" onclick="storeSearch()">搜索</button>
+          <button class="btn btn-ghost" id="storeTabInstalled" onclick="storeShow('installed')">已安装</button>
+          <button class="btn btn-ghost" id="storeTabOutdated" onclick="storeShow('outdated')">可升级</button>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <h3 id="storeListTitle" style="margin:0">已安装的软件</h3>
+            <span id="storeCount" class="badge">—</span>
+            <span id="storeBusy" style="display:none;font-size:12px;color:var(--muted)">⏳ 正在执行…</span>
+          </div>
+          <div id="storeNote" class="hint" style="margin:4px 0 10px"></div>
+          <div id="storeList" style="max-height:420px;overflow:auto"></div>
+        </div>
+
+        <div class="card" id="storeLogCard" style="margin-top:12px;display:none">
+          <h3>执行输出（真的在跑，逐行回显）</h3>
+          <pre id="storeLog" style="max-height:240px;overflow:auto;font-size:11.5px;line-height:1.5;background:#0F1A2B;color:#D7E1F0;padding:10px 12px;border-radius:10px;white-space:pre-wrap;word-break:break-all"></pre>
+        </div>
+
+        <div class="hint" style="margin-top:10px">🔒 装卸都由包管理器执行（macOS＝Homebrew，Windows＝winget），我们不自己下安装包、不塞全家桶。装之前会先问你，执行过程逐行给你看；失败照实报错，不装作成功。</div>
+      </div>
+
+      <!-- ===== 扩展中心 ===== -->
+      <div class="page" id="p-ext">
+        <div class="pg-head"><div><h1>扩展中心</h1><div class="sub">这台机器各家浏览器装了哪些扩展、各自要了什么权限，全部当场读、每条带出处。只摊开不动手：装卸在浏览器自己的扩展页做，管家不代劳。</div></div>
+          <div class="right"><button class="btn btn-ghost" id="extRescan">🔄 重读一遍</button></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">盘出的扩展</div><div class="v" id="extTotal" style="color:var(--faint)">—</div><div class="n" id="extTotalN">正在问核心…</div></div>
+          <div class="tile" style="cursor:default"><div class="k">权限大的</div><div class="v" id="extBroad" style="color:var(--faint)">—</div><div class="n" id="extBroadN">能读写所有网站或能连本机程序</div></div>
+          <div class="tile" style="cursor:default"><div class="k">读不到</div><div class="v" id="extUnread" style="color:var(--faint)">—</div><div class="n">读不到不等于没问题</div></div>
+        </div>
+        <div class="card">
+          <h3>各家浏览器 <span class="badge mute" id="extTag">还没问核心</span></h3>
+          <div id="extBrowsers"><div class="approw"><div class="apic">⏳</div><div><b>正在问核心…</b><p>读各家浏览器 profile 的扩展目录与 manifest，通常一两秒。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="card">
+          <h3>扩展明细</h3>
+          <p class="desc">「全站读写」＝它能看改你在任何网站的页面；「原生通信」＝它能唤起这台电脑上的本机程序。这两条权限大的管家只标出来，动不动由你。</p>
+          <div id="extList"><div class="approw"><div class="apic">·</div><div><b>等上面那一趟回来</b><p>每条带出处：从哪个 manifest.json 读的。</p></div><span class="sz">—</span></div></div>
+        </div>
+        <div class="hint" id="extLine">核心原话：还没读。</div>
+      </div>
+      </div>
+
+      <!-- ===== 设置与安全 ===== -->
+      <div class="page" id="p-settings">
+        <div class="pg-head"><div><h1>设置与安全</h1><div class="sub">常用的就这几个，其他都帮你默认好了。数据安全的事放在最显眼的地方。</div></div></div>
+        <div class="card">
+          <h3>你的数据安全吗？（最重要的一张卡）</h3>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">🔒</div>
+            <div><b>不碰你的文件</b><p>清理只走白名单路径（缓存、日志），文档、照片、聊天记录、桌面永远不在范围里。每一步都有清单可预览。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">🗑️</div>
+            <div><b>删了能找回</b><p>所有清理默认先进废纸篓保留 7 天，后悔随时还原。倒废纸篓属于「危险」级，永远要你确认。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">📜</div>
+            <div><b>做了有记录</b><p>管家替你做的每一件事都在「动作台账」：做了什么、改了哪个设置、原值是什么，一键还原。</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="go('keep')">看台账</button></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">☁️</div>
+            <div><b>不上传任何东西</b><p>没有账号、没有云端。所有数据只存在这台电脑上，拔网线照样能用。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>常用设置</h3>
+          <div class="setrow"><div><b>开机自动启动</b><p>登录就起常驻核心（用户级 LaunchAgent，不需要管理员密码）。</p></div><div class="sw2" id="agentSw" onclick="toggleAgent(this)"></div></div>
+          <div class="setrow"><div><b>允许这台电脑被远程</b><p>默认关闭。开关在「远程助手」页，打开后同一 WiFi 下的手机要拿到配对码才能连。</p></div><button class="btn btn-ghost btn-sm" onclick="go('remote')">去远程助手</button></div>
+          
+          <div class="setrow"><div><b>危险动作二次确认</b><p>卸载、删除、重启这类动作，执行前都要再确认一次。<b>建议永远开着。</b></p></div><div class="sw2 on" style="pointer-events:none"></div></div>
+          <div class="setrow"><div><b>屏幕悬浮球</b><p>小球常驻屏幕右侧（像电脑管家那样）：鼠标放上去看实时网速、CPU、内存，点一下球就提速。可拖到任意位置，右键球可隐藏。</p></div><div class="sw2 on" id="ballSw" onclick="toggleBall(this)"></div></div>
+          
+        </div>
+        <div class="card">
+          <h3>电脑需要哪些授权？（都在这里，讲清楚）</h3>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">🔑</div>
+            <div><b>辅助功能 <span class="badge mute" id="axTag">正在问核心</span></b><p>藏菜单栏图标、把图标拖进收纳区要用它。没放行时这些动作会失败，管家会照实说，不会假装成功。</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="askAxFromSettings()">去放行</button></div>
+          <div class="res"><div class="st" style="background:var(--warn-soft);color:var(--warn)">📁</div>
+            <div><b>完全磁盘访问（可选）</b><p>不授权也能正常用，只是深度清理会少扫一些地方（核心会写明哪几处读不到）。<b>不给授权，功能只会变少，不会出错。</b>系统设置 → 隐私与安全性 → 完全磁盘访问里自己加。</p></div></div>
+        </div>
+        <div class="card" style="display:flex;align-items:center;gap:16px">
+          <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--gan),#2A4A78);display:flex;align-items:center;justify-content:center;font-size:30px">🛡️</div>
+          <div style="flex:1"><b style="font-size:16px">昱弘管家 · 设备管理助手</b>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:4px">版本 0.1.0 · 辽宁昱弘智能科技有限公司</p>
+            <p style="font-size:12.5px;color:var(--muted)">有问题随时找支持：support@yuhox.cn</p></div>
+          <button class="btn btn-ghost btn-sm">使用手册</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 设备工作区（子页面覆盖层） -->
+  <div class="panel" id="devPanel">
+    <div class="panel-head">
+      <div class="back" onclick="closeDevice()">‹ 返回设备列表</div>
+      <b id="devTitle">Mac mini（工作室）</b>
+      <span class="badge ok" style="margin-left:4px"><span class="on-dot"></span>在线</span>
+      <div class="subtabs" id="devTabs">
+        <div class="subtab on" data-t="screen">👀 看屏幕</div>
+        <div class="subtab" data-t="files">📁 传文件</div>
+        <div class="subtab" data-t="cmds">⌨️ 帮忙操作</div>
+        <div class="subtab" data-t="safe">🛡️ 会话与安全</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="dt-screen">
+        <div class="viewer">
+          <div class="vbar"><span>Mac mini · 主屏 · 3456×2234</span>
+            <span style="margin-left:auto"></span>
+            <span class="vchip">画质：自动</span><span class="vchip">缩放：适应</span><span class="vchip">键鼠：只读</span><span class="vchip">剪贴板同步</span><span class="vchip" style="color:#F0A8A0;border-color:#7A3B34">⏹ 断开</span></div>
+          <div class="vscreen">
+            <div class="banner">🔴 Mac mini 正在被「MacBook Pro 16」远程查看 · 对方不可关闭</div>
+            <div class="mb"><span></span><span>Finder 文件 编辑 显示 前往 窗口 帮助</span></div>
+            <div class="win"><div class="wt"><i></i><i></i><i></i></div></div>
+            <div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="vfoot"><span>延迟 8 ms</span><span>码率 6.4 Mbps</span><span>已连 42 分钟</span><span style="margin-left:auto">每一秒操作都记录在会话日志</span></div>
+        </div>
+        <div class="hint">💡 屏幕上可以双指缩放、拖动平移；「键鼠」默认只读（只看不动），要操作对方得在它的屏幕上点一次允许。</div>
+      </div>
+      <div id="dt-files" style="display:none">
+        <div class="dual">
+          <div class="fpane" id="srcPane"><h4>本机 · 桌面</h4><small>把文件拖到右边那台设备上就开传</small>
+            <div class="frow" draggable="true" data-f="报价资料.zip"><span>🗜️</span>报价资料.zip<span class="fsz">2.9 GB</span></div>
+            <div class="frow" draggable="true" data-f="会议纪要.pdf"><span>📄</span>会议纪要.pdf<span class="fsz">1.2 MB</span></div>
+            <div class="frow" draggable="true" data-f="产品照片/"><span>📁</span>产品照片/<span class="fsz">214 项</span></div>
+          </div>
+          <div class="fmid">⇄</div>
+          <div class="fpane" id="dstPane"><h4>Mac mini · 影片</h4><small>~/Movies · 把文件拖进来就开传</small>
+            <div class="frow"><span>🎬</span>片头.mov<span class="fsz">7.2 GB</span></div>
+            <div class="frow dis"><span>🔒</span>发布会剪辑工程.zip<span class="fsz">没权限（需对方授权这个目录）</span></div>
+            <div class="frow"><span>📁</span>素材/<span class="fsz">24 项</span></div>
+          </div>
+        </div>
+        <div class="hint">💡 没权限的目录会灰出来并写明原因——管家不绕权限，缺什么对方在它的屏幕上点一下授权就行。</div>
+      </div>
+      <div id="dt-cmds" style="display:none">
+        <div class="card" style="margin-bottom:0">
+          <h3>快捷指令</h3>
+          <p class="desc">绿色=只看不动很安全；橙色=会改对方设置，<b>对方屏幕会弹确认</b>；红色=大动作，双方都要确认。灰的还没做，不装样子。</p>
+          <div class="cmds">
+            <div class="cmd" onclick="toast('✅','已查看 Mac mini 状态：CPU 12% · 磁盘剩 311 GB（只读操作，无风险）')"><b><span class="risk safe">安全</span>看一眼状态</b><p>CPU / 内存 / 磁盘 / 在跑什么</p></div>
+            <div class="cmd" onclick="toast('✅','已取回文件列表（只读操作）')"><b><span class="risk safe">安全</span>浏览文件</b><p>只看不删不传</p></div>
+            <div class="cmd" onclick="toast('📜','Mac mini 的会话与操作日志（演示）')"><b><span class="risk safe">安全</span>看操作日志</b><p>它身上发生过的每次远程动作</p></div>
+            <div class="cmd" onclick="confirmAct('开启 Mac mini 合盖保活','对方屏幕会弹出「允许吗？」，点了才执行。执行后可远程还原。','cmd-ask','发指令')"><b><span class="risk ask">需对方确认</span>开合盖保活</b><p>让它在合盖后继续跑任务</p></div>
+            <div class="cmd" onclick="confirmAct('远程清理 Mac mini','对方屏幕会弹确认。只清缓存类白名单路径，备份 7 天可找回。','cmd-ask','发指令')"><b><span class="risk ask">需对方确认</span>清理垃圾</b><p>同本机清理，一样的三重保险</p></div>
+            <div class="cmd" style="opacity:.5;cursor:not-allowed"><b>跑完自睡 <span class="badge mute">未上线</span></b><p>排期中，先把位置留好</p></div>
+            <div class="cmd" onclick="confirmDanger('远程重启 Mac mini','重启会中断它正在跑的一切任务，双方屏幕都要确认，执行前 10 秒可反悔。','cmd-danger','发指令')"><b><span class="risk danger">危险 · 双重确认</span>重启</b><p>中断任务 · 执行前 10 秒可反悔</p></div>
+            <div class="cmd" onclick="confirmDanger('远程关机 Mac mini','关机后没人在场就开不了机了。双方屏幕都要确认。','cmd-danger','发指令')"><b><span class="risk danger">危险 · 双重确认</span>关机</b><p>确定没人在用再考虑</p></div>
+            <div class="cmd" style="opacity:.5;cursor:not-allowed"><b>定时唤醒 <span class="badge mute">未上线</span></b><p>排期中</p></div>
+          </div>
+        </div>
+      </div>
+      <div id="dt-safe" style="display:none">
+        <div class="card"><h3>本次会话</h3>
+          <div class="approw"><div class="apic">🔗</div><div><b>MacBook Pro 16 → Mac mini</b><p>今天 12:16 开始 · 已连 42 分钟 · 屏幕查看（只读）</p></div><button class="btn btn-danger btn-sm" onclick="confirmAct('断开连接？','双方屏幕的横幅都会立即消失，会话记入日志。','disc','断开')">断开</button></div>
+        </div>
+        <div class="card"><h3>这台设备最近被连过吗？</h3>
+          <div class="approw"><div class="apic">👤</div><div><b>今天 12:28 · MacBook Air</b><p>只读查看状态 · 6 分钟 · 正常退出</p></div><span class="badge ok">正常</span></div>
+          <div class="approw"><div class="apic">👤</div><div><b>昨天 17:55 · MacBook Air</b><p>请求看屏幕 · <b>被对方拒绝</b>（未授权）</p></div><span class="badge warn">被拒</span></div>
+          <div class="approw"><div class="apic">⚠️</div><div><b>11-24 10:02 · 一台陌生设备</b><p>未配对设备尝试连接，<b>已自动拒绝</b>并记录</p></div><span class="badge alarm">已拦截</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="s" id="statUptime"><span class="mini-dot" style="background:var(--ok)"></span>守护运行中 · 6 天</span>
+    <span class="s" id="sbDevice"><span class="mini-dot" style="background:var(--faint)"></span>正在读…</span>
+    <span class="s" id="sbTodo"><span class="mini-dot" style="background:var(--faint)"></span>正在读…</span>
+    <span class="sp"></span>
+    <span>数字全是本机实测 · 危险动作都要确认</span>
+  </div>
+</div>
+
+<!-- 悬浮球已改为独立屏幕悬浮窗（主进程 floatball 模块），主窗口里不再画球 -->
+
+<!-- 右键菜单 -->
+<div class="ctx" id="ctxMenu">
+  <div onclick="pinTile()">📌 固定到最前</div>
+  <div onclick="hideTile()">🙈 从首页收起</div>
+  <div class="sep"></div>
+  <div onclick="hideCtx()">取消</div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-ov" id="modalOv">
+  <div class="modal">
+    <div class="mic" id="mIc">✅</div>
+    <h3 id="mTitle"></h3>
+    <p id="mBody"></p>
+    <div class="fate" id="mFate"></div>
+    <div class="acts">
+      <button class="btn btn-ghost" onclick="closeModal()">先不动</button>
+      <button class="btn" id="mOk">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1214 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>昱弘设备管家 · 可点击原型 v1（M1）</title>
+<style>
+/* ============================================================
+   昱弘设备管家 · M1 设计系统与原型（prototype-v1）
+   品牌 token 延续 desktop/src/renderer/app.css v1.1，不另起色板。
+   三级结构：侧栏 → 子页 → 检查器。
+   ============================================================ */
+:root{
+  /* 品牌（与 app.css 完全一致） */
+  --gan:#1F3557; --gan-deep:#152A47; --gan-soft:#E8EEF6;
+  --xi:#E8A33D; --xi-deep:#C9882A; --xi-soft:#FFF3DF;
+  /* 墨色阶梯 */
+  --ink:#182238; --ink2:#3A4A66; --muted:#64748F; --faint:#9AA7BC;
+  /* 线与面 */
+  --line:#E6EBF2; --line2:#D5DDE8; --line-soft:#EEF2F7;
+  --bg:#F3F5F9; --card:#FFFFFF; --canvas:#F7F9FC; --hover:#F1F5FA;
+  /* 状态 */
+  --ok:#1E9E6A; --ok-soft:#E3F5EC;
+  --warn:#DB7A0E; --warn-soft:#FDEFDF;
+  --alarm:#C0392B; --alarm-soft:#FBE7E4;
+  /* 形 */
+  --r-lg:14px; --r-md:11px; --r-sm:8px;
+  --shadow:0 12px 32px rgba(21,42,71,.12),0 2px 6px rgba(21,42,71,.06);
+  --shadow-sm:0 1px 2px rgba(21,42,71,.06);
+  --ring:0 0 0 3px rgba(232,163,61,.35);
+  --mono:"SF Mono","Menlo",monospace;
+  --num:"SF Pro Display","DIN Alternate",sans-serif;
+  /* 长辈档字号（确认弹窗分层用） */
+  --elder-fz:17px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:13px;line-height:1.55;background:var(--bg);color:var(--ink);
+  user-select:none;overflow:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(232,163,61,.28)}
+button{font-family:inherit}
+button:focus-visible,[tabindex]:focus-visible{outline:none;box-shadow:var(--ring);border-radius:var(--r-sm)}
+
+/* ===== 窗口骨架 ===== */
+.window{width:100%;height:100%;background:var(--card);display:flex;flex-direction:column;overflow:hidden}
+.titlebar{height:44px;background:linear-gradient(180deg,#1A2C4A,#16253D);
+  display:flex;align-items:center;padding:0 14px;flex:0 0 44px}
+.tl{display:flex;gap:8px}
+.tl span{width:12px;height:12px;border-radius:50%}
+.tl .r{background:#FF5F57}.tl .y{background:#FEBC2E}.tl .g{background:#28C840}
+.brand{display:flex;align-items:center;gap:9px;margin-left:14px;color:#F5F8FC}
+.logo{width:24px;height:24px;border-radius:7px;background:var(--xi);
+  display:flex;align-items:center;justify-content:center;font-size:13px}
+.brand b{font-size:13px;letter-spacing:.5px}
+.brand small{font-size:11px;color:#8FA1BD;margin-left:6px}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.tb-btn{font-size:11.5px;color:#C8D4E6;background:rgba(255,255,255,.08);
+  padding:4px 11px;border-radius:99px;cursor:pointer;transition:background .15s}
+.tb-btn:hover{background:rgba(255,255,255,.16)}
+/* 演示模式全局角标：夹具数据绝不和真数据混 */
+.demo-chip{font-size:11px;color:#FFD98F;border:1px dashed rgba(232,163,61,.55);
+  padding:3px 11px;border-radius:99px;letter-spacing:.05em}
+
+.body{flex:1;display:flex;min-height:0}
+
+/* ===== 侧栏（12 组） ===== */
+.nav{width:212px;flex:0 0 212px;background:var(--canvas);border-right:1px solid var(--line);
+  padding:10px 8px 8px;display:flex;flex-direction:column;overflow-y:auto}
+.nav::-webkit-scrollbar{width:7px}
+.nav::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:99px}
+.nav .cap{font-size:10px;color:var(--faint);padding:10px 12px 4px;font-weight:700;letter-spacing:1.5px}
+.nitem{position:relative;display:flex;align-items:center;gap:9px;padding:6px 10px;
+  border-radius:9px;cursor:pointer;color:var(--ink2);font-size:12.5px;font-weight:500;
+  transition:background .12s,color .12s;border:none;background:none;width:100%;text-align:left}
+.nitem:hover{background:var(--hover)}
+.nitem.on{background:var(--gan);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(31,53,87,.28)}
+.nitem.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;
+  width:3px;border-radius:0 3px 3px 0;background:var(--xi)}
+.nitem .ic{width:25px;height:25px;border-radius:7px;background:#E7EDF5;
+  display:flex;align-items:center;justify-content:center;font-size:13px;flex:0 0 25px}
+.nitem.on .ic{background:rgba(255,255,255,.16)}
+.nitem .bdg{margin-left:auto;background:var(--warn);color:#fff;font-size:10px;font-weight:700;
+  border-radius:99px;padding:1px 7px}
+.nitem .kbd{margin-left:auto;font-size:10px;color:var(--faint);font-family:var(--mono)}
+.nitem.on .kbd{color:#B9C8DE}
+.nav .foot{margin-top:8px;padding:10px 12px;border-top:1px solid var(--line)}
+.nav .foot .fxnote{background:var(--xi-soft);border-radius:var(--r-md);padding:9px 11px;
+  font-size:11px;color:#8A6420;line-height:1.7}
+
+/* ===== 主区 ===== */
+.main{flex:1;min-width:0;background:var(--bg);display:flex;flex-direction:column;position:relative}
+.toolbar{flex:0 0 52px;display:flex;align-items:center;gap:14px;padding:0 20px;
+  border-bottom:1px solid var(--line);background:rgba(247,249,252,.9)}
+.toolbar h1{font-size:16.5px;font-weight:700;letter-spacing:-.2px;white-space:nowrap}
+.toolbar .sub{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;max-width:460px}
+.tabs{display:flex;align-items:stretch;gap:1px;margin-left:6px;overflow-x:auto}
+.tab{padding:6px 11px;font-size:12.5px;color:var(--muted);border:none;background:none;
+  cursor:pointer;border-radius:9px 9px 0 0;border-bottom:2px solid transparent;white-space:nowrap}
+.tab:hover{color:var(--ink);background:var(--hover)}
+.tab.on{color:var(--ink);border-bottom-color:var(--xi);font-weight:600}
+.tools{margin-left:auto;display:flex;gap:8px;align-items:center;flex:0 0 auto}
+
+/* ===== 长任务任务条（组件：进度 + 已用时 + 取消 + 心跳文案） ===== */
+.taskbar{flex:0 0 0;overflow:hidden;transition:flex-basis .2s,padding .2s;background:var(--gan-deep);
+  display:flex;align-items:center;gap:14px;padding:0 20px;color:#DCE5F2;font-size:12px}
+.taskbar.on{flex-basis:46px}
+.taskbar .t-ic{font-size:16px}
+.taskbar .t-name{font-weight:600;color:#fff;white-space:nowrap}
+.taskbar .t-hb{color:#9FB3D1;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.taskbar .t-bar{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;min-width:120px}
+.taskbar .t-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--xi),#F0B054);
+  width:0%;transition:width .3s}
+.taskbar .t-time{font-family:var(--mono);font-size:11px;color:#B9C8DE;white-space:nowrap}
+.taskbar .t-cancel{background:rgba(255,255,255,.12);border:none;color:#fff;font-size:11.5px;
+  padding:4px 12px;border-radius:99px;cursor:pointer;white-space:nowrap}
+.taskbar .t-cancel:hover{background:rgba(192,57,43,.55)}
+
+.content{flex:1;display:flex;min-height:0}
+.page{flex:1;min-width:0;overflow-y:auto;padding:20px 24px 30px;display:none}
+.page.on{display:block}
+.page::-webkit-scrollbar{width:9px}
+.page::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:99px;border:2px solid var(--bg)}
+
+/* ===== 卡片 ===== */
+.card{background:var(--card);border-radius:var(--r-lg);border:1px solid var(--line);
+  box-shadow:var(--shadow-sm);padding:15px 18px;margin-bottom:13px;position:relative}
+.card h3{font-size:14px;font-weight:700;margin-bottom:3px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card .desc{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.65}
+.card.tight{padding:0;overflow:hidden}
+.card.tight h3,.card.tight .desc{margin-left:18px}
+.card.tight h3{margin-top:14px}
+.card.tight .desc{margin-bottom:8px}
+.card.tight .tbl{margin-top:0}
+
+/* 示例数据角标（夹具视觉标注组件） */
+.fx{position:absolute;top:10px;right:12px;font-size:10px;font-style:italic;
+  color:var(--faint);background:var(--canvas);border:1px dashed var(--line2);
+  border-radius:99px;padding:1px 8px;pointer-events:none;letter-spacing:.05em;z-index:2}
+.fx.inline{position:static;margin-left:auto;flex:0 0 auto}
+
+/* 新鲜度标注组件 */
+.fresh{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--faint);
+  font-weight:500}
+.fresh::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);opacity:.75}
+.fresh.stale{color:var(--warn)}
+.fresh.stale::before{background:var(--warn)}
+
+/* ===== 按钮 ===== */
+.btn{border:none;cursor:pointer;font-size:12.5px;font-weight:600;padding:7px 15px;
+  border-radius:var(--r-md);transition:all .13s;display:inline-flex;align-items:center;gap:5px}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-xi{background:linear-gradient(180deg,#F0B054,var(--xi));color:#3A2A05;
+  box-shadow:0 3px 10px rgba(232,163,61,.35)}
+.btn-xi:hover{background:var(--xi-deep);color:#fff}
+.btn-gan{background:var(--gan);color:#fff}
+.btn-gan:hover{background:#2A4A78}
+.btn-danger{background:var(--alarm-soft);color:var(--alarm);border:1.5px solid #F0C4BE}
+.btn-danger:hover{background:#F7D9D4}
+.btn-ghost{background:#fff;color:var(--ink2);border:1px solid var(--line2)}
+.btn-ghost:hover{border-color:#B9C6DA;background:var(--canvas)}
+.btn-lg{font-size:15px;padding:12px 26px;border-radius:13px}
+.btn-sm{font-size:11.5px;padding:4px 11px;border-radius:8px}
+
+/* ===== 瓦片（今日实测读数） ===== */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.tile{position:relative;background:var(--card);border-radius:var(--r-lg);padding:13px 16px;
+  border:1px solid var(--line);box-shadow:var(--shadow-sm)}
+.tile .k{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
+.tile .v{font-size:23px;font-weight:800;margin:4px 0 2px;font-family:var(--num);letter-spacing:-.3px}
+.tile .v small{font-size:11.5px;font-weight:500;color:var(--muted)}
+.tile .n{font-size:11px;color:var(--faint);line-height:1.5}
+.bar{height:5px;border-radius:99px;background:var(--line-soft);margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .4s;background:var(--gan)}
+.bar i.warn{background:var(--warn)}.bar i.ok{background:var(--ok)}
+
+/* ===== 待办行（反焦虑：不红不吓，给下一步） ===== */
+.todo{display:flex;align-items:center;gap:13px;padding:11px 14px;border-radius:var(--r-md);
+  border:1px solid var(--line);background:#fff;margin-bottom:8px}
+.todo:hover{border-color:var(--line2)}
+.todo .dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.todo .dot.warn{background:var(--warn)}.todo .dot.ok{background:var(--ok)}
+.todo b{font-size:13px}
+.todo p{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.6}
+.todo .btn{margin-left:auto;flex:0 0 auto}
+
+/* ===== 台账前置条组件（今日/远程/运行三处共用） ===== */
+.ledger{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.lrow{display:flex;align-items:center;gap:11px;padding:9px 14px;border-bottom:1px solid var(--line-soft);
+  background:#fff;font-size:12px}
+.lrow:last-child{border-bottom:none}
+.lrow .lt{flex:0 0 118px;color:var(--faint);font-family:var(--mono);font-size:10.5px}
+.lrow .lw{flex:1;color:var(--ink2);line-height:1.5}
+.lrow .lw b{color:var(--ink)}
+.lrow .lsrc{font-size:10px;color:var(--faint);font-family:var(--mono);
+  max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow .lundo{flex:0 0 auto;font-size:10.5px;color:var(--ok);font-weight:600;white-space:nowrap}
+
+/* ===== 数据表组件（排序 / 筛选 / 截断留数） ===== */
+.chipbar{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.fchipbtn{font-size:12px;padding:4px 13px;border-radius:99px;border:1px solid transparent;
+  background:transparent;color:var(--muted);cursor:pointer;font-weight:500}
+.fchipbtn:hover{background:var(--hover);color:var(--ink2)}
+.fchipbtn.on{background:var(--gan);color:#fff;font-weight:600}
+.search{flex:0 1 220px;padding:6px 12px;border:1px solid var(--line2);border-radius:99px;
+  background:#fff;font-size:12px;outline:none;color:var(--ink);margin-left:auto}
+.search::placeholder{color:var(--faint)}
+.search:focus{border-color:var(--xi);box-shadow:var(--ring)}
+.tw{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{text-align:left;font-size:10.5px;color:var(--faint);font-weight:700;letter-spacing:.08em;
+  padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;
+  background:var(--canvas)}
+.tbl th:hover{color:var(--ink2)}
+.tbl th .arw{font-size:9px;margin-left:3px;color:var(--xi)}
+.tbl td{padding:8px 12px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+.tbl tbody tr{cursor:pointer;transition:background .1s}
+.tbl tbody tr:hover{background:var(--canvas)}
+.tbl tbody tr.sel{background:var(--gan-soft);box-shadow:inset 3px 0 0 var(--gan)}
+.tbl tbody tr.flash,.clean-item.flash,.setrow.flash{animation:fl 1.6s ease-out}
+@keyframes fl{0%,60%{background:var(--xi-soft)}100%{background:transparent}}
+.tbl td.num{font-family:var(--num);font-weight:700;color:var(--ink2);text-align:right}
+.tbl .apic{width:28px;height:28px;border-radius:8px;background:var(--canvas);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 28px;margin-right:8px}
+.tbl .apcell{display:flex;align-items:center}
+.trunc{padding:9px 14px;font-size:11px;color:var(--muted);background:var(--canvas);
+  border-top:1px dashed var(--line2);line-height:1.7}
+
+/* 风险/状态徽标 */
+.risk{font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;display:inline-flex;
+  align-items:center;gap:3px;margin-right:5px;vertical-align:1px}
+.risk.safe{background:var(--ok-soft);color:var(--ok)}
+.risk.ask{background:var(--warn-soft);color:var(--warn)}
+.risk.danger{background:var(--alarm-soft);color:var(--alarm)}
+.risk.mute{background:var(--line-soft);color:var(--faint)}
+
+/* 勾选框（勾选状态进 JS 状态对象，重画回填） */
+.ck{width:18px;height:18px;border-radius:6px;border:1.5px solid var(--line2);cursor:pointer;
+  flex:0 0 18px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;
+  color:#fff;transition:all .13s;position:relative}
+.ck:hover{border-color:var(--xi)}
+.ck.on{background:var(--xi);border-color:var(--xi)}
+.ck.on::after{content:"✓";font-weight:800}
+.ck.lock{background:var(--line-soft);border-color:var(--line-soft);cursor:not-allowed}
+.clean-item{display:flex;align-items:center;gap:12px;padding:10px 14px;
+  border-bottom:1px solid var(--line-soft);cursor:pointer}
+.clean-item:hover{background:var(--canvas)}
+.clean-item:last-child{border-bottom:none}
+.clean-item b{font-size:13px}
+.clean-item p{font-size:11.5px;color:var(--muted);line-height:1.5}
+.clean-item .sz{margin-left:auto;font-weight:700;font-size:13px;font-family:var(--num);white-space:nowrap}
+
+/* ===== 开关 ===== */
+.sw2{position:relative;width:42px;height:24px;border-radius:99px;background:#D7DFEA;
+  cursor:pointer;flex:0 0 42px;transition:background .2s;border:none;display:inline-block}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+  background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
+.sw2.on{background:var(--ok)}
+.sw2.on::after{left:21px}
+.setrow{display:flex;align-items:center;gap:14px;padding:12px 6px;border-bottom:1px solid var(--line-soft)}
+.setrow:last-child{border-bottom:none}
+.setrow b{font-size:13px}
+.setrow p{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+.setrow .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+
+/* ===== 体检结论行 ===== */
+.res{display:flex;align-items:flex-start;gap:12px;padding:12px 8px;border-bottom:1px solid var(--line-soft)}
+.res:last-child{border-bottom:none}
+.res:hover{background:var(--canvas)}
+.res .st{width:28px;height:28px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:13px;flex:0 0 28px}
+.res .st.ok{background:var(--ok-soft)}.res .st.warn{background:var(--warn-soft)}
+.res b{font-size:13px}
+.res p{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.65}
+.res .what{font-size:11px;color:#A5B1C4;margin-top:3px;font-family:var(--mono)}
+.res .btn{margin-left:auto;flex:0 0 auto;align-self:center}
+
+/* ===== 统一错误态组件（读不到 / 被掐 / 空 三种口径） ===== */
+.err{border:1px solid var(--line);border-radius:var(--r-md);padding:16px 18px;background:var(--canvas);
+  display:flex;gap:13px;align-items:flex-start}
+.err .eic{width:36px;height:36px;border-radius:10px;flex:0 0 36px;display:flex;align-items:center;
+  justify-content:center;font-size:17px}
+.err.nodata .eic{background:var(--gan-soft)}
+.err.blocked .eic{background:var(--warn-soft)}
+.err.empty .eic{background:var(--ok-soft)}
+.err b{font-size:13px;display:block}
+.err p{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.7}
+.err .eact{margin-left:auto;flex:0 0 auto;align-self:center}
+
+/* ===== 检查器（三级结构第三级：选中一行 → 右侧实测/出处/动作与回滚） ===== */
+.insp{width:320px;flex:0 0 320px;border-left:1px solid var(--line);background:#fff;
+  overflow-y:auto;display:none}
+.insp.open{display:block}
+.insp::-webkit-scrollbar{width:7px}
+.insp::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:99px}
+.insp-head{display:flex;align-items:center;gap:11px;padding:14px 16px 12px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:#fff;z-index:2}
+.insp-ic{width:38px;height:38px;border-radius:10px;background:var(--canvas);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex:0 0 38px}
+.insp-head b{font-size:13.5px;line-height:1.3;word-break:break-all;display:block}
+.insp-badge{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 8px;border-radius:99px;margin-top:3px}
+.insp-badge.ok{background:var(--ok-soft);color:var(--ok)}
+.insp-badge.warn{background:var(--warn-soft);color:var(--warn)}
+.insp-badge.alarm{background:var(--alarm-soft);color:var(--alarm)}
+.insp-badge.mute{background:var(--line-soft);color:var(--faint)}
+.insp-x{margin-left:auto;width:26px;height:26px;border-radius:8px;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;color:var(--faint);font-size:13px;border:none;background:none;flex:0 0 26px}
+.insp-x:hover{background:var(--hover);color:var(--ink2)}
+.insp-body{padding:4px 16px 14px}
+.isec{padding:11px 0;border-bottom:1px solid var(--line-soft)}
+.isec h4{font-size:10px;color:var(--faint);letter-spacing:.12em;margin-bottom:7px;font-weight:700}
+.kv{display:flex;gap:10px;padding:4px 0;font-size:12px}
+.kv .k{flex:0 0 84px;color:var(--muted)}
+.kv .v{flex:1;color:var(--ink2);word-break:break-all;font-variant-numeric:tabular-nums}
+.kv .v.mono{font-family:var(--mono);font-size:11px}
+.srcbox{font:10.5px/1.7 var(--mono);color:var(--ink2);background:var(--canvas);border:1px solid var(--line);
+  border-radius:6px;padding:8px 10px;word-break:break-all;user-select:text}
+.insp-note{background:var(--canvas);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:9px 12px;font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:8px}
+.insp-actions{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line);background:var(--canvas)}
+.insp-actions .btn{flex:1;justify-content:center;font-size:12px}
+.iempty{padding:44px 22px;text-align:center;color:var(--faint);font-size:12px;line-height:2}
+
+/* ===== 弹窗：普通 / 危险三步 / 长辈档 ===== */
+.modal-ov{position:fixed;inset:0;background:rgba(21,42,71,.45);backdrop-filter:blur(2px);
+  z-index:300;display:none;align-items:center;justify-content:center}
+.modal-ov.on{display:flex}
+.modal{width:460px;background:#fff;border-radius:16px;padding:20px 24px;box-shadow:0 30px 80px rgba(0,0,0,.3);
+  animation:mIn .18s ease-out;max-height:82vh;overflow-y:auto}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(6px)}to{opacity:1;transform:none}}
+.modal .mic{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:23px;margin-bottom:11px}
+.modal h3{font-size:15.5px;margin-bottom:6px;line-height:1.4}
+.modal p{font-size:12.5px;color:var(--ink2);line-height:1.8}
+.modal .fate{background:var(--canvas);border-radius:var(--r-md);padding:11px 13px;margin-top:12px;
+  font-size:11.5px;color:var(--muted);line-height:1.9}
+.modal .fate b{color:var(--ink2)}
+.modal .acts{display:flex;gap:9px;justify-content:flex-end;margin-top:16px}
+.modal .mstep{display:flex;gap:6px;margin-bottom:12px}
+.mstep .stc{font-size:10.5px;padding:3px 10px;border-radius:99px;background:var(--line-soft);color:var(--faint);font-weight:600}
+.mstep .stc.cur{background:var(--gan);color:#fff}
+.mstep .stc.done{background:var(--ok-soft);color:var(--ok)}
+.modal .dlist{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;margin-top:10px;max-height:180px;overflow-y:auto}
+.dlist .dr{display:flex;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line-soft);font-size:12px;background:#fff}
+.dlist .dr:last-child{border-bottom:none}
+.dlist .dr .sz{margin-left:auto;font-family:var(--num);font-weight:600;color:var(--ink2)}
+/* 长辈档：大字、一句话、大按钮，细节折叠 */
+.modal.elder{width:500px;padding:26px 28px}
+.modal.elder h3{font-size:var(--elder-fz)}
+.modal.elder .eline{font-size:var(--elder-fz);line-height:1.9;color:var(--ink);font-weight:600}
+.modal.elder .fate{font-size:14px;line-height:2}
+.modal.elder .acts{justify-content:stretch;margin-top:20px}
+.modal.elder .acts .btn{flex:1;justify-content:center}
+.modal details{margin-top:12px;border-top:1px dashed var(--line2);padding-top:9px}
+.modal details summary{font-size:11.5px;color:var(--muted);cursor:pointer}
+.modal details p{font-size:11.5px;color:var(--muted)}
+.ckline{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:12.5px;color:var(--ink2);cursor:pointer;line-height:1.7}
+
+/* ===== Toast ===== */
+.toasts{position:fixed;right:20px;bottom:40px;z-index:400;display:flex;flex-direction:column;gap:8px}
+.toast{background:#1C2942;color:#fff;font-size:12.5px;padding:10px 15px;border-radius:11px;
+  box-shadow:var(--shadow);animation:tin .22s;max-width:420px;line-height:1.6}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== 其他小件 ===== */
+.hint{font-size:11px;color:var(--faint);line-height:1.7;margin-top:10px;padding:8px 12px;
+  background:var(--canvas);border-radius:var(--r-sm);border:1px dashed var(--line2)}
+.hint b{color:var(--muted)}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.placeholder{border:1px dashed var(--line2);border-radius:var(--r-md);padding:14px 16px;
+  background:transparent;font-size:12px;color:var(--muted);line-height:1.8}
+.placeholder b{color:var(--ink2)}
+.statusbar{flex:0 0 28px;background:var(--canvas);border-top:1px solid var(--line);display:flex;
+  align-items:center;gap:16px;padding:0 16px;font-size:11px;color:var(--muted)}
+.statusbar .sp{flex:1}
+.big-num{font-size:46px;font-weight:800;color:var(--gan);font-family:var(--num);letter-spacing:-1px;line-height:1}
+.big-num small{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:0}
+.paircode{font:700 34px var(--num);letter-spacing:8px;color:var(--gan);background:var(--gan-soft);
+  border:1px solid var(--line2);border-radius:var(--r-md);padding:10px 18px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="tl"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="brand"><div class="logo">🛡</div><b>昱弘设备管家</b><small>可点击原型 v1 · M1</small></div>
+    <div class="tb-right"><span class="demo-chip">演示模式 · 页内数字均为示例数据</span>
+      <button class="tb-btn" data-act="reread">⌘R 重读</button></div>
+  </div>
+  <div class="body">
+    <aside class="nav" id="nav"></aside>
+    <div class="main">
+      <div class="toolbar"><h1 id="pg-title"></h1><span class="sub" id="pg-sub"></span>
+        <div class="tabs" id="tabs"></div>
+        <div class="tools" id="pg-tools"></div></div>
+      <div class="taskbar" id="taskbar">
+        <span class="t-ic" id="tb-ic">⏳</span><span class="t-name" id="tb-name"></span>
+        <span class="t-hb" id="tb-hb"></span>
+        <div class="t-bar"><i id="tb-fill"></i></div>
+        <span class="t-time" id="tb-time">已用时 0s</span>
+        <button class="t-cancel" data-act="task-cancel">取消</button>
+      </div>
+      <div class="content">
+        <div class="page on" id="page"></div>
+        <aside class="insp" id="insp"></aside>
+      </div>
+      <div class="statusbar">
+        <span>判词来源：核心 Go（界面只复述判词）</span>
+        <span class="demo-chip" style="font-style:italic;color:var(--faint);border-color:var(--line2);color:var(--faint)">示例数据</span>
+        <span class="sp"></span>
+        <span>⌘1~9 切组 · ↑↓ 选行 · ⏎ 开检查器 · ⌘R 重读 · Esc 关闭</span>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal-ov" id="modal-ov" data-act="modal-bg"><div class="modal" id="modal"></div></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+"use strict";
+/* ============ 夹具数据（全部标注「示例数据」） ============ */
+const FX = {
+  todayMetrics:[
+    {ic:"🧠",k:"内存占用",v:"6.2 GB",s:" / 16 GB",pct:39,n:"8 个常驻应用在跑",t:12},
+    {ic:"💾",k:"磁盘剩余",v:"184 GB",s:" / 512 GB",pct:64,n:"可稳定回收 38.2 GB（见存储）",t:183,warn:true},
+    {ic:"⚡",k:"开机至今",v:"14 天",s:" 6 小时",pct:0,n:"上次重启 11 月 19 日",t:25},
+    {ic:"🌐",k:"当前网速",v:"1.2 MB/s",s:" 下行",pct:0,n:"微信在同步文件",t:8}
+  ],
+  todos:[
+    {dot:"warn",b:"磁盘剩余不多（还剩 184 GB）",p:"编目里有一批能安全收回的旧文件，先看看再决定，删了都进废纸篓。",
+     act:"去存储看看",goto:["storage","map",1]},
+    {dot:"warn",b:"开机常驻偏多（57 项）",p:"开机要陪跑的东西有点多，看看哪些能停，停了随时能启回来。",
+     act:"去进程看看",goto:["procs","agents",1]}
+  ],
+  actions:[
+    {t:"14:32",w:"把 <b>微信缓存 3.8 GB</b> 移入废纸篓（聊天记录未碰）",src:"clean.run · 白名单编目 #wx-cache",undo:"废纸篓可原位放回"},
+    {t:"14:02",w:"停用开机项 <b>com.easeus.elasticpathd</b>",src:"agents.toggle · plist 原值已存",undo:"可一键启回"},
+    {t:"11:47",w:"优雅退出 <b>3 个残留后台进程</b>，实测释放 812 MB",src:"procs.quit · 前后差值实测",undo:"无需回滚（进程可重开）"},
+    {t:"09:15",w:"远程（手机 192.168.1.6）：一键加速",src:"remote.action · 白名单",undo:"台账见「远程 · 审计」"},
+    {t:"昨天 22:04",w:"恢复误移文件 <b>发票-20261103.pdf</b> 从废纸篓",src:"trash.restore",undo:"已完成"}
+  ],
+  procs:[
+    {n:"微信",ic:"💬",pid:1204,cpu:3.2,mem:"412 MB",st:"ask",stt:"常驻",
+     insp:{badge:["ask","活跃"],meas:[["CPU 实测","3.2%（3 秒采样均值）"],["内存实测","412 MB"],["父进程","WeChatAppEx ×4"],["启动时间","今天 08:12"]],
+     src:"ps -Ao pid,pcpu,pmem,comm | grep WeChat",acts:[{l:"优雅退出",m:"m-quit",k:"ghost"},{l:"强制退出",m:"m-force",k:"danger"}],
+     note:"优雅退出＝替它点一次退出，未保存的草稿会先问它自己；强制退出可能丢未保存内容。两档并排，按需选。"}},
+    {n:"Chrome",ic:"🧭",pid:886,cpu:8.7,mem:"1.4 GB",st:"ask",stt:"常驻",
+     insp:{badge:["ask","活跃"],meas:[["CPU 实测","8.7%"],["内存实测","1.4 GB（18 个标签）"],["子进程","17 个"]],
+     src:"ps -Ao pid,pcpu,pmem,comm | grep Chrome",acts:[{l:"优雅退出",m:"m-quit",k:"ghost"}],note:"退出后浏览器标签会话可从历史恢复。"}},
+    {n:"Node（dev server）",ic:"🟩",pid:2201,cpu:6.1,mem:"286 MB",st:"mute",stt:"前台",
+     insp:{badge:["mute","前台"],meas:[["CPU 实测","6.1%"],["内存实测","286 MB"],["命令行","node server.js"]],src:"ps -p 2201 -o pid,pcpu,pmem,command",
+     acts:[{l:"优雅退出",m:"m-quit",k:"ghost"}],note:"看起来是你自己在跑的开发服务，退出前想一下。"}},
+    {n:"防泛滥助手（本管家）",ic:"🛡",pid:540,cpu:0.4,mem:"68 MB",st:"safe",stt:"常驻",
+     insp:{badge:["safe","本管家"],meas:[["CPU 实测","0.4%"],["内存实测","68 MB"],["常驻方式","LaunchAgent"]],
+     src:"launchctl print gui/501/cn.yuhong.steward",acts:[],note:"本管家自己的开销随时可查，也随时可从设置里关掉常驻。"}},
+    {n:"搜狗云代理",ic:"☁️",pid:3312,cpu:1.8,mem:"203 MB",st:"ask",stt:"常驻 · 未登记",
+     insp:{badge:["warn","未登记常驻"],meas:[["CPU 实测","1.8%"],["内存实测","203 MB"],["常驻方式","LaunchDaemon（系统级）"],["签名","已验证 · 搜狗"]],
+     src:"launchctl list | grep sogou",acts:[{l:"停用开机常驻",m:"m-agent-off",k:"ghost"},{l:"强制退出",m:"m-force",k:"danger"}],
+     note:"它没登记在启动项里却常驻——常见于输入法/工具类。停用后可随时启回。"}},
+    {n:"Spotlight 索引",ic:"🔍",pid:210,cpu:12.4,mem:"310 MB",st:"mute",stt:"系统",
+     insp:{badge:["mute","系统进程"],meas:[["CPU 实测","12.4%（建索引中）"],["内存实测","310 MB"]],
+     src:"ps -Ao pid,pcpu,comm | grep mdworker",acts:[],note:"系统进程不提供退出入口，等它建完自己会停。"}}
+  ],
+  storage:[
+    {n:"微信 / QQ 缓存与旧文件",ic:"💬",sz:"3.8 GB",ok:true,tag:"可清",p:"聊天记录数据库不在范围内，永远不碰",path:"~/Library/Containers/com.tencent.xinWeChat/Data/Library/Caches",
+     src:"du -sh ~/Library/Containers/com.tencent.xinWeChat/Data/Library/Caches"},
+    {n:"Xcode 旧模拟器运行时",ic:"📱",sz:"23.1 GB",ok:true,tag:"可清",p:"旧版 iOS 模拟器，重装可再得",path:"~/Library/Developer/CoreSimulator",
+     src:"du -sh ~/Library/Developer/CoreSimulator/*"},
+    {n:"浏览器缓存（全浏览器）",ic:"🧭",sz:"0.9 GB",ok:true,tag:"可清",p:"缓存可再生成，登录态不受影响",path:"~/Library/Caches/*Chrome*,*Edge*",
+     src:"du -sh ~/Library/Caches | sort -h"},
+    {n:"npm / pip / Homebrew 缓存",ic:"🧰",sz:"2.1 GB",ok:true,tag:"可清",p:"包管理器下载缓存，重装时重新拉",path:"~/.npm, ~/Library/Caches/pip, ~/Library/Caches/Homebrew",
+     src:"du -sh ~/.npm ~/Library/Caches/Homebrew"},
+    {n:"系统与应用日志",ic:"📄",sz:"1.2 GB",ok:true,tag:"可清",p:"30 天以前的旧日志",path:"~/Library/Logs, /private/var/log（旧段）",
+     src:"du -sh ~/Library/Logs"},
+    {n:"废纸篓滞留",ic:"🗑",sz:"4.6 GB",ok:false,tag:"只报数",p:"进去看看再决定，不清空",path:"~/.Trash",src:"du -sh ~/.Trash"},
+    {n:"iOS 备份快照",ic:"☎️",sz:"6.8 GB",ok:false,tag:"只报数",p:"建议在访达里确认后再动",path:"~/Library/Application Support/MobileSync",
+     src:"du -sh ~/Library/Application\\ Support/MobileSync"}
+  ],
+  bigfiles:[
+    {n:"DevEco-Studio-5.0.dmg",ic:"📀",sz:"6.4 GB",p:"~/Downloads",mt:"2026-10-12",
+     insp:{badge:["warn","安装包"],meas:[["大小","6.4 GB"],["位置","~/Downloads"],["最后打开","2026-10-12（安装后未再动）"]],
+     src:"mdls -name kMDItemFSSize ~/Downloads/DevEco-Studio-5.0.dmg",
+     acts:[{l:"在访达中显示",m:"m-reveal",k:"ghost"},{l:"移入废纸篓",m:"m-trash-one",k:"danger"}],
+     note:"安装包装完就没了用处。移废纸篓可反悔，废纸篓不清它就一直躺在那。"}},
+    {n:"screen-recording-1128.mov",ic:"🎬",sz:"3.2 GB",p:"~/Movies",mt:"2026-11-28",
+     insp:{badge:["mute","媒体文件"],meas:[["大小","3.2 GB"],["位置","~/Movies"],["时长","42 分钟"]],
+     src:"mdls -name kMDItemFSSize ~/Movies/screen-recording-1128.mov",
+     acts:[{l:"在访达中显示",m:"m-reveal",k:"ghost"},{l:"复制路径",m:"m-copy",k:"ghost"},{l:"移入废纸篓",m:"m-trash-one",k:"danger"}],note:"确定不要了再移。"}},
+    {n:"old-project-backup.zip",ic:"🗜",sz:"2.7 GB",p:"~/Documents",mt:"2026-08-03",
+     insp:{badge:["mute","备份压缩包"],meas:[["大小","2.7 GB"],["位置","~/Documents"],["内容","旧项目快照"]],src:"unzip -l ~/Documents/old-project-backup.zip | head",
+     acts:[{l:"在访达中显示",m:"m-reveal",k:"ghost"},{l:"移入废纸篓",m:"m-trash-one",k:"danger"}],note:"备份建议先确认云上有第二份。"}}
+  ],
+  agents:[
+    {n:"com.tencent.xinWeChat.helper",t:"LaunchAgent",who:"微信（登录时启动）",st:"safe",stt:"正常",on:true},
+    {n:"com.easeus.elasticpathd",t:"LaunchDaemon",who:" EaseUS（系统级常驻）",st:"ask",stt:"建议停用",on:true},
+    {n:"com.sogou.cloudagent",t:"LaunchAgent",who:"搜狗（未登记却常驻）",st:"ask",stt:"建议停用",on:true},
+    {n:"cn.yuhong.steward",t:"LaunchAgent",who:"本管家（可在设置关）",st:"safe",stt:"本管家",on:true},
+    {n:"com.adobe.ccxprocess",t:"LaunchAgent",who:"Adobe（后台服务）",st:"ask",stt:"建议停用",on:false}
+  ],
+  apps:[
+    {n:"微信",ic:"💬",v:"4.0.6",sz:"812 MB",used:"今天",resid:"3 处缓存（可回收 210 MB）"},
+    {n:"Chrome",ic:"🧭",v:"131.0",sz:"1.1 GB",used:"今天",resid:"无"},
+    {n:"EaseUS Data Recovery",ic:"🩹",v:"16.1",sz:"460 MB",used:"38 天前",resid:"5 处残留（共 96 MB）"},
+    {n:"Xcode",ic:"🛠",v:"16.2",sz:"12.4 GB",used:"上周",resid:"模拟器数据见存储"},
+    {n:"搜狗输入法",ic:"⌨️",v:"6.2",sz:"214 MB",used:"今天",resid:"1 处常驻进程"},
+    {n:"CleanMyMac X（试用装）",ic:"🧹",v:"4.14",sz:"380 MB",used:"61 天前",resid:"7 处残留（共 148 MB）"}
+  ],
+  netconns:[
+    {p:"微信",proto:"TCP",lo:"192.168.1.5:52104",to:"121.51.12.3:443",st:"ESTABLISHED",c:"腾讯 · 微信"},
+    {p:"Chrome",proto:"TCP",lo:"192.168.1.5:52188",to:"142.250.66.36:443",st:"ESTABLISHED",c:"谷歌"},
+    {p:"搜狗云代理",proto:"TCP",lo:"192.168.1.5:52201",to:"220.181.38.148:80",st:"ESTABLISHED",c:"搜狗"},
+    {p:"本管家",proto:"TCP",lo:"0.0.0.0:6161",to:"—",st:"LISTEN",c:"远程服务（默认关）"},
+    {p:"mdworker",proto:"UDP",lo:"*:5353",to:"224.0.0.251:5353",st:"—",c:"本地发现（mDNS）"}
+  ],
+  judgments:[
+    {n:"磁盘剩余不多",v:"剩余 184 GB（36%）",th:"< 20% 报警",verdict:"提醒，暂不紧急",cmd:"df -h /System/Volumes/Data",sev:"warn",
+     fix:"去存储页看可稳定回收清单"},
+    {n:"开机常驻偏多",v:"57 项（建议 ≤ 30）",th:"> 30 项提醒",verdict:"可优化",cmd:"launchctl list（用户域去重）",sev:"warn",fix:"去进程 · 启动项逐个停"},
+    {n:"内存压力",v:"39%（正常区间）",th:"持续 > 85% 报警",verdict:"正常",cmd:"memory_pressure",sev:"ok",fix:"无需处理"},
+    {n:"hosts 文件",v:"未被改写",th:"存在映射即提示",verdict:"正常",cmd:"cat /etc/hosts",sev:"ok",fix:"无需处理"},
+    {n:"系统更新",v:"macOS 15.2 已是最新",th:"落后一个大版本提醒",verdict:"正常",cmd:"softwareupdate -l",sev:"ok",fix:"无需处理"}
+  ]
+};
+
+/* ============ 侧栏 IA（12 组，每组含子页） ============ */
+const GROUPS = [
+ {id:"today",n:"今日",ic:"🏠",kbd:"1",sub:"首屏只回答三件事：机器怎么样、有什么等你处理、最近做了什么",pages:[{id:"all",n:"总览"}]},
+ {id:"run",n:"运行",ic:"⏰",kbd:"2",sub:"让它别睡、跑完自己停；每一笔动手都有台账",pages:[{id:"state",n:"状态台面"},{id:"ledger",n:"台账"}]},
+ {id:"procs",n:"进程",ic:"🧠",kbd:"3",sub:"谁在跑、谁偷跑、谁该退（优雅退出/强制退出两档并排）",pages:[{id:"active",n:"活跃应用"},{id:"all",n:"全部进程"},{id:"agents",n:"启动项"},{id:"resident",n:"常驻审计"},{id:"orphan",n:"残留孤儿"}]},
+ {id:"storage",n:"存储",ic:"🗄",kbd:"4",sub:"空间被谁吃了、哪些能安全收回；只写「可稳定回收的清单」",pages:[{id:"map",n:"空间地图"},{id:"big",n:"大文件"},{id:"wechat",n:"微信 / QQ 专项"},{id:"dupe",n:"重复文件"},{id:"trash",n:"快照与废纸篓"}]},
+ {id:"apps",n:"应用",ic:"📦",kbd:"5",sub:"装了什么、卸干净没有；弹窗承诺与动作一致",pages:[{id:"installed",n:"已装"},{id:"uninst",n:"卸载与残留"},{id:"store",n:"软件商店"},{id:"ext",n:"扩展中心"}]},
+ {id:"net",n:"网络",ic:"🌐",kbd:"6",sub:"谁在连、哪个口被占；采到的证据全部渲染",pages:[{id:"flow",n:"流量"},{id:"conns",n:"连接表"},{id:"ports",n:"端口"},{id:"hosts",n:"DNS 与 hosts"},{id:"proxy",n:"代理"}]},
+ {id:"checkup",n:"体检",ic:"🩺",kbd:"7",sub:"为什么卡、判据是什么、带你去修（跳转带锚点）",pages:[{id:"result",n:"结论"},{id:"detail",n:"判据明细"},{id:"fix",n:"修复引导"}]},
+ {id:"desktop",n:"桌面",ic:"🪟",kbd:"8",sub:"桌面摆了什么、屏外窗去哪了",pages:[{id:"win",n:"窗口审计"},{id:"disp",n:"显示器"}]},
+ {id:"hw",n:"硬件",ic:"🔩",kbd:"9",sub:"这台机器是什么底子（五块分组实采）",pages:[{id:"all",n:"总览"}]},
+ {id:"guard",n:"安全",ic:"🦠",kbd:"0",sub:"只摊开不动手；为什么没有杀毒，写清楚",pages:[{id:"lines",n:"五道防线"},{id:"resident",n:"常驻账"},{id:"hijack",n:"hosts 与主页"}]},
+ {id:"remote",n:"远程",ic:"📱",kbd:"",sub:"局域网配对、白名单动作、远程做了什么全都看得见",pages:[{id:"pair",n:"配对"},{id:"dev",n:"设备"},{id:"screen",n:"屏幕"},{id:"file",n:"文件"},{id:"term",n:"终端"},{id:"alarm",n:"告警"},{id:"audit",n:"审计"}]},
+ {id:"settings",n:"设置",ic:"⚙️",kbd:"",sub:"真开关、权限收成一张页、卸载路径可见",pages:[{id:"boot",n:"开机自启"},{id:"perm",n:"权限中心"},{id:"about",n:"关于"}]}
+];
+
+/* ============ 状态对象（勾选/选中/开关都进状态，重画回填） ============ */
+const S = {group:"today", tab:{}, sel:{}, checks:new Set(), sort:{}, filters:{},
+  agentOn:{}, remoteOn:false, remoteStopped:false, demoAuto:false,
+  wechat:["c1"], trash:[], store:{}, search:{apps:""}};
+GROUPS.forEach(g=>{S.tab[g.id]=g.pages[0].id; S.sel[g.id]=null;});
+FX.agents.forEach(a=>S.agentOn[a.n]=a.on);
+
+/* ============ 小组件工厂 ============ */
+const fx = ()=>`<span class="fx">示例数据</span>`;
+const fresh = t => `<span class="fresh" data-t="${t}">${t<60?t+" 秒前实测":Math.round(t/60)+" 分钟前实测"}</span>`;
+const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+
+function ledgerStrip(items,title){
+  return `<div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🕘 ${title||"最近动作"}</h3>
+  <div class="desc" style="padding:0 18px;margin-bottom:8px">每一笔动手都落台账：做了什么、依据什么、怎么反悔。</div>
+  <div class="ledger">${items.map(a=>`<div class="lrow"><span class="lt">${a.t}</span>
+    <span class="lw">${a.w}</span><span class="lsrc">${esc(a.src)}</span>
+    <span class="lundo">↩ ${a.undo}</span></div>`).join("")}</div>
+  <div class="hint" style="margin:12px 18px 16px">原值与回滚方式在 <b>运行 · 台账</b> 里逐笔可展开；远程来的动作也混编进同一条时间线，来源标注「远程」。</div></div>`;
+}
+
+/* 带单位数值排序键：「57.1 GB」「230 MB」「412 MB」→ 解析为数值再比；解析不了原样返回（走字符串比较） */
+function unitVal(v){
+  if(typeof v==="number")return v;
+  const m=String(v).match(/^([\d.,]+)\s*(B|KB|MB|GB|TB)$/i);
+  if(!m)return v;
+  const u={b:1,kb:1024,mb:1024*1024,gb:1024**3,tb:1024**4}[m[2].toLowerCase()];
+  return parseFloat(m[1].replace(/,/g,""))*u;
+}
+
+function dataTable(id,cols,rows,opts={}){
+  const sk=S.sort[id]||{k:cols[0].k,dir:1};
+  const f=(opts.filter||(()=>true));
+  let data=rows.filter(f);
+  data=[...data].sort((a,b)=>{
+    const x=unitVal(a[sk.k]),y=unitVal(b[sk.k]);
+    if(typeof x==="number"&&typeof y==="number")return (x-y)*sk.dir;
+    return String(a[sk.k]).localeCompare(String(b[sk.k]),"zh")*sk.dir;});
+  const tr=data.map((r,i)=>opts.row(r,i)).join("");
+  return `<div class="tw"><table class="tbl" data-tbl="${id}"><thead><tr>
+    ${cols.map(c=>`<th data-act="sort" data-tbl="${id}" data-k="${c.k}">${c.n}
+      ${sk.k===c.k?`<span class="arw">${sk.dir>0?"▲":"▼"}</span>`:""}</th>`).join("")}
+    </tr></thead><tbody>${tr}</tbody></table></div>
+    ${opts.foot||""}`;
+}
+
+function errBox(kind,title,text,act){
+  const ic={nodata:"🔭",blocked:"🚧",empty:"🌤"}[kind];
+  const btn=act?`<button class="btn btn-ghost btn-sm eact" data-act="${act.act}" data-m="${act.m||""}">${act.l}</button>`:"";
+  return `<div class="err ${kind}"><div class="eic">${ic}</div><div><b>${title}</b><p>${text}</p></div>${btn}</div>`;
+}
+
+function placeholder(title,text,sche){
+  return `<div class="placeholder"><b>${title}</b><br>${text}<br><span class="mono" style="font-size:10.5px;color:var(--faint)">排期：${sche} · 按产品纪律「未做零控件」，本页不给任何按钮</span></div>`;
+}
+
+/* ============ 各页渲染 ============ */
+const P = {};
+
+P.today = ()=>`
+  <div class="card" style="border:none;background:linear-gradient(118deg,var(--gan-deep),#2A4A78);color:#fff">${fx()}
+    <div style="display:flex;align-items:center;gap:16px">
+      <div style="font-size:34px">🌤</div>
+      <div><div style="font-size:18px;font-weight:700">下午好，这台机器现在没急事</div>
+      <div style="font-size:12.5px;color:#BDD0E8;margin-top:4px;line-height:1.7">下面三块只回答三个问题：现在怎么样（实测读数）、有几件事等你处理（不多不少）、最近帮你做了什么。没有评分、没有红点轰炸——这句话是固定的，不会自己换。</div></div>
+    </div></div>
+  <div class="tiles">${FX.todayMetrics.map(m=>`
+    <div class="tile">${fx()}<div class="k">${m.ic} ${m.k}</div>
+    <div class="v">${m.v}<small>${m.s}</small></div><div class="n">${m.n}</div>
+    ${m.pct?`<div class="bar"><i class="${m.warn?"warn":""}" style="width:${m.pct}%"></i></div>`:""}
+    <div style="margin-top:8px">${fresh(m.t)}</div></div>`).join("")}</div>
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📋 等你处理的（${FX.todos.length} 件）</h3>
+    <div class="desc" style="padding:0 18px">核心 check 判出来的，每条都带下一步。没有红色大字。</div>
+    ${FX.todos.map(td=>`<div class="todo" style="margin:0 14px 8px"><span class="dot ${td.dot}"></span>
+      <div><b>${td.b}</b><p>${td.p}</p></div>
+      <button class="btn btn-gan btn-sm" data-act="goto" data-g="${td.goto[0]}" data-t="${td.goto[1]}" data-anchor="${td.goto[2]}">${td.act} →</button></div>`).join("")}
+    <div style="height:8px"></div></div>
+  ${ledgerStrip(FX.actions)}
+  <div class="card">${fx()}<h3>💬 睡前想清一清？</h3>
+    <div class="desc">微信 / QQ 缓存有专项入口：<b>你的聊天记录永远不碰</b>，只收缓存和旧文件，删了先进废纸篓。</div>
+    <button class="btn btn-xi" data-act="goto" data-g="storage" data-t="wechat" data-anchor="0">去微信 / QQ 专项 →</button>
+    <button class="btn btn-ghost" style="margin-left:8px" data-act="modal" data-m="m-elder-clean">先给我讲讲会删什么</button></div>`;
+
+P.run_state = ()=>`
+  <div class="grid2">
+    <div class="card">${fx()}<h3>💻 开机时长</h3><div class="desc">这台机器上次重启是 11 月 19 日。</div>
+      <div class="big-num">14<small> 天 6 小时</small></div><div style="margin-top:10px">${fresh(25)}</div>
+      <div class="hint">出处：<b>sysctl kern.boottime</b> · 建议：不催你重启，只是告知。</div></div>
+    <div class="card">${fx()}<h3>🌙 合盖不休眠</h3><div class="desc">合盖后网络和任务继续，最长 <b>4 小时</b>自动恢复休眠，不会忘记关。</div>
+      <div class="setrow" style="border:none"><div><b>合盖保持运行</b><p>白名单动作：caffeinate 方式实现，到期自动解除</p></div>
+      <div class="right"><button class="sw2 ${S.demoAuto?"on":""}" data-act="sw-demo" role="switch" aria-checked="${S.demoAuto}"></button>
+      <span style="font-size:11px;color:var(--muted)">${S.demoAuto?"今晚 23:00 自动结束":"未开启"}</span></div></div>
+      <div class="hint">出处：<b>pmset -g</b> · 动手落台账，可随时手动解除。</div></div>
+  </div>
+  <div class="card">${fx()}<h3>☀️ 保持常亮</h3><div class="desc">演示/放映时屏幕不熄，同样是定时档（30 分钟 / 1 小时 / 4 小时），到期自己停。</div>
+    <button class="btn btn-ghost btn-sm" disabled title="原型示意：真实版为三档时长选择">⏱ 选择时长档（原型示意）</button>
+    <div class="hint">出处：<b>caffeinate -d</b> · 未开启时不占任何资源。</div></div>
+  <div class="card">${fx()}<h3>🏁 跑完自己停</h3><div class="desc">本管家自己的扫描、深读任务全部有超时上限与取消按钮，绝不在后台无限跑（顶部任务条统一呈现）。</div>
+    <button class="btn btn-gan btn-sm" data-act="task-start" data-task="storage">演示：发起一次存储重扫（看顶部任务条）</button></div>`;
+
+P.run_ledger = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📜 动作台账（原值与回滚逐笔可展开）</h3>
+  <div class="desc" style="padding:0 18px">承诺不是口号：每笔动作记「做了什么 / 原值是什么 / 怎么反悔」，原值完整可查。</div>
+  ${FX.actions.map((a,i)=>`<details style="border-bottom:1px solid var(--line-soft);padding:0 18px">
+    <summary style="padding:10px 0;cursor:pointer;font-size:12.5px"><b style="color:var(--ink2)">${a.t}</b> · ${a.w}
+      <span class="risk mute" style="margin-left:8px">${a.src}</span></summary>
+    <div style="padding:0 0 12px 14px;font-size:12px;color:var(--muted);line-height:1.9">
+      原值：<span class="mono" style="font-size:11px;color:var(--ink2)">（示例）启动项原值 plist 内容全文 / 文件原路径 + 大小 + 校验值</span><br>
+      回滚：<span style="color:var(--ok)">↩ ${a.undo}</span>
+      <button class="btn btn-ghost btn-sm" style="margin-left:10px" data-act="toast" data-tx="（原型示意）真实版此处一键回滚，动作同样落台账">↩ 一键回滚</button></div>
+  </details>`).join("")}
+  <div style="height:6px"></div></div>`;
+
+P.procs_active = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🧠 活跃应用</h3>
+  <div class="desc" style="padding:0 18px">点行开右侧检查器：实测读数、出处命令、动作与回滚都在那里。</div>
+  ${dataTable("procs",[
+    {n:"应用",k:"n"},{n:"PID",k:"pid"},{n:"CPU %",k:"cpu"},{n:"内存",k:"mem"},{n:"状态",k:"stt"}],
+    FX.procs,{row:(r)=>`<tr data-act="row" data-g="procs" data-i="${FX.procs.indexOf(r)}" class="${S.sel.procs===FX.procs.indexOf(r)?"sel":""}">
+      <td><div class="apcell"><span class="apic">${r.ic}</span><b>${r.n}</b></div></td>
+      <td class="mono">${r.pid}</td><td class="num">${r.cpu.toFixed(1)}</td><td class="num">${r.mem}</td>
+      <td><span class="risk ${r.st}">${r.stt}</span></td></tr>`,
+    foot:`<div class="trunc">出处：<span class="mono">ps -Ao pid,pcpu,pmem,comm</span> · ${fresh(14)}</div>`})}
+  </div>`;
+
+P.procs_all = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🧠 全部进程</h3>
+  <div class="desc" style="padding:0 18px">1300 行不再静默截断：截断必须留数。</div>
+  ${dataTable("procs2",[{n:"进程",k:"n"},{n:"PID",k:"pid"},{n:"CPU %",k:"cpu"},{n:"内存",k:"mem"}],
+    FX.procs,{row:(r)=>`<tr data-act="row" data-g="procs" data-i="${FX.procs.indexOf(r)}" class="${S.sel.procs===FX.procs.indexOf(r)?"sel":""}">
+      <td><div class="apcell"><span class="apic">${r.ic}</span>${r.n}</div></td>
+      <td class="mono">${r.pid}</td><td class="num">${r.cpu.toFixed(1)}</td><td class="num">${r.mem}</td></tr>`,
+    foot:`<div class="trunc">本机共 <b>1,312</b> 个进程，此处示例显示前 ${FX.procs.length} 个 · 真实版提供搜索框与「加载更多」，绝不无声吞行 · 出处 <span class="mono">ps aux</span></div>`})}
+  </div>`;
+
+P.procs_agents = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🚀 启动项（开机慢谁偷跑）</h3>
+  <div class="desc" style="padding:0 18px">每个名字下面都有一行「这是干嘛的」人话解释；停了随时能启回来。</div>
+  ${FX.agents.map((a,i)=>`<div class="setrow" style="padding:12px 18px" data-anchor="${i}">
+    <div><b class="mono" style="font-size:12px">${a.n}</b><p>${a.who}</p></div>
+    <span class="risk ${a.st}" style="margin-left:auto">${a.stt}</span>
+    <button class="sw2 ${S.agentOn[a.n]?"on":""}" data-act="sw-agent" data-i="${i}" role="switch" aria-checked="${S.agentOn[a.n]}"></button>
+    </div>`).join("")}
+  <div class="trunc">出处 <span class="mono">launchctl list</span> · 停用会先存原值，<b>台账可查、可一键启回</b></div></div>`;
+
+P.procs_resident = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🕵 常驻审计（谁在偷跑）</h3>
+  <div class="desc" style="padding:0 18px">开机陪跑的全在这里，能停能启；「为什么没有杀毒」这类诚实说明在安全页。</div>
+  ${dataTable("res",[{n:"常驻项",k:"n"},{n:"方式",k:"t"},{n:"身份",k:"who"}],
+    FX.agents.map(a=>({n:a.n,t:a.t,who:a.who})),{row:(r)=>`<tr>
+      <td class="mono" style="font-size:11.5px">${r.n}</td><td>${r.t}</td><td>${r.who}</td></tr>`,
+    foot:`<div class="trunc">共 57 项，示例显示 5 项 · 停用入口在「启动项」，两边是同一份状态</div>`})}</div>`;
+
+P.procs_orphan = ()=>`
+  <div class="card">${fx()}<h3>🧟 残留孤儿（卸了软件留下的后台进程）</h3>
+    <div class="desc">查到的必须能动手：一键送废纸篓式的「停止 + 移出启动链」，全部可回滚。</div>
+    ${FX.procs.filter(p=>p.stt.includes("未登记")).map(r=>`
+      <div class="setrow"><div><b>${r.n}</b><p>父应用已不在，进程还常驻 · ${r.mem}</p></div>
+      <div class="right"><button class="btn btn-danger btn-sm" data-act="modal" data-m="m-orphan">回收</button></div></div>`).join("")}
+    <div class="hint">出处 <span class="mono">launchctl list × 已卸载应用清单 交叉比对</span> · 回收动作落台账</div></div>`;
+
+P.storage_map = ()=>{
+  const items=FX.storage;
+  return `
+  <div class="card">${fx()}<h3>🗄 可稳定回收</h3>
+    <div style="display:flex;align-items:center;gap:26px;margin-top:4px">
+      <div class="big-num">38.2<small> GB</small></div>
+      <div class="desc" style="margin:0;max-width:560px">只写「可稳定回收的清单」，不做「清理 GB 数」宣传口径。删掉的先进废纸篓，后悔随时找得回；回弹（缓存再生成）会在动手后如实说明。</div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost btn-sm" data-act="ck-all">全选可清项</button>
+        <button class="btn btn-xi" data-act="modal" data-m="m-clean" ${S.checks.size?"":"disabled"}>清理勾选的（${S.checks.size}）</button>
+      </div></div>
+    <div class="hint" style="margin-top:12px">没扫过时这里显示「还没有编目」而不是 0 B——不印 0 是全站红线。</div></div>
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">✂️ 清理编目</h3>
+    <div class="desc" style="padding:0 18px">勾选状态存在状态对象里，展开/重画<b>不会丢</b>；每一项点行可看出处。</div>
+    ${items.map((it,i)=>{const ci="s"+i;const on=S.checks.has(ci);const can=it.ok;
+      return `<div class="clean-item ${S.sel.storage===i?"sel-row":""}" data-act="row" data-g="storage" data-i="${i}">
+      <span class="ck ${on?"on":""} ${can?"":"lock"}" data-act="ck" data-k="${ci}" data-can="${can}"></span>
+      <div style="flex:1;min-width:0"><b>${it.n}</b> <span class="risk ${can?"ask":"mute"}">${it.tag}</span><p>${it.p}</p></div>
+      <span class="sz">${it.sz}</span></div>`}).join("")}
+    <div class="trunc">出处 <span class="mono">du（白名单编目）</span> · ${fresh(183)} · 微信/QQ 专项在旁边的子页，聊天记录不在任何清理范围内</div></div>`;
+};
+
+P.storage_big = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📦 大文件（找到元凶 → 拔得掉）</h3>
+  <div class="desc" style="padding:0 18px">查到就能动手：在访达显示、复制路径、移废纸篓，不再有「看得到拔不掉」的断头路。</div>
+  ${dataTable("big",[{n:"文件",k:"n"},{n:"位置",k:"p"},{n:"大小",k:"sz"},{n:"修改时间",k:"mt"}],
+    FX.bigfiles,{row:(r)=>`<tr data-act="row" data-g="storage" data-big="${FX.bigfiles.indexOf(r)}" class="${S.sel.storage==="b"+FX.bigfiles.indexOf(r)?"sel":""}">
+      <td><div class="apcell"><span class="apic">${r.ic}</span><b>${r.n}</b></div></td>
+      <td class="mono" style="font-size:11px">${r.p}</td><td class="num">${r.sz}</td><td>${r.mt}</td></tr>`,
+    foot:`<div class="trunc">出处 <span class="mono">mdfind + du</span> · ${fresh(312)} · 前 30 名之外真实版支持「加载更多」</div>`})}</div>`;
+
+P.storage_wechat = ()=>`
+  <div class="card">${fx()}<h3>💬 微信 / QQ 专项清理</h3>
+    <div style="background:var(--ok-soft);border-radius:var(--r-md);padding:12px 16px;margin:10px 0;font-size:14px;color:#14634A;font-weight:600">
+      ✅ 你的聊天记录永远不碰——不在任何清理范围内，这条写进了代码白名单，不只是文案。</div>
+    <div class="desc">可收的是缓存与旧文件：图片视频的缓存副本、下载过的文件缓存。聊天数据库路径被<b>排除</b>而非被包含。</div>
+    <div class="setrow" data-anchor="0"><div><b>图片视频缓存副本</b><p>原图都在聊天记录里，这里只是缓存的压缩副本</p></div><span class="sz" style="font-family:var(--num);font-weight:700">2.6 GB</span></div>
+    <div class="setrow" data-anchor="1"><div><b>旧文件传输缓存</b><p>群里收过的大文件缓存（原文件在下载目录不动）</p></div><span class="sz" style="font-family:var(--num);font-weight:700">1.2 GB</span></div>
+    <div class="setrow" style="border-bottom:none"><div><b>聊天记录数据库</b><p style="color:var(--ok)">🔒 永不在清理范围</p></div><span class="risk safe">锁定</span></div>
+    <div style="margin-top:14px"><button class="btn btn-xi btn-lg" data-act="modal" data-m="m-elder-clean">🧹 清理微信缓存（先问我）</button></div>
+    <div class="hint">出处 <span class="mono">du -sh ~/Library/Containers/com.tencent.xinWeChat/...（排除 Msg 目录）</span> · 动手后如缓存回弹，会如实标注「微信会再生成 X GB，属正常」。</div></div>`;
+
+P.storage_dupe = ()=>`
+  <div class="card">${fx()}<h3>👯 重复文件</h3>
+    <div class="desc">这页还没有编目能力，所以一行按钮都不摆。</div>
+    ${placeholder("扫描能力未上线","「重复文件」按内容哈希比对，长任务需进度+取消（组件已就绪）。能力矩阵 C 组排期 M2。","M2")}</div>`;
+
+P.storage_trash = ()=>`
+  <div class="grid2">
+  <div class="card">${fx()}<h3>🗑 废纸篓滞留</h3>
+    <div class="desc">本管家移入的东西都记着原值，可原位放回。</div>
+    <div class="setrow"><div><b>发票-20261103.pdf</b><p>原位 ~/Documents · 3 天前移入</p></div>
+      <div class="right"><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）已从废纸篓原位放回，台账已记">↩ 放回</button></div></div>
+    <div class="setrow"><div><b>old-icon-frames.sketch</b><p>原位 ~/Documents/设计稿 · 昨天</p></div>
+      <div class="right"><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）已从废纸篓原位放回，台账已记">↩ 放回</button></div></div>
+    <div style="margin-top:12px"><button class="btn btn-danger" data-act="modal" data-m="m-trash">危险操作：清空废纸篓（三步）</button></div></div>
+  <div class="card">${fx()}<h3>🕛 iOS 备份快照</h3>
+    <div class="desc">6.8 GB，建议在访达确认后手动处置——只报数，不替你动手。</div>
+    ${errBox("empty","这里空着是好事","（示例另一态）当没有滞留项时不印 0 B，直接说「没有需要处理的东西」。",null)}</div></div>`;
+
+P.apps_installed = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📦 已装应用</h3>
+  <div style="padding:8px 18px 10px"><input class="search" id="app-search" style="margin-left:0" placeholder="搜索应用名（150 条不用肉眼滚）"
+    value="${esc(S.search.apps)}" data-act="search" data-key="apps"></div>
+  ${dataTable("apps",[{n:"应用",k:"n"},{n:"版本",k:"v"},{n:"体积",k:"sz"},{n:"最近使用",k:"used"},{n:"残留",k:"resid"}],
+    FX.apps,{filter:r=>!S.search.apps||r.n.includes(S.search.apps),
+      row:r=>`<tr><td><div class="apcell"><span class="apic">${r.ic}</span><b>${r.n}</b></div></td>
+      <td class="mono">${r.v}</td><td class="num">${r.sz}</td><td>${r.used}</td><td style="font-size:11.5px;color:var(--muted)">${r.resid}</td></tr>`,
+      foot:`<div class="trunc">共 150 个应用，示例 6 个 · 出处 <span class="mono">mdinfo + du</span> · ${fresh(891)}</div>`})}
+  </div>`;
+
+P.apps_uninst = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🗑 卸载与残留</h3>
+  <div class="desc" style="padding:0 18px">弹窗说什么就做什么：卸载只移应用本体，残留在检查器里<b>单独列、单独清</b>——绝不超卖「连根拔」。</div>
+  ${dataTable("uninst",[{n:"应用",k:"n"},{n:"最近使用",k:"used"},{n:"残留",k:"resid"}],FX.apps,
+    {row:r=>`<tr data-act="row" data-g="apps" data-n="${r.n}"><td><div class="apcell"><span class="apic">${r.ic}</span><b>${r.n}</b></div></td>
+    <td>${r.used}</td><td style="font-size:11.5px;color:${r.resid==="无"?"var(--faint)":"var(--warn)"}">${r.resid}</td></tr>`,
+    foot:`<div class="trunc">「查残留→删残留」在检查器一步完成，不再跳到页面另一头</div>`})}</div>`;
+
+P.apps_store = ()=>`
+  <div class="card">${fx()}<h3>🏪 软件商店</h3>
+  <div class="desc">winget/Homebrew 源检查还没有实现，所以这里没有任何商品卡，也不会渲染「都已是新版」这种没查过的话。</div>
+  ${placeholder("安装源检查未实现","做完能力矩阵 D 组的 winget/brew 对接后，此页才会出现商品卡与安装按钮。","M2 后期")}</div>`;
+
+P.apps_ext = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🧩 浏览器扩展</h3>
+  <div class="desc" style="padding:0 18px">处置指引带路径：去哪个浏览器的哪个设置页，一步说清。</div>
+  <div class="setrow" style="padding:12px 18px"><div><b>「购物比价助手」（Chrome）</b><p>权限：读取所有网站数据 · 你装了但 90 天没用过</p></div>
+    <div class="right"><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）真实版此按钮打开 chrome://extensions 并高亮该扩展">去浏览器扩展页 →</button></div></div>
+  <div class="trunc">共 12 个扩展，示例 1 个 · 出处 <span class="mono">各浏览器 Profile 扩展目录扫描</span></div></div>`;
+
+P.net_flow = ()=>`
+  <div class="tiles">${[["💬","微信","4.1 MB/s","在传图片"],["🧭","Chrome","0.8 MB/s","3 个标签在刷新"],["☁️","搜狗云代理","0.3 MB/s","常驻上报（见进程页可停）"],["🛡","本管家","< 0.01","几乎不占"]]
+    .map(([i,n,v,w])=>`<div class="tile">${fx()}<div class="k">${i} ${n}</div><div class="v">${v}<small> /s</small></div><div class="n">${w}</div></div>`).join("")}</div>
+  <div class="card">${fx()}<h3>📡 按进程流量</h3><div class="desc">只列前几名，不渲染「正在问核心…」的假加载——读不到就说读不到。</div>
+  <div class="hint">出处 <span class="mono">nettop -P -L 1</span> · ${fresh(9)}</div></div>`;
+
+P.net_conns = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🔗 连接表（91 条采到就给看 91 条）</h3>
+  <div class="desc" style="padding:0 18px">证据在手不给看＝藏着掖着。全量渲染 + 搜索，绝不缩成一个数字。</div>
+  ${dataTable("conns",[{n:"进程",k:"p"},{n:"协议",k:"proto"},{n:"本地",k:"lo"},{n:"远端",k:"to"},{n:"状态",k:"st"},{n:"归属",k:"c"}],
+  FX.netconns,{row:r=>`<tr><td><b>${r.p}</b></td><td class="mono">${r.proto}</td><td class="mono" style="font-size:11px">${r.lo}</td>
+    <td class="mono" style="font-size:11px">${r.to}</td><td><span class="risk ${r.st==="LISTEN"?"warn":"mute"}">${r.st}</span></td><td style="color:var(--muted)">${r.c}</td></tr>`,
+  foot:`<div class="trunc">本机共 <b>91</b> 条连接，示例 5 条 · 真实版全量渲染 + 搜索 · 出处 <span class="mono">lsof -i</span> · ${fresh(41)}</div>`})}</div>`;
+
+P.net_ports = ()=>`
+  <div class="card">${fx()}<h3>🚪 端口占用</h3>
+  <div class="desc">统一错误态之一：读不到就说明差什么、怎么补，绝不假加载。</div>
+  ${errBox("nodata","读不到：缺「完全磁盘访问」权限","lsof 需要该权限才能看到全部进程的端口。你已经能看到的本管家自身端口不受影响。",{l:"去设置 · 权限中心",act:"goto",m:""})}
+  <div class="hint" style="margin-top:12px">授权后此页自动重读（⌘R 也可手动重读），并更新新鲜度标注。</div></div>`;
+
+P.net_hosts = ()=>`
+  <div class="card">${fx()}<h3>📖 DNS 与 hosts</h3>
+  <div class="desc">只摊开不动手：hosts 有没有被动过、DNS 用的谁，全部亮出来；要改去安全页。</div>
+  <div class="mono" style="font-size:11px;background:var(--canvas);border:1px solid var(--line);border-radius:8px;padding:12px;line-height:1.9;user-select:text">127.0.0.1 localhost<br>::1 localhost<br><span style="color:var(--ok)">（其余无自定义映射 · 未被改写）</span></div>
+  <div class="hint">出处 <span class="mono">cat /etc/hosts</span> · DNS <span class="mono">scutil --dns</span> · ${fresh(63)}</div></div>`;
+
+P.net_proxy = ()=>`
+  <div class="card">${fx()}<h3>🛰 系统代理</h3>
+  <div class="desc">副标题承诺了「代理」，就得真给，不许只在副标题里说。</div>
+  <div class="setrow"><div><b>HTTP / HTTPS 代理</b><p>未启用 · 若有代理会写明是哪个进程设的</p></div><span class="risk safe">未启用</span></div>
+  <div class="hint">出处 <span class="mono">scutil --proxy</span> · ${fresh(63)}</div></div>`;
+
+P.checkup_result = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🩺 体检结论（按重要度排，每条带下一步）</h3>
+  <div class="desc" style="padding:0 18px">跳转带锚点：到了目标页，相关行会高亮一秒，不会再「跳过去不知道看哪」。</div>
+  ${[["warn","💾 磁盘剩余不多","剩余 184 GB（36%），还不紧急，但有 38.2 GB 可以安全收回。","去存储 · 空间地图","storage","map",1],
+     ["warn","🚀 开机常驻偏多","57 项陪跑，开机 12 秒。逐个看一眼，能停的停。","去进程 · 启动项","procs","agents",1],
+     ["ok","🧠 内存压力正常","39%，没有异常吃内存的进程。","看看活跃应用","procs","active",1],
+     ["ok","📖 hosts 未被改写","没有劫持映射。","去安全页摊开看","guard","hijack",0]]
+   .map(([s,b,p,act,g,t,anc])=>`<div class="res"><div class="st ${s}">${s==="ok"?"✅":"⚠️"}</div>
+     <div><b>${b}</b><p>${p}</p><div class="what">判据：核心 Go check · ${fresh(31)}</div></div>
+     <button class="btn btn-gan btn-sm" data-act="goto" data-g="${g}" data-t="${t}" data-anchor="${anc}">${act} →</button></div>`).join("")}
+  <div style="height:6px"></div></div>`;
+
+P.checkup_detail = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📐 判据明细（判词只来自核心）</h3>
+  <div class="desc" style="padding:0 18px">点行开检查器：判词原话、阈值、出处命令、修复动作，全部可复制。</div>
+  ${dataTable("jd",[{n:"判据",k:"n"},{n:"实测",k:"v"},{n:"阈值",k:"th"},{n:"判词",k:"verdict"}],FX.judgments,
+    {row:r=>`<tr data-act="row" data-g="checkup" data-j="${r.n}" class="${S.sel.checkup===r.n?"sel":""}">
+      <td><b>${r.n}</b></td><td>${r.v}</td><td class="mono" style="font-size:11px">${r.th}</td>
+      <td><span class="risk ${r.sev}">${r.verdict}</span></td></tr>`,
+    foot:`<div class="trunc">判词来源：<b>核心 Go check</b>，界面只复述、不自行判定</div>`})}</div>`;
+
+P.checkup_fix = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🔧 修复引导（Fix / Group 全量接通）</h3>
+  <div class="desc" style="padding:0 18px">每条修复都写明：会动什么、不动什么、怎么反悔。动手前必弹确认。</div>
+  <div class="setrow" style="padding:13px 18px"><div><b>停用 3 个建议停用的启动项</b><p>EaseUS、搜狗、Adobe 的开机常驻 · 原值已备好，可一键启回</p></div>
+    <div class="right"><button class="btn btn-gan btn-sm" data-act="modal" data-m="m-agents">逐条确认去修 →</button></div></div>
+  <div class="setrow" style="padding:13px 18px;border-bottom:none"><div><b>清理微信旧缓存（2.6 GB）</b><p>聊天记录不在范围 · 先进废纸篓</p></div>
+    <div class="right"><button class="btn btn-gan btn-sm" data-act="goto" data-g="storage" data-t="wechat" data-anchor="0">去微信专项 →</button></div></div></div>`;
+
+P.desktop_win = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🪟 窗口审计</h3>
+  <div class="desc" style="padding:0 18px">查出屏外窗就给处置按钮，不让它变成断头路。</div>
+  ${dataTable("dw",[{n:"应用",k:"n"},{n:"状态",k:"st"},{n:"备注",k:"note"}],
+    [{n:"Excel",st:"屏外（x=+2140）",note:"副屏拔掉后遗落",ic:"📊"},{n:"备忘录",st:"正常",note:"",ic:"📝"}].filter(r=>r.n),
+    {row:r=>`<tr><td><div class="apcell"><span class="apic">${r.ic}</span><b>${r.n}</b></div></td>
+    <td><span class="risk ${r.st==="正常"?"safe":"warn"}">${r.st}</span></td><td style="color:var(--muted)">${r.note}</td>
+    <td style="text-align:right">${r.st==="正常"?"":`<button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）已把窗口移回主屏内，落台账">把它移回屏幕 →</button>`}</td></tr>`,
+    foot:`<div class="trunc">共 38 个窗口，示例 2 个 · 截断有数不吞行 · 出处 <span class="mono">CGWindowListCopyWindowInfo</span></div>`})}</div>`;
+
+P.desktop_disp = ()=>`
+  <div class="card">${fx()}<h3>🖥 显示器</h3>
+  <div class="setrow"><div><b>内建视网膜屏</b><p>2560 × 1600 · 100% 缩放 · 主屏</p></div><span class="risk safe">正常</span></div>
+  <div class="hint">出处 <span class="mono">CGDisplay bounds</span> · ${fresh(120)}</div></div>
+  ${placeholder("菜单栏图标审计","菜单栏常驻 Electron 化排期 M2（平台裁决：Electron 唯一主栈）。落地后此页才出现清单与处置。","M2")}`;
+
+P.hw = ()=>`
+  <div class="tiles">${[["🧠","处理器","Apple M2 Pro","10 核 · 已用 39%"],["💾","内存","16 GB","压力 39% 正常"],["🗄","存储","512 GB SSD","剩余 184 GB"],["🔋","电池","循环 187 次","健康度 92%"],["🖥","显示器","内建 16″","2560×1600"],["📦","机身","MacBook Pro 14″","macOS 15.2"]]
+    .map(([i,k,v,n])=>`<div class="tile">${fx()}<div class="k">${i} ${k}</div><div class="v" style="font-size:19px">${v}</div><div class="n">${n}</div></div>`).join("")}</div>
+  <div class="card">${fx()}<h3>🔩 底子（全部实采，不猜）</h3>
+  <div class="hint">出处 <span class="mono">sysctl hardware / system_profiler SPHardwareDataType / ioreg 电池节点</span> · 读不到的项显示「读不到」而不是 0 · ${fresh(240)}</div></div>`;
+
+P.guard_lines = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">🦠 五道防线（只摊开不动手）</h3>
+  <div class="desc" style="padding:0 18px">每格带出处命令；某一路塌了不带走整页（单路塌≠全塌）。</div>
+  ${[["SIP 系统完整性保护","已开启","csrutil status","safe"],["Gatekeeper 门禁","已开启 · 允许 App Store 与已验证开发者","spctl --status","safe"],
+     ["防火墙","已开启","/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate","safe"],
+     ["FileVault 磁盘加密","未开启","fdesetup status","warn"],["系统更新","已是最新（15.2）","softwareupdate -l","safe"]]
+   .map(([n,v,c,s])=>`<div class="setrow" style="padding:12px 18px"><div><b>${n}</b>
+     <p class="mono" style="font-size:10.5px">${c}</p></div><div class="right"><span class="risk ${s}">${v}</span></div></div>`).join("")}
+  <div class="hint" style="margin:0 18px 16px">${fresh(96)} · FileVault 提示「未开启」只陈述事实，并附「为什么建议开」的展开说明，不恐吓。</div></div>
+  <div class="card">${fx()}<h3>🚫 为什么没有杀毒？</h3>
+  <div class="desc">查杀引擎半吊子比没有更毁口碑：误报吓人、漏报误事。我们做的是<b>摊开事实 + 特征识别（排期）</b>，不做实时拦截。这页永远不会有「已查杀 12 个病毒」这种数字。</div></div>`;
+
+P.guard_resident = ()=>`
+  <div class="card">${fx()}<h3>🗂 常驻账（深读）</h3>
+  <div class="desc">深读要 1~2 分钟，所以有顶部任务条：进度、已用时、随时取消。失败只塌这一格，其余防线照常显示。</div>
+  <button class="btn btn-gan" data-act="task-start" data-task="guard">深读常驻账（弹一次授权）</button>
+  <div class="hint">演示：点击后看顶部任务条（进度 + 已用时 + 心跳文案 + 取消）。</div></div>
+  <div class="card">${fx()}<h3>🧯 统一错误态示例：被掐（超时/被拒）</h3>
+  ${errBox("blocked","这一路深读超时了，先给你已有的","深读第 4 路被系统拦断（120 秒上限）。其余 14 格不受影响照常显示——单路塌不带走整趟。",{l:"稍后自动重试",act:"toast",m:""})}
+  <div class="hint">对比旧版：失败清空整页全部 15 格。三种错误口径（读不到 / 被掐 / 空）全站统一。</div></div>`;
+
+P.guard_hijack = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📖 hosts 与浏览器主页</h3>
+  <div class="desc" style="padding:0 18px">只摊开不动手；发现劫持给「怎么改」的路径，不替你改。</div>
+  <div class="setrow" style="padding:12px 18px" data-anchor="0"><div><b>/etc/hosts</b><p>无自定义映射 · 未被改写</p></div><span class="risk safe">正常</span></div>
+  <div class="setrow" style="padding:12px 18px"><div><b>Chrome 主页 / 搜索引擎</b><p>baidu.com · 无异常跳转</p></div><span class="risk safe">正常</span></div>
+  <div class="trunc">${fresh(96)} · 若发现劫持：显示被改成什么、原值是什么、去哪个设置页改回（带步骤链接）</div></div>`;
+
+P.remote_pair = ()=>`
+  <div class="card">${fx()}<h3>📱 允许手机连（同一 WiFi，不上云不穿透）</h3>
+  <div class="setrow" style="border-bottom:none"><div><b>局域网远程服务</b>
+    <p>手机浏览器输地址 + 6 位配对码即可看状态、做白名单动作。<b>连错 5 次自动停服</b>——停了开关会弹回并写明原因，绝不显示假开关态。</p></div>
+    <div class="right"><button class="sw2 ${S.remoteOn?"on":""}" data-act="sw-remote" role="switch" aria-checked="${S.remoteOn}"></button></div></div>
+  ${S.remoteOn?`<div style="display:flex;align-items:center;gap:18px;margin-top:8px">
+    <span class="paircode">483 921</span>
+    <div style="font-size:12px;color:var(--muted);line-height:1.8">手机浏览器打开<br><span class="mono">http://192.168.1.5:6161</span><br>输入上方配对码</div></div>`:""}
+  ${S.remoteStopped?`<div style="margin-top:12px">${errBox("blocked","服务已自动停止","10 分钟前连错 5 次，触发了保护停服。开关已弹回，配对码已失效——不是你手机的问题。",{l:"重新开启服务",act:"sw-remote",m:""})}</div>`:""}
+  <div class="hint">演示：点上方「${S.remoteOn?"先开服务，再点这里体验停服态":"开关"}」→ 确认弹窗 → 开服；连错 5 次的场景点 <b data-act="demo-stop" style="cursor:pointer;color:var(--warn)">「模拟连错 5 次」</b> 看开关怎么弹回。</div></div>
+  <div class="card">${fx()}<h3>✅ 手机能做什么（白名单，只有这些）</h3>
+  <div class="setrow"><div><b>看状态</b><p>CPU / 内存 / 网速 / 磁盘读数</p></div><span class="risk safe">已有</span></div>
+  <div class="setrow"><div><b>一键加速</b><p>白名单残留进程优雅退出，报<b>前后实测差值</b></p></div><span class="risk safe">已有</span></div>
+  <div class="setrow"><div><b>合盖保持运行</b><p>固定 4 小时自动解除（这里写明了时长）</p></div><span class="risk safe">已有</span></div>
+  <div class="setrow" style="border-bottom:none"><div><b>撤销上一笔</b><p>手机也能反悔，动作落台账</p></div><span class="risk safe">已有</span></div>
+  <div class="hint">改文件、装软件、关机重启、改系统项：<b>不给，永不做</b>（能力矩阵红线）。</div></div>`;
+
+P.remote_dev = ()=>`
+  <div class="card tight">${fx()}<h3 style="padding:14px 18px 0">📟 已连设备（会话可见）</h3>
+  <div class="desc" style="padding:0 18px">谁连着、什么时候连的、从哪个 IP——不再是点不开的数字。</div>
+  ${dataTable("dv",[{n:"设备",k:"n"},{n:"来源 IP",k:"ip"},{n:"连接时间",k:"t"},{n:"状态",k:"st"}],
+  [{n:"刘满的 iPhone",ip:"192.168.1.6",t:"14:02",st:"在线"},{n:"店里 iPad",ip:"192.168.1.18",t:"13:44",st:"在线"}],
+  {row:r=>`<tr><td><b>${r.n}</b></td><td class="mono">${r.ip}</td><td>${r.t}</td>
+    <td><span class="risk safe">${r.st}</span></td><td style="text-align:right"><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）断开该会话需确认，落台账">断开</button></td></tr>`,
+  foot:`<div class="trunc">${fresh(3)}（3 秒轮询，电脑端页面不再是一张死快照）</div>`})}</div>`;
+
+P.remote_screen = ()=>`
+  <div class="card">${fx()}<h3>👁 屏幕查看</h3><div class="desc">手机网页端<b>只看不控</b>，需要屏幕录制授权，验收通过才摆控件。</div>
+  ${placeholder("屏幕查看未落地","能力阶梯第 3 级，随 M3 落地；验收前此页零控件。","M3")}</div>`;
+P.remote_file = ()=>`
+  <div class="card">${fx()}<h3>📁 远程文件</h3><div class="desc">白名单目录 + 废纸篓回滚，和本机同一套安全底线。</div>
+  ${placeholder("远程文件未落地","能力阶梯第 4 级，随 M3 后段落地。","M3 后段")}</div>`;
+P.remote_term = ()=>`
+  <div class="card">${fx()}<h3>⌨️ 远程终端（高危）</h3><div class="desc">仅本地网络 + 配对码 + 操作级审计，<b>默认关闭</b>。</div>
+  ${placeholder("远程终端未落地","高危能力，验收线最严：操作级审计全量落账后才允许出现开关。","M3 之后，默认关闭")}</div>`;
+P.remote_alarm = ()=>`
+  <div class="card">${fx()}<h3>🔔 告警</h3><div class="desc">磁盘将满、服务异常等事件推送到手机。</div>
+  ${placeholder("告警推送未落地","后置于远程核心能力之后。","M3 之后")}</div>`;
+
+P.remote_audit = ()=>`
+  ${ledgerStrip([
+    {t:"14:22",w:"<b>[远程]</b> 手机 192.168.1.6 · 一键加速（实测释放 812 MB，前后差值）",src:"remote.action accel",undo:"无需回滚"},
+    {t:"14:03",w:"<b>[远程]</b> 手机 192.168.1.6 · 合盖保持运行（4 小时档）",src:"remote.action awake",undo:"已自动解除"},
+    {t:"13:45",w:"<b>[远程]</b> iPad 192.168.1.18 · 仅看状态（无动作）",src:"remote.session",undo:"—"}
+  ],"远程动作台账（电脑端直接可见，不用去别页翻）")}
+  <div class="hint" style="margin-top:-2px">手机端与电脑端看到同一条时间线；这是走查里「远程做了什么看不见」的直接修正。</div>`;
+
+P.settings_boot = ()=>`
+  <div class="card">${fx()}<h3>⚙️ 本管家自己</h3>
+  <div class="setrow"><div><b>开机自启</b><p>LaunchAgent 方式 · 关掉后管家仍可手动打开</p></div>
+    <div class="right"><button class="sw2 on" data-act="toast" data-tx="（原型示意）真开关，改动落盘并即时生效"></button><span class="risk safe">真开关</span></div></div>
+  <div class="setrow" style="border-bottom:none"><div><b>二次确认</b><p>危险动作确认弹窗——这颗开关是真的，不是摆设</p></div>
+    <div class="right"><button class="sw2 on" data-act="toast" data-tx="（原型示意）真开关，改动落盘并即时生效"></button><span class="risk safe">真开关</span></div></div></div>`;
+
+P.settings_perm = ()=>`
+  <div class="card">${fx()}<h3>🔐 权限中心（散落的授权收成一张页）</h3>
+  <div class="desc">每项写明：为什么需要、现在有没有、去哪里授权/撤销。</div>
+  <div class="setrow"><div><b>通知</b><p>只在动作完成/失败时用，永不营销推送</p></div><div class="right"><span class="risk safe">已授权</span><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）打开系统设置 · 通知">去系统设置</button></div></div>
+  <div class="setrow"><div><b>完全磁盘访问</b><p>du / lsof 需要它才能看清存储与端口；不给也能用，只是看不全</p></div><div class="right"><span class="risk warn">部分</span><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）打开系统设置 · 隐私与安全">去系统设置</button></div></div>
+  <div class="setrow" style="border-bottom:none"><div><b>屏幕录制</b><p>仅远程屏幕查看需要；不开则远程只读状态</p></div><div class="right"><span class="risk mute">未授权</span><button class="btn btn-ghost btn-sm" data-act="toast" data-tx="（原型示意）打开系统设置 · 隐私与安全">去系统设置</button></div></div></div>`;
+
+P.settings_about = ()=>`
+  <div class="grid2">
+  <div class="card">${fx()}<h3>ℹ️ 关于</h3>
+    <div class="setrow"><div><b>版本</b><p>昱弘设备管家 1.0.0（原型对应 M1）</p></div><span class="risk mute">v1.0.0</span></div>
+    <div class="setrow"><div><b>五个承诺</b><p>不弹窗捆绑 · 看得真 · 动得稳 · 走得痛快 · 跨平台（验收闸全绿才对外宣传）</p></div><span class="risk safe">逐条有闸</span></div>
+    <div class="hint">键盘：⌘1~9/0 切组 · ↑↓ 选行 · ⏎ 检查器 · ⌘K 命令面板（M2） · ⌘R 重读</div></div>
+  <div class="card">${fx()}<h3>🚪 卸载本管家（走得痛快）</h3>
+    <div class="desc">把「我自己能不能随时走」摆在明面上：卸载走系统应用删除，LaunchAgent / 缓存 / 日志三处残留有<b>验收断言</b>保证零残留。</div>
+    <button class="btn btn-danger" data-act="modal" data-m="m-selfun">卸载步骤与残留自查 →</button>
+    <div class="hint">这不是营销卡，是信任动线：被伤过的人最后一问必须有答案。</div></div></div>`;
+
+/* ============ 检查器内容 ============ */
+function inspHTML(){
+  const g=S.group,sel=S.sel[g];
+  if(sel==null||g!=="procs"&&g!=="storage"&&g!=="apps"&&g!=="checkup")
+    return `<div class="iempty">在左侧列表点一行<br>实测、出处、动作与回滚会出现在这里</div>`;
+  let d=null,ic="",name="";
+  if(g==="procs"&&typeof sel==="number"){const r=FX.procs[sel];if(!r)return iempty();d=r.insp;ic=r.ic;name=r.n;}
+  else if(g==="storage"){
+    if(typeof sel==="string"&&sel[0]==="b"){const r=FX.bigfiles[+sel.slice(1)];if(!r)return iempty();d=r.insp;ic=r.ic;name=r.n;}
+    else if(typeof sel==="number"){const r=FX.storage[sel];if(!r)return iempty();
+      d={badge:[r.ok?"ask":"mute",r.tag],meas:[["大小",r.sz],["路径",r.path],["可否回收",r.ok?"可（进废纸篓）":"只报数"]],src:r.src,
+      acts:r.ok?[{l:"移入废纸篓",m:"m-clean-one",k:"danger"},{l:"复制路径",m:"m-copy",k:"ghost"}]:[{l:"复制路径",m:"m-copy",k:"ghost"}],
+      note:r.p};ic=r.ic;name=r.n;}
+  }
+  else if(g==="apps"){const r=FX.apps.find(a=>a.n===sel);if(!r||!r.insp_){if(!r)return iempty();
+      d={badge:[r.resid==="无"?"safe":"warn",r.resid==="无"?"无残留":"有残留"],meas:[["版本",r.v],["体积",r.sz],["最近使用",r.used],["残留",r.resid]],
+      src:"mdinfo + ~/Library 扫描（bundleId 索引）",
+      acts:r.resid==="无"?[{l:"卸载应用本体",m:"m-uninst",k:"ghost"}]:[{l:"卸载应用本体",m:"m-uninst",k:"ghost"},{l:"连残留移废纸篓",m:"m-uninst-res",k:"danger"}],
+      note:"弹窗承诺与动作一致：卸载只移 .app 本体；残留单独列、单独清，绝不超卖「连根拔」。"};ic=r.ic;name=r.n;}}
+  else if(g==="checkup"){const r=FX.judgments.find(j=>j.n===sel);if(!r)return iempty();
+    d={badge:[r.sev,r.verdict],meas:[["实测",r.v],["阈值",r.th],["判词来源","核心 Go check"]],src:r.cmd,
+    acts:[{l:"去修复引导",g:"checkup",t:"fix",k:"gan"}],note:"判词是核心的原话，界面只复述；修复动作会先弹确认。"};ic="📐";name=r.n;}
+  function iempty(){return `<div class="iempty">在左侧列表点一行<br>实测、出处、动作与回滚会出现在这里</div>`;}
+  if(!d)return iempty();
+  return `<div class="insp-head"><div class="insp-ic">${ic}</div><div><b>${name}</b>
+    <span class="insp-badge ${d.badge[0]}">${d.badge[1]}</span></div>
+    <button class="insp-x" data-act="insp-x">✕</button></div>
+  <div class="insp-body">
+    <div class="isec"><h4>实测</h4>${d.meas.map(([k,v])=>`<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}
+      <div style="margin-top:6px">${fresh(14)}</div></div>
+    <div class="isec"><h4>出处命令（可复制）</h4><div class="srcbox">${esc(d.src)}</div>
+      <button class="btn btn-ghost btn-sm" style="margin-top:7px" data-act="copy-src">复制命令</button></div>
+    <div class="isec"><h4>动作与回滚</h4>
+      <div class="insp-actions" style="display:flex;border:none;background:none;padding:0">
+        ${d.acts.map(a=>a.m?`<button class="btn btn-${a.k} btn-sm" data-act="modal" data-m="${a.m}">${a.l}</button>`
+          :`<button class="btn btn-${a.k} btn-sm" data-act="goto" data-g="${a.g}" data-t="${a.t}">${a.l} →</button>`).join("")||"（只读项，无动作）"}</div>
+      ${d.note?`<div class="insp-note">${d.note}</div>`:""}</div>
+  </div>`;
+}
+
+/* ============ 弹窗 ============ */
+const MODALS = {
+  "m-quit":()=>({ic:"👋",c:"ok-soft",t:"优雅退出 Chrome？",p:"相当于替它点一次退出：未保存的标签会话浏览器自己会记。",fate:"<b>不会</b>动你的数据 · 进程可随时重开 · 台账记一笔",ok:"退出",k:"gan"}),
+  "m-force":()=>({ic:"⛔",c:"alarm-soft",t:"强制退出（危险档）",p:"直接杀进程，可能丢失未保存内容。优雅退出是更稳的选择。",steps:1,ok:"仍要强制退出",k:"danger"}),
+  "m-agent-off":()=>({ic:"🚫",c:"ok-soft",t:"停用开机常驻「搜狗云代理」？",p:"它没登记在启动项里却常驻。停用后会先备份原值。",fate:"<b>不会</b>删除任何文件 · 台账记原值 · 随时一键启回",ok:"停用",k:"gan"}),
+  "m-orphan":()=>({ic:"🧟",c:"ok-soft",t:"回收残留孤儿进程？",p:"停止进程并移出启动链。",fate:"原值已备份 · 台账可查 · <b>可回滚</b>",ok:"回收",k:"gan"}),
+  "m-clean":()=>({ic:"🧹",c:"ok-soft",t:"清理勾选的项目？",p:`将 ${S.checks.size} 项移入<b>废纸篓</b>（不是直接删除）。`,list:FX.storage.filter((_,i)=>S.checks.has("s"+i)).map(r=>[r.n,r.sz]),
+    fate:"<b>不会</b>碰聊天记录 · 后悔可从废纸篓原位放回 · 回弹会如实说明",ok:"移入废纸篓",k:"xi"}),
+  "m-clean-one":()=>({ic:"🗑",c:"alarm-soft",t:"移入废纸篓？",p:"此项将进入废纸篓而非直接删除。",fate:"可反悔 · 台账记原路径与大小",ok:"移入废纸篓",k:"danger"}),
+  "m-trash":()=>({ic:"🗑",c:"alarm-soft",t:"清空废纸篓（三步确认）",steps:3,p:"清空后无法反悔，所以多问两步。",
+    list:[["发票-20261103.pdf","3 天前"],["old-icon-frames.sketch","昨天"],["（示例）其余 214 项","4.1 GB"]],
+    fate:"这是全站少数<b>不可反悔</b>的动作之一，所以给三步",ok:"我确认清空",k:"danger"}),
+  "m-trash-one":()=>({ic:"🗑",c:"alarm-soft",t:"移入废纸篓？",p:"后悔随时找得回。",fate:"废纸篓保留原值 · 台账记一笔",ok:"移入废纸篓",k:"danger"}),
+  "m-reveal":()=>({ic:"📂",c:"ok-soft",t:"在访达中显示",p:"（原型示意）真实版直接打开访达并选中该文件。",ok:"好",k:"gan",toast:"已打开访达并选中"}),
+  "m-copy":()=>({ic:"📋",c:"ok-soft",t:"复制路径",p:"（原型示意）已复制到剪贴板。",ok:"好",k:"gan",toast:"已复制路径"}),
+  "m-uninst":()=>({ic:"📦",c:"ok-soft",t:"卸载应用本体？",p:"把 .app 移入废纸篓。",fate:"<b>只移应用本体</b>——说好的范围就做这个范围 · 残留在旁边单独清 · 可从废纸篓放回",ok:"卸载本体",k:"gan"}),
+  "m-uninst-res":()=>({ic:"🧨",c:"alarm-soft",t:"连残留一起移废纸篓（三步）",steps:3,p:"以下残留将从原位置移入废纸篓：",
+    list:[["~/Library/Caches/com.easeus","64 MB"],["~/Library/Preferences/com.easeus.plist","2 MB"],["~/Library/Application Support/EaseUS","30 MB"]],
+    fate:"清单先给你看，逐条对得上才执行 · 台账记原值 · 可回滚",ok:"确认清理残留",k:"danger"}),
+  "m-elder-clean":()=>({elder:1,ic:"🧹",t:"要清理微信的缓存吗？",
+    line:"放心：你的<b>聊天记录永远不碰</b>，只清理缓存旧文件，删了先进废纸篓，后悔随时找得回。",
+    fate:"会清理：2.6 GB 缓存副本　不会动：聊天记录、图片原图",ok:"好，帮我清",k:"xi",
+    detail:"术语与路径说明（给想看的人）：清理范围是 ~/Library/Containers/com.tencent.xinWeChat/Data/Library/Caches，聊天数据库 Msg 目录在代码白名单中被排除。"}),
+  "m-agents":()=>({ic:"🔧",c:"ok-soft",t:"停用 3 个建议停用的启动项？",p:"EaseUS、搜狗、Adobe 的开机常驻。",
+    list:[["com.easeus.elasticpathd","LaunchDaemon"],["com.sogou.cloudagent","LaunchAgent"],["com.adobe.ccxprocess","LaunchAgent"]],
+    fate:"原值先备份 · 台账可查 · <b>随时一键启回</b>",ok:"逐条停用",k:"gan"}),
+  "m-selfun":()=>({ic:"🚪",c:"ok-soft",t:"卸载本管家的两步",p:"① 把「昱弘设备管家」拖进废纸篓（或访达删除）——它会先自动停掉自己的常驻；② 打开下面这条自查命令确认零残留。",
+    fate:"LaunchAgent / 缓存 / 日志三处有<b>自动清理</b>，并有验收测试断言零残留",ok:"复制自查命令",k:"gan",toast:"自查命令已复制"}),
+  "m-quit-self":null
+};
+let curModalKey=null;
+function openModal(key){
+  const b=MODALS[key];if(!b)return;
+  curModalKey=key;
+  const m=b();const el=document.getElementById("modal");
+  el.className="modal"+(m.elder?" elder":"");
+  const stepbar=m.steps===3?`<div class="mstep"><span class="stc done">① 看清单</span><span class="stc cur">② 确认范围</span><span class="stc">③ 执行</span></div>`:"";
+  const list=m.list?`<div class="dlist">${m.list.map(([n,s])=>`<div class="dr"><span>${n}</span><span class="sz">${s}</span></div>`).join("")}</div>`:"";
+  const ck=m.steps===3?`<label class="ckline"><span class="ck" data-act="m-ck"></span><span>我已看清上面 ${m.list.length} 项，确认继续</span></label>`:"";
+  el.innerHTML=`
+    <div class="mic" style="background:var(--${m.c||"canvas"})">${m.ic}</div>${stepbar}
+    <h3>${m.t}</h3>${m.line?`<div class="eline">${m.line}</div>`:`<p>${m.p||""}</p>`}${list}${ck}
+    <div class="fate">${m.fate||""}</div>
+    ${m.elder?`<details><summary>▾ 细节与术语（想看再看，不看不影响操作）</summary><p>${m.detail||""}</p></details>`:""}
+    <div class="acts">${m.elder?"":`<button class="btn btn-ghost" data-act="modal-x">先不动</button>`}
+      <button class="btn btn-${m.k||"gan"} ${m.k==="xi"?"btn-lg":""}" data-act="modal-ok" data-ok="${m.ok}" ${m.steps===3?"disabled":""}>${m.ok}</button></div>`;
+  document.getElementById("modal-ov").classList.add("on");
+}
+function closeModal(){curModalKey=null;document.getElementById("modal-ov").classList.remove("on");}
+
+/* ============ 长任务任务条 ============ */
+let task=null;
+function startTask(kind){
+  const conf={storage:{n:"存储重新编目",hb:["du 白名单目录…","编目到 ~/Library/Logs…","比对上次快照…"],dur:9},
+              guard:{n:"常驻账深读（第 2/15 路）",hb:["launchctl dump 全量读取…","签名校验 12/57…","比对已登记清单…"],dur:8}}[kind];
+  task={...conf,t0:Date.now(),hi:0};clearInterval(task.iv);
+  document.getElementById("tb-name").textContent=conf.n;
+  document.getElementById("taskbar").classList.add("on");
+  task.iv=setInterval(()=>{
+    const el=(Date.now()-task.t0)/1000,p=Math.min(97,el/conf.dur*100);
+    document.getElementById("tb-fill").style.width=p+"%";
+    document.getElementById("tb-time").textContent="已用时 "+el.toFixed(0)+"s";
+    if(el>task.hi*3){document.getElementById("tb-hb").textContent="♥ "+task.hb[Math.min(task.hi,task.hb.length-1)];task.hi++;}
+    if(el>=conf.dur)finishTask();
+  },250);
+}
+function finishTask(cancel){
+  clearInterval(task.iv);document.getElementById("taskbar").classList.remove("on");
+  toast(cancel?"已取消——没有动任何数据，台账不会记未发生的动作":`${task.n} 完成 · 2 项新增可回收（示例） · 新鲜度已刷新`);
+  if(!cancel)document.querySelectorAll(".fresh").forEach(f=>{f.dataset.t="0";tickFresh();});
+  task=null;
+}
+function toast(tx){
+  const t=document.createElement("div");t.className="toast";t.textContent=tx;
+  document.getElementById("toasts").appendChild(t);
+  setTimeout(()=>t.remove(),3600);
+}
+
+/* ============ 渲染调度 ============ */
+function curGroup(){return GROUPS.find(g=>g.id===S.group);}
+function render(){
+  const g=curGroup(),tab=S.tab[g.id];
+  document.getElementById("pg-title").textContent=g.n;
+  document.getElementById("pg-sub").textContent=g.sub;
+  document.getElementById("tabs").innerHTML=g.pages.map(p=>
+    `<button class="tab ${tab===p.id?"on":""}" data-act="tab" data-t="${p.id}">${p.n}</button>`).join("");
+  document.getElementById("nav").innerHTML=`<div class="cap">按你要办的事</div>`+
+    GROUPS.map((x,i)=>`<button class="nitem ${x.id===S.group?"on":""}" data-act="nav" data-g="${x.id}">
+      <span class="ic">${x.ic}</span>${x.n}${x.id==="today"?`<span class="bdg">${FX.todos.length}</span>`:""}
+      ${x.kbd?`<span class="kbd">⌘${x.kbd}</span>`:""}</button>`).join("")+
+    `<div class="foot"><div class="fxnote">本原型全部为<b>示例数据</b>（每张卡右上角有斜体角标）。真实版数据只来自核心 Go，判词只复述不自行判定。</div></div>`;
+  const fn=P[g.id+"_"+tab]||P[g.id]||(()=>"<div class='card'>（占位）</div>");
+  const page=document.getElementById("page");
+  page.innerHTML=fn();
+  page.classList.add("on");
+  document.getElementById("insp").className="insp"+(S.sel[g.id]!=null?" open":"");
+  document.getElementById("insp").innerHTML=inspHTML();
+  const s=document.getElementById("app-search");
+  if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);}
+}
+function selRow(g,i){S.sel[g]= (S.sel[g]===i&&S.group===g)?null:i;S.group=g;render();}
+function gotoPage(g,t,anchor){
+  S.group=g;if(t)S.tab[g]=t;S.sel[g]=null;render();
+  if(anchor!=null){setTimeout(()=>{
+    const row=document.querySelector(`[data-act="row"][data-g="${g}"][data-i="${anchor}"],[data-act="ck"][data-k="s${anchor}"],[data-anchor="${anchor}"]`);
+    if(row){try{row.scrollIntoView({block:"center"})}catch(_){}
+      const tr=row.closest("tr")||row.closest(".clean-item")||row.closest(".setrow");
+      if(tr){tr.classList.add("flash");setTimeout(()=>tr.classList.remove("flash"),1700);}}},80);}
+}
+/* 新鲜度走秒 */
+function tickFresh(){
+  document.querySelectorAll(".fresh").forEach(f=>{let t=+f.dataset.t+1;f.dataset.t=t;
+    const tx=t<60?t+" 秒前实测":t<3600?Math.round(t/60)+" 分钟前实测":Math.round(t/3600)+" 小时前实测";
+    f.textContent=tx;f.className="fresh"+(t>1800?" stale":"");});}
+setInterval(tickFresh,1000);
+
+/* ============ 事件总线 ============ */
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-act]");if(!el)return;
+  const a=el.dataset.act;
+  if(a==="nav"){S.group=el.dataset.g;render();}
+  else if(a==="tab"){S.tab[S.group]=el.dataset.t;render();}
+  else if(a==="goto"){gotoPage(el.dataset.g,el.dataset.t,el.dataset.anchor===""||el.dataset.anchor==null?null:+el.dataset.anchor);}
+  else if(a==="row"){
+    if(el.dataset.g==="storage"&&el.dataset.big!=null){S.sel.storage="b"+el.dataset.big;S.group="storage";render();return;}
+    if(el.dataset.g==="apps"&&el.dataset.n){S.sel.apps=el.dataset.n;S.group="apps";render();return;}
+    if(el.dataset.g==="checkup"&&el.dataset.j){S.sel.checkup=el.dataset.j;S.group="checkup";render();return;}
+    selRow(el.dataset.g,+(el.dataset.i??"-1"));}
+  else if(a==="insp-x"){S.sel[S.group]=null;render();}
+  else if(a==="sort"){const id=el.dataset.tbl,k=el.dataset.k,cur=S.sort[id]||{};
+    S.sort[id]={k,dir:cur.k===k?-cur.dir:1};render();}
+  else if(a==="ck"){if(el.dataset.can==="false")return;const k=el.dataset.k;
+    S.checks.has(k)?S.checks.delete(k):S.checks.add(k);render();}
+  else if(a==="ck-all"){FX.storage.forEach((r,i)=>{if(r.ok)S.checks.add("s"+i)});render();}
+  else if(a==="sw-agent"){const ag=FX.agents[+el.dataset.i];S.agentOn[ag.n]=!S.agentOn[ag.n];
+    if(!S.agentOn[ag.n]){openModal("m-agent-off");S._pendingAgent=ag;}else{toast(`已启回 ${ag.n}（台账已记）`);render();return;}render();}
+  else if(a==="sw-remote"){S.remoteOn=!S.remoteOn;S.remoteStopped=false;
+    if(S.remoteOn)openModal("m-remote-on");else toast("远程服务已关闭，端口不再监听（台账已记）");
+    render();}
+  else if(a==="demo-stop"){if(!S.remoteOn){toast("先打开服务，再体验停服场景");return;}
+    S.remoteStopped=true;S.remoteOn=false;render();toast("（演示）连错 5 次 → 自动停服：开关弹回并写明原因");}
+  else if(a==="sw-demo"){S.demoAuto=!S.demoAuto;toast(S.demoAuto?"合盖保持运行已开启，今晚 23:00 自动解除（台账已记）":"已解除");render();}
+  else if(a==="modal"){openModal(el.dataset.m);}
+  else if(a==="modal-x"||a==="modal-bg"){if(a==="modal-bg"&&e.target.id!=="modal-ov")return;closeModal();}
+  else if(a==="m-ck"){el.classList.toggle("on");
+    document.querySelector("[data-act='modal-ok']").disabled=!el.classList.contains("on");}
+  else if(a==="modal-ok"){
+    const label=el.dataset.ok;
+    /* 反馈对账：弹窗定义了专属 toast（m.toast）就按定义反馈，否则走通用示意文案 */
+    const md=curModalKey&&MODALS[curModalKey]?MODALS[curModalKey]():null;
+    if(S._pendingAgent&&!S.agentOn[S._pendingAgent.n]){S.agentOn[S._pendingAgent.n]=false;S._pendingAgent=null;}
+    closeModal();
+    if(S.group==="procs"&&S.sel.procs!=null&&(label==="退出"||label==="仍要强制退出")){}
+    if(label==="我确认清空"){S.trash=[];toast("废纸篓已清空（台账记了一笔不可回滚动作，含原值清单）");}
+    else toast(label==="好，帮我清"?"已把微信缓存 2.6 GB 移入废纸篓——聊天记录未碰（台账已记）"
+      :md&&md.toast?md.toast:label+"：完成（原型示意，真实版此动作落台账）");
+    render();}
+  else if(a==="task-start"){startTask(el.dataset.task);}
+  else if(a==="task-cancel"){if(task)finishTask(true);}
+  else if(a==="toast"){toast(el.dataset.tx);}
+  else if(a==="copy-src"){toast("出处命令已复制");}
+  else if(a==="reread"){document.querySelectorAll(".fresh").forEach(f=>f.dataset.t="0");tickFresh();toast("已重读核心，全部新鲜度标注已刷新");}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){closeModal();if(S.sel[S.group]!=null){S.sel[S.group]=null;render();}return;}
+  if((e.metaKey||e.ctrlKey)&&e.key==="r"){e.preventDefault();document.querySelector('[data-act="reread"]').click();return;}
+  if((e.metaKey||e.ctrlKey)&&/^[0-9]$/.test(e.key)){e.preventDefault();
+    const idx=e.key==="0"?9:+e.key-1;if(GROUPS[idx]){S.group=GROUPS[idx].id;render();}return;}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    const tbl=document.querySelector(".tbl tbody");if(!tbl)return;
+    const rows=[...tbl.querySelectorAll("tr")];if(!rows.length)return;
+    e.preventDefault();let i=rows.findIndex(r=>r.classList.contains("sel"));
+    i=e.key==="ArrowDown"?Math.min(rows.length-1,i+1):Math.max(0,i<0?0:i-1);
+    rows[i].click();rows[i].scrollIntoView({block:"nearest"});}
+  if(e.key==="Enter"){const sel=document.querySelector(".tbl tbody tr.sel");if(sel){const row=sel;
+    const g=row.dataset.g,i=row.dataset.i;if(g&&i!=null)selRow(g,+i);}}
+});
+/* 输入框搜索不触发全局键盘 */
+document.addEventListener("keydown",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("search"))e.stopPropagation();},true);
+document.addEventListener("input",e=>{
+  if(e.target.id==="app-search"){S.search.apps=e.target.value;
+    const tb=document.querySelector('[data-tbl="apps"] tbody');
+    const rows=FX.apps.filter(r=>!S.search.apps||r.n.includes(S.search.apps));
+    tb.innerHTML=rows.map(r=>`<tr><td><div class="apcell"><span class="apic">${r.ic}</span><b>${r.n}</b></div></td>
+      <td class="mono">${r.v}</td><td class="num">${r.sz}</td><td>${r.used}</td>
+      <td style="font-size:11.5px;color:var(--muted)">${r.resid}</td></tr>`).join("")||`<tr><td colspan="5" style="color:var(--muted)">没有匹配「${esc(S.search.apps)}」的应用</td></tr>`;}
+});
+/* 远程开服确认弹窗（动态注册进 MODALS） */
+MODALS["m-remote-on"]=()=>({ic:"📡",c:"ok-soft",t:"开放局域网连接？",p:"同一 WiFi 下的手机可用浏览器 + 配对码连接。",
+  fate:"<b>不会</b>上云/穿透 · 连错 5 次自动停服 · 每次远程动作落台账",ok:"开放",k:"gan"});
+
+render();
+</script>
+</body>
+</html>

@@ -10,13 +10,19 @@ enum Out<T> {
 // 界面唯一的对外出口：exec 核心，读它的 stdout。
 // 返回码一律不参与判定（S1-a 起就吃过"失败也退 0"的亏），但也不许反过来拿它当依据。
 enum Core {
+    // 核心必须跟壳住在同一 Contents/MacOS 下、并签成同一个 identifier（com.yuhox.steward）。
+    // 放在 Resources/bin 且标识是 a.out 时，辅助功能放行的是管家应用，子进程却读成未放行
+    // （本机 2026-11-15 实测：界面一直提示放行，其实设置里已经勾过了）。
     static func binary() -> String? {
         var cands: [String] = []
-        if let r = Bundle.main.resourceURL {
-            cands.append(r.appendingPathComponent("bin/steward").path)
-        }
         if let e = ProcessInfo.processInfo.environment["STEWARD_CORE"], !e.isEmpty {
             cands.append(e)
+        }
+        if let execDir = Bundle.main.executableURL?.deletingLastPathComponent() {
+            cands.append(execDir.appendingPathComponent("steward").path)
+        }
+        if let r = Bundle.main.resourceURL {
+            cands.append(r.appendingPathComponent("bin/steward").path)
         }
         for dir in (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":") {
             cands.append("\(dir)/steward")
@@ -27,7 +33,7 @@ enum Core {
     /// 跑一次核心，把 stdout 原样带回来；错误信息是给人看的一句话。
     static func run(_ args: [String]) -> Out<String> {
         guard let path = binary() else {
-            return .no("找不到核心二进制（打包里应有 Resources/bin/steward，开发里设 STEWARD_CORE）")
+            return .no("找不到核心二进制（打包里应有 Contents/MacOS/steward，开发里设 STEWARD_CORE）")
         }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)

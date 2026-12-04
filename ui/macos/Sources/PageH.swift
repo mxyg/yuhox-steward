@@ -84,6 +84,8 @@ private struct BadWindowRow: View {
 /// 两者混在同一行文字里就没人多看一眼。
 private struct TrayCellRow: View {
     let t: TrayRow
+    let busy: Bool
+    let onAction: (GroupAction) -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -95,22 +97,45 @@ private struct TrayCellRow: View {
             Text(t.owner).font(Brand.F.label).foregroundColor(Brand.C.gan)
                 .frame(width: 170, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            Text("\(t.kind)｜x=\(t.x) \(t.w)×\(t.h)"
-                 + (t.shape == "一格图标" ? "" : "｜\(t.shape)"))
+            Text(cellMeta)
                 .font(Brand.F.mono).lineSpacing(Brand.L.caption)
                 .foregroundColor(t.shape == "一格图标" ? Brand.C.ink2 : Brand.C.warn)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             Spacer(minLength: 0)
+            if t.hidden {
+                Tap("h-tray-show-\(t.number)", title: "显示", enabled: !busy && !t.key.isEmpty) {
+                    onAction(.trayShow(key: t.key))
+                }
+            } else if t.canHide {
+                Tap("h-tray-hide-\(t.number)", title: "隐藏", enabled: !busy && !t.key.isEmpty) {
+                    onAction(.trayHide(key: t.key))
+                }
+            }
+            if t.canClose {
+                Tap("h-tray-close-\(t.number)", title: "关闭应用", enabled: !busy && !t.key.isEmpty) {
+                    onAction(.trayClose(key: t.key))
+                }
+            }
         }
         .padding(.vertical, 2)
         .overlay(alignment: .bottom) { Divider().foregroundColor(Brand.C.lineSoft) }
+    }
+
+    private var cellMeta: String {
+        var s = "\(t.kind)｜x=\(t.x) \(t.w)×\(t.h)"
+        // 归属名对控制中心一族全是「控制中心」；辅助功能里的短名才分得清哪格是谁。
+        if !t.label.isEmpty && t.label != t.owner { s += "｜\(t.label)" }
+        if t.shape != "一格图标" { s += "｜\(t.shape)" }
+        if t.hidden { s += t.phantom ? "｜已隐藏（这一趟菜单栏上没有它的窗口）" : "｜已隐藏" }
+        return s
     }
 }
 
 struct WindowsPage: View {
     @ObservedObject var model: Model
     let onJump: (String) -> Void
+    let onAction: (GroupAction) -> Void
     @State private var showQuiet = false
     @State private var showAllApps = false
     @State private var showAllCells = false
@@ -222,7 +247,7 @@ struct WindowsPage: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    ForEach(shown) { TrayCellRow(t: $0) }
+                    ForEach(shown) { TrayCellRow(t: $0, busy: model.busy, onAction: onAction) }
                     if !showAllCells && t.items.count > shown.count {
                         Tap("h-tray-all", title: "把剩下 \(t.items.count - shown.count) 格也铺开") {
                             showAllCells = true
@@ -233,6 +258,11 @@ struct WindowsPage: View {
                         .font(Brand.F.caption).lineSpacing(Brand.L.caption)
                         .foregroundColor(t.manageable ? Brand.C.warn : Brand.C.muted)
                         .fixedSize(horizontal: false, vertical: true)
+                    if t.wantsAx {
+                        Tap("h-tray-ax", title: "放行辅助功能", enabled: !model.busy) {
+                            onAction(.trayAllowAX)
+                        }
+                    }
                     Text(t.scope.isEmpty ? "核心没给口径句 —— 查了什么、故意没查什么，界面不知道。"
                                           : "口径：" + t.scope)
                         .font(Brand.F.micro).lineSpacing(Brand.L.caption).foregroundColor(Brand.C.faint)

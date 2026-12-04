@@ -65,6 +65,26 @@ type Item struct {
 	// "/Users/<用户名>/<中文目录>/…/昱弘设备管家" 印出来是 /Users/<用户名>/M-eM^HM^X/...)，
 	// 那种串给人看是噪声，判前缀够用（前缀全是 ASCII）。
 	Exe string `json:"exe,omitempty"`
+
+	// 下面这一组是动手那一半打上去的标记，Build 里全是零值。
+	// Key 是隐藏名单的身份（Exe，没有才用归属名），不是 pid、也不是窗口号。
+	Key       string `json:"key,omitempty"`
+	CanHide   bool   `json:"canHide"`
+	CanClose  bool   `json:"canClose"`
+	HideNote  string `json:"hideNote,omitempty"`
+	CloseNote string `json:"closeNote,omitempty"`
+	Hidden    bool   `json:"hidden"`
+	// Label 是这一格给人看的名字：辅助功能描述里的短名（本机实测「音频和视频控制」「电池」）。
+	// 归属名对控制中心那一族全是「控制中心」，分不出哪格是谁；隐藏时把名字一起记进名单，
+	// 名单里那条才是「藏的是什么」，不是一条只有坐标的影子。
+	Label string `json:"label,omitempty"`
+	// Phantom 表示这一格是从隐藏名单补出来的：这一趟清单里并没有它的窗口
+	// （视频格只在相机使用时才有窗口）。它的矩形是记下的旧位置，
+	// 那个位置今天可能摆着别人家的图标 —— 盖板不许照它盖，界面要照实说「现在不在菜单栏上」。
+	Phantom bool `json:"phantom,omitempty"`
+	// Route 是这一格隐藏走的路线（stash=收纳区 / cover=盖板兜底），
+	// 由 Annotate 从名单带出来。壳按它分工：收纳区的归拖拽，盖板的归盖板。
+	Route string `json:"route,omitempty"`
 }
 
 // Report 是 steward tray --json 的那一份契约。
@@ -91,6 +111,9 @@ type Report struct {
 	// 它由平台那一半填，不是界面自己猜：界面上那颗按钮在不在，看的就是这个字段。
 	Manageable bool   `json:"manageable"`
 	ManageNote string `json:"manageNote"`
+	// AxTrusted 是这一趟辅助功能放没放行。没放行时隐藏按钮不摆，关闭仍可做。
+	AxTrusted   bool `json:"axTrusted"`
+	HiddenCount int  `json:"hiddenCount"`
 
 	// RawTotal 是整张窗口清单几扇。它在这里不是为了好看：
 	// 「一格菜单栏图标都没读到」有两种完全不同的成因 —— 连一份清单都没拿到，

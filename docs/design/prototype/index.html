@@ -1,0 +1,1949 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>昱弘设备管家 · 界面设计稿 v0.2</title>
+<style>
+:root{
+  --navy:#14233C; --navy2:#1A2C4A; --ink:#101B2E; --ink2:#33496B;
+  --muted:#5B6980; --faint:#94A3B8;
+  --line:#E2E8F0; --line2:#CBD5E1; --canvas:#F7F9FC; --sunken:#EEF2F8;
+  --gold:#E8A33D; --gold-ink:#92610D; --gold-soft:#FDF3E3;
+  --ok:#1E9E6A; --warn:#E8730C; --alarm:#C0392B;
+  --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,monospace;
+  --sc:0 1px 2px rgba(16,27,46,.04);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  font:13px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue",sans-serif;
+  color:var(--ink); background:linear-gradient(160deg,#EDF1F7 0%,#DDE5EF 100%);
+  -webkit-font-smoothing:antialiased; overflow:hidden;
+}
+::selection{background:rgba(232,163,61,.28)}
+.win{position:fixed;inset:16px;display:flex;background:var(--canvas);border-radius:14px;overflow:hidden;
+  box-shadow:0 28px 70px rgba(16,27,46,.26),0 0 0 1px rgba(16,27,46,.07)}
+
+/* ── 侧栏 ───────────────────────────────────────────── */
+.side{width:236px;flex:0 0 236px;background:var(--navy);display:flex;flex-direction:column;padding-bottom:8px;overflow:hidden}
+.tl{height:38px;flex:0 0 38px;display:flex;align-items:center;gap:8px;padding:0 14px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:0 0 12px}
+.dot.r{background:#FF5F57}.dot.y{background:#FEBC2E}.dot.g{background:#28C840}
+.dot.ok{background:var(--ok);width:7px;height:7px;flex-basis:7px;border-radius:50%}
+.dot.warn{background:var(--warn);width:7px;height:7px;flex-basis:7px;border-radius:50%}
+.dot.alarm{background:var(--alarm);width:7px;height:7px;flex-basis:7px;border-radius:50%}
+.dot.void{width:7px;height:7px;flex-basis:7px;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.2px var(--faint)}
+.brand{display:flex;gap:9px;align-items:center;padding:2px 16px 12px;color:#E8EDF4}
+.brand svg{width:26px;height:26px;flex:0 0 26px}
+.bt b{display:block;font-size:13px;font-weight:600;letter-spacing:.01em}
+.bt span{display:block;font:9.5px var(--mono);color:#7C8CA6;letter-spacing:.06em;margin-top:2px}
+.devsw{margin:0 12px 6px;display:flex;align-items:center;gap:8px;padding:0 9px;height:32px;border-radius:7px;
+  background:var(--navy2);border:1px solid rgba(255,255,255,.07);color:#DCE5F2;font-size:12px;cursor:pointer;text-align:left}
+.devsw:hover{border-color:rgba(232,163,61,.45)}
+.devsw .dsn{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.devsw svg{width:12px;height:12px;stroke:#7C8CA6;fill:none;stroke-width:1.8}
+nav{flex:1;overflow-y:auto;padding:0 8px 8px}
+nav::-webkit-scrollbar{width:6px}
+nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:3px}
+.grp{font:9.5px var(--mono);letter-spacing:.14em;color:#5E7191;padding:13px 10px 5px}
+.navi{display:flex;align-items:center;gap:9px;padding:0 10px;height:31px;border-radius:7px;color:#B7C4D8;
+  font-size:12.5px;cursor:pointer;position:relative;user-select:none}
+.navi svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.navi:hover{background:rgba(255,255,255,.05);color:#E8EDF4}
+.navi.on{background:var(--navy2);color:#fff}
+.navi.on::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:2px;border-radius:2px;background:var(--gold)}
+.navi .badge{margin-left:auto;font:600 10px var(--mono);background:var(--gold);color:var(--ink);border-radius:8px;padding:1px 5px;line-height:1.4}
+.sfoot{padding:8px 14px 2px;border-top:1px solid rgba(255,255,255,.07);margin:0 8px}
+.sfline{display:flex;justify-content:space-between;font:9.5px var(--mono);color:#5E7191;letter-spacing:.02em}
+
+/* ── 主区 ───────────────────────────────────────────── */
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--canvas)}
+.toolbar{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:14px;padding:0 18px;
+  border-bottom:1px solid var(--line);background:rgba(247,249,252,.92);backdrop-filter:blur(12px)}
+.ttl{font-size:17.5px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.sub{font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+.tools{margin-left:auto;display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.tabs{height:39px;flex:0 0 39px;display:flex;align-items:stretch;gap:1px;padding:0 12px;border-bottom:1px solid var(--line);background:var(--canvas);overflow-x:auto}
+.tabs::-webkit-scrollbar{height:0}
+.tab{padding:0 10px;display:flex;align-items:center;font-size:12.5px;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;user-select:none}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--ink);border-bottom-color:var(--gold);font-weight:500}
+.tab .n{font:9.5px var(--mono);color:var(--faint);margin-left:5px}
+.tabs .right{margin-left:auto;display:flex;align-items:center;gap:6px;padding-left:10px}
+.canvas{flex:1;min-height:0;overflow:auto;padding:16px 18px 26px;position:relative}
+.canvas.flush{padding:0;overflow:hidden}
+.canvas::-webkit-scrollbar{width:9px;height:9px}
+.canvas::-webkit-scrollbar-thumb{background:#D5DEEA;border-radius:5px;border:2px solid var(--canvas)}
+.canvas::-webkit-scrollbar-track{background:transparent}
+.status{height:25px;flex:0 0 25px;display:flex;align-items:center;gap:14px;padding:0 14px;border-top:1px solid var(--line);
+  background:var(--sunken);color:var(--muted);font:10px var(--mono);white-space:nowrap;overflow:hidden}
+.status .grow{margin-left:auto}
+
+/* ── 检查器 ─────────────────────────────────────────── */
+.insp{width:288px;flex:0 0 288px;border-left:1px solid var(--line);background:#fff;overflow-y:auto;padding:0 0 16px}
+.insp::-webkit-scrollbar{width:8px}
+.insp::-webkit-scrollbar-thumb{background:#D5DEEA;border-radius:4px}
+.ihd{padding:14px 16px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
+.ihd .k{font:9.5px var(--mono);letter-spacing:.12em;color:var(--faint)}
+.ihd .v{font-size:13px;font-weight:600;margin-top:3px;word-break:break-all}
+.isec{padding:12px 16px;border-bottom:1px solid #F1F5F9}
+.isec h4{margin:0 0 7px;font:9.5px var(--mono);letter-spacing:.12em;color:var(--faint);font-weight:400}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:12px}
+.kv .k{color:var(--muted);flex:0 0 auto}
+.kv .v{color:var(--ink2);text-align:right;word-break:break-word;font-variant-numeric:tabular-nums}
+.kv .v.mono{font-family:var(--mono);font-size:11px}
+.srcbox{font:10.5px/1.7 var(--mono);color:var(--ink2);background:var(--sunken);border:1px solid var(--line);border-radius:6px;padding:8px 9px;word-break:break-all}
+.iempty{padding:40px 20px;text-align:center;color:var(--faint);font-size:11.5px;line-height:1.9}
+
+/* ── 通用组件 ───────────────────────────────────────── */
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lede{font-size:12.5px;line-height:1.75;color:var(--muted);margin:0 0 14px;max-width:860px}
+.lede b{color:var(--ink);font-weight:600}
+.grid{display:grid;gap:13px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.split{display:grid;grid-template-columns:1.55fr 1fr;gap:13px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 15px;box-shadow:var(--sc)}
+.card.tight{padding:0;overflow:hidden}
+.card h3{margin:0 0 10px;font-size:12.5px;font-weight:600;color:#1F3557;display:flex;align-items:center;gap:7px}
+.card h3 .r{margin-left:auto;font:10px var(--mono);color:var(--faint);font-weight:400}
+.card .note{font-size:11.5px;line-height:1.8;color:var(--muted);margin:8px 0 0}
+.card .note.tight{margin-top:4px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--sc)}
+.tile .l{font-size:10.5px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.tile .v{font:600 23px var(--mono);letter-spacing:-.02em;margin:4px 0 2px;color:var(--ink)}
+.tile .v small{font-size:11px;font-weight:400;color:var(--muted);margin-left:2px;letter-spacing:0}
+.tile .n{font-size:10.5px;color:var(--faint);line-height:1.6}
+.bar{height:4px;background:var(--sunken);border-radius:3px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:#1F3557;border-radius:3px}
+.bar i.gold{background:var(--gold)}.bar i.warn{background:var(--warn)}.bar i.alarm{background:var(--alarm)}
+.sp{width:100%;height:34px;display:block;overflow:visible}
+
+.btn{height:26px;padding:0 10px;border-radius:6px;border:1px solid var(--line2);background:#fff;color:var(--ink2);
+  font:12px -apple-system,"PingFang SC",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.btn:hover{background:#FBFCFE;border-color:#B7C6DA}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:500}
+.btn.primary:hover{background:#F0AC47}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--sunken);color:var(--ink)}
+.btn.danger{color:var(--alarm);border-color:#E7C3BF}
+.btn.danger:hover{background:#FDF2F1}
+.btn.sm{height:22px;padding:0 8px;font-size:11px}
+.btn:disabled{opacity:.42;cursor:not-allowed;background:#fff}
+.btn .k{font:9.5px var(--mono);color:var(--faint);margin-left:3px}
+.searchbtn{height:26px;padding:0 9px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--faint);
+  font:11.5px -apple-system,sans-serif;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.searchbtn:hover{border-color:var(--line2);color:var(--muted)}
+.searchbtn .k{font:9.5px var(--mono);border:1px solid var(--line);border-radius:3px;padding:0 3px;color:var(--faint)}
+.iconbtn{width:26px;height:26px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center}
+.iconbtn:hover{background:var(--sunken);color:var(--ink)}
+.iconbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+.chip{display:inline-flex;align-items:center;gap:4px;font:10px var(--mono);padding:1px 5px;border-radius:4px;
+  background:var(--sunken);color:var(--muted);border:1px solid var(--line);white-space:nowrap;line-height:1.5}
+.chip.ok{background:#EDF8F3;color:#14724F;border-color:#C9E8DA}
+.chip.warn{background:#FFF6EC;color:#9A4A05;border-color:#FADDBC}
+.chip.alarm{background:#FDF2F1;color:#9C2E23;border-color:#F0CFCB}
+.chip.gold{background:var(--gold-soft);color:var(--gold-ink);border-color:#F3DDB6}
+.chip.ghost{background:transparent;color:var(--faint);border-style:dashed}
+.chip.plain{background:#fff}
+.sw{width:31px;height:18px;border-radius:10px;background:var(--line2);position:relative;cursor:pointer;flex:0 0 31px;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.22);transition:left .15s}
+.sw.on{background:var(--gold)}.sw.on::after{left:15px}
+.sw.off{background:#DFE6F0}
+.sw.dis{opacity:.45;cursor:not-allowed}
+.cb{width:13px;height:13px;border-radius:3px;border:1px solid var(--line2);background:#fff;display:inline-block;vertical-align:-2px;cursor:pointer}
+.cb.on{background:var(--gold);border-color:var(--gold);position:relative}
+.cb.on::after{content:"";position:absolute;left:3.5px;top:1px;width:4px;height:7px;border:1.6px solid var(--ink);border-top:0;border-left:0;transform:rotate(42deg)}
+
+.tw{overflow:auto;max-width:100%}
+.tw::-webkit-scrollbar{height:8px;width:8px}
+.tw::-webkit-scrollbar-thumb{background:#D5DEEA;border-radius:4px}
+.tb{width:100%;border-collapse:separate;border-spacing:0;font-size:12.5px}
+.tb th{position:sticky;top:0;z-index:1;background:#FBFCFE;font:10px var(--mono);color:var(--faint);text-align:left;
+  padding:7px 9px;border-bottom:1px solid var(--line);font-weight:400;letter-spacing:.05em;white-space:nowrap}
+.tb td{padding:0 9px;height:33px;border-bottom:1px solid #F1F5F9;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:420px}
+.tb tbody tr{cursor:default}
+.tb tbody tr:hover td{background:#F8FAFD}
+.tb tbody tr.on td{background:var(--gold-soft)}
+.tb tbody tr.on td:first-child{box-shadow:inset 2px 0 0 var(--gold)}
+.tb .num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px}
+.tb .dim{color:var(--faint)}
+.tb .name{color:var(--ink);font-weight:500}
+.tb tr.sub td{background:#FBFCFE;height:30px}
+.tb .ind{display:inline-block;width:14px;height:1px;background:var(--line2);vertical-align:3px;margin-right:6px}
+
+.banner{display:flex;gap:9px;padding:10px 12px;border-radius:8px;font-size:12px;line-height:1.75;margin-bottom:13px;border:1px solid}
+.banner .bd{flex:1}
+.banner b{font-weight:600}
+.banner.info{background:#F2F6FB;border-color:#DCE6F2;color:var(--ink2)}
+.banner.warn{background:#FFF8EF;border-color:#F7DFC2;color:#7C3A06}
+.banner.alarm{background:#FDF3F2;border-color:#F2D3CF;color:#8E2A20}
+.banner .btns{display:flex;gap:6px;margin-top:8px}
+.banner svg{width:15px;height:15px;flex:0 0 15px;margin-top:2px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid #F1F5F9;font-size:12.5px}
+.li:last-child{border-bottom:0}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-weight:500;color:var(--ink);font-size:12.5px}
+.li .t span{display:block;color:var(--muted);font-size:11px;margin-top:1px;line-height:1.55}
+.li .a{flex:0 0 auto;display:flex;gap:6px;align-items:center}
+.seg{display:inline-flex;background:var(--sunken);border:1px solid var(--line);border-radius:7px;padding:2px}
+.seg b{padding:3px 9px;border-radius:5px;font-size:11.5px;font-weight:400;color:var(--muted);cursor:pointer}
+.seg b.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(16,27,46,.08)}
+.blank{padding:26px 18px;text-align:center;color:var(--faint);font-size:11.5px;line-height:1.9}
+.blank b{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-bottom:3px}
+
+/* 远程 */
+.rwrap{display:flex;height:100%;min-height:0}
+.rrail{width:220px;flex:0 0 220px;border-right:1px solid var(--line);background:#fff;display:flex;flex-direction:column;min-height:0}
+.rrail .hd{padding:12px 12px 8px;border-bottom:1px solid #F1F5F9}
+.rrail .hd .q{height:26px;border:1px solid var(--line);border-radius:6px;display:flex;align-items:center;gap:6px;padding:0 8px;color:var(--faint);font-size:11.5px;background:#FBFCFE}
+.rrail .hd .q svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+.rlist{flex:1;overflow:auto;padding:6px}
+.rgrp{font:9.5px var(--mono);letter-spacing:.12em;color:var(--faint);padding:9px 8px 4px}
+.rdev{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:7px;cursor:pointer}
+.rdev:hover{background:#F7F9FC}
+.rdev.on{background:var(--gold-soft)}
+.rdev .av{width:26px;height:26px;border-radius:7px;background:var(--sunken);display:grid;place-items:center;flex:0 0 26px;color:#64748B}
+.rdev .av svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6}
+.rdev .nm{flex:1;min-width:0}
+.rdev .nm b{display:block;font-size:12px;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdev .nm span{display:block;font-size:10px;color:var(--faint);font-family:var(--mono)}
+.rwork{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--canvas)}
+.rhead{padding:13px 18px 11px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:12px}
+.rhead .nm{font-size:15px;font-weight:600}
+.rhead .meta{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.rhead .acts{margin-left:auto;display:flex;gap:6px}
+.rbody{flex:1;overflow:auto;padding:14px 18px 22px}
+.dcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:12px}
+.dcard{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 14px;cursor:pointer;box-shadow:var(--sc);position:relative}
+.dcard:hover{border-color:#B9C8DC;box-shadow:0 4px 14px rgba(16,27,46,.07)}
+.dcard .top{display:flex;align-items:flex-start;gap:8px}
+.dcard .nm{font-size:13px;font-weight:600;color:var(--ink)}
+.dcard .md{font:10.5px var(--mono);color:var(--faint);margin-top:2px}
+.dcard .ip{font:10px var(--mono);color:var(--muted);margin-top:10px}
+.dcard .m3{display:flex;gap:12px;margin-top:9px}
+.dcard .m3 div{font-size:10px;color:var(--faint)}
+.dcard .m3 b{display:block;font:600 14px var(--mono);color:var(--ink2);margin-top:1px}
+.dcard.off{opacity:.66;background:#FBFCFE}
+.viewer{border:1px solid #1E293B;border-radius:10px;overflow:hidden;background:#0B1220;box-shadow:0 10px 28px rgba(11,18,32,.2)}
+.vbar{height:36px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#111C2E;color:#C7D4E6;font-size:11px;border-bottom:1px solid #1E293B;overflow-x:auto;white-space:nowrap;flex:0 0 36px}
+.vbar::-webkit-scrollbar{height:0}
+.vbar .sep{width:1px;height:16px;background:#22304A;margin:0 2px}
+.vbar .r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.vchip{border:1px solid #2A3A57;border-radius:5px;padding:2px 6px;font-size:10.5px;color:#9FB0C9;cursor:pointer;flex:0 0 auto;white-space:nowrap}
+.vchip.on{background:rgba(232,163,61,.14);border-color:rgba(232,163,61,.5);color:#F2C886}
+.vscreen{position:relative;aspect-ratio:16/9.6;background:radial-gradient(120% 90% at 30% 10%,#28405F 0%,#16243A 55%,#0B1220 100%);overflow:hidden}
+.menubar{height:22px;background:rgba(11,18,32,.55);display:flex;align-items:center;gap:14px;padding:0 12px;color:#DCE5F2;font-size:10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.menubar .right{margin-left:auto;display:flex;gap:12px;color:#9FB0C9}
+.fwin{position:absolute;left:7%;top:16%;width:52%;border-radius:8px;background:#F7F9FC;box-shadow:0 22px 50px rgba(0,0,0,.45);overflow:hidden}
+.fwin .fb{height:20px;background:#E9EEF6;display:flex;align-items:center;gap:4px;padding:0 7px}
+.fwin .fb i{width:6px;height:6px;border-radius:50%;background:#C9D4E3}
+.fwin .fc{padding:12px}
+.fwin .fc .ln{height:6px;border-radius:3px;background:#DCE4EF;margin-bottom:6px}
+.fwin .fc .ln.s{width:60%}.fwin .fc .ln.m{width:80%}
+.cursor{position:absolute;left:56%;top:64%;width:16px;height:20px}
+.dock{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:6px;padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px)}
+.dock i{width:22px;height:22px;border-radius:6px;background:rgba(255,255,255,.35)}
+.vfoot{height:28px;display:flex;align-items:center;gap:14px;padding:0 11px;background:#111C2E;color:#7F93B0;font:10px var(--mono);border-top:1px solid #1E293B;overflow-x:auto;white-space:nowrap}
+.files{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.fpane{border-right:1px solid var(--line);min-height:0}
+.fpane:last-child{border-right:0}
+.fhd{height:32px;display:flex;align-items:center;gap:7px;padding:0 10px;background:#FBFCFE;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.fhd b{font-weight:600;color:var(--ink);font-size:11.5px}
+.frow{display:flex;align-items:center;gap:8px;padding:0 10px;height:29px;font-size:12px;border-bottom:1px solid #F4F7FB;cursor:default}
+.frow:hover{background:#F8FAFD}
+.frow .ic{width:14px;height:14px;stroke:#8FA1B8;fill:none;stroke-width:1.5}
+.frow .sz{margin-left:auto;font:10.5px var(--mono);color:var(--faint)}
+.term{background:#0B1220;border:1px solid #1E293B;border-radius:9px;overflow:hidden}
+.term .th{height:31px;display:flex;align-items:center;gap:0;background:#111C2E;border-bottom:1px solid #1E293B;padding:0 8px}
+.term .th b{font:10.5px var(--mono);color:#C7D4E6;padding:5px 9px;border-radius:4px;font-weight:400}
+.term .th b.on{background:#1B2940;color:#F2C886}
+.term pre{margin:0;padding:13px 14px;color:#C9D6E8;font:11.5px/1.85 var(--mono);min-height:280px;white-space:pre-wrap}
+.term .g{color:#6FD3A1}.term .y{color:#F2C886}.term .b{color:#7FB3F2}.term .d{color:#6B7F9C}
+.cam{background:#0B1220;border:1px solid #1E293B;border-radius:10px;overflow:hidden}
+.cam .cprev{aspect-ratio:16/9;background:radial-gradient(80% 80% at 50% 40%,#243654 0%,#101B2E 70%);display:grid;place-items:center;position:relative}
+.cam .cprev .ring{width:160px;height:160px;border-radius:50%;border:1px dashed rgba(255,255,255,.18);display:grid;place-items:center;color:#5E7191;font:10px var(--mono)}
+.cam .cprev .live{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:5px;font:9.5px var(--mono);color:#F0A8A0}
+.cam .cprev .live i{width:6px;height:6px;border-radius:50%;background:#C0392B}
+.actgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.act{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;cursor:pointer}
+.act:hover{border-color:#B9C8DC;background:#FBFCFE}
+.act b{display:block;font-size:12px;color:var(--ink);font-weight:500}
+.act span{display:block;font-size:10px;color:var(--faint);margin-top:3px;line-height:1.5}
+.act.dis{opacity:.55;cursor:not-allowed}
+.tline{position:relative;padding-left:16px}
+.tline::before{content:"";position:absolute;left:4px;top:5px;bottom:5px;width:1px;background:var(--line)}
+.tli{position:relative;padding:0 0 13px}
+.tli::before{content:"";position:absolute;left:-15px;top:5px;width:7px;height:7px;border-radius:50%;background:#fff;border:1.5px solid var(--line2)}
+.tli.ok::before{border-color:var(--ok);background:var(--ok)}
+.tli.warn::before{border-color:var(--warn);background:var(--warn)}
+.tli.alarm::before{border-color:var(--alarm);background:var(--alarm)}
+.tli b{font-size:12px;font-weight:500;color:var(--ink)}
+.tli span{display:block;font-size:11px;color:var(--muted);margin-top:1px;line-height:1.6}
+.tli .tm{font:9.5px var(--mono);color:var(--faint);margin-top:2px}
+
+.overlay{position:fixed;inset:0;background:rgba(16,27,46,.34);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:60}
+.overlay.on{display:flex}
+.palette{margin-top:110px;width:580px;max-width:calc(100vw - 40px);background:#fff;border-radius:12px;overflow:hidden;
+  box-shadow:0 30px 70px rgba(16,27,46,.35),0 0 0 1px rgba(16,27,46,.08)}
+.palette .pi{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.palette .pi svg{width:17px;height:17px;stroke:var(--faint);fill:none;stroke-width:1.7}
+.palette input{flex:1;border:0;outline:0;font-size:15px;background:transparent;color:var(--ink)}
+.palette input::placeholder{color:var(--faint)}
+.palette .pl{max-height:380px;overflow:auto;padding:6px}
+.pgrp{font:9.5px var(--mono);letter-spacing:.12em;color:var(--faint);padding:8px 10px 4px}
+.pitem{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:6px;font-size:12.5px;cursor:pointer;color:var(--ink2)}
+.pitem:hover,.pitem.on{background:var(--gold-soft);color:var(--ink)}
+.pitem .k{margin-left:auto;font:9.5px var(--mono);color:var(--faint)}
+.pfoot{border-top:1px solid var(--line);padding:8px 14px;display:flex;gap:14px;font:9.5px var(--mono);color:var(--faint);background:#FBFCFE}
+.sheet{margin-top:90px;width:520px;max-width:calc(100vw - 40px);background:#fff;border-radius:12px;overflow:hidden;
+  box-shadow:0 30px 70px rgba(16,27,46,.35),0 0 0 1px rgba(16,27,46,.08)}
+.sheet .sh{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.sheet .sh h3{margin:0;font-size:14px;font-weight:600}
+.sheet .sh p{margin:5px 0 0;font-size:11.5px;color:var(--muted);line-height:1.7}
+.sheet .sc{padding:16px 18px}
+.sheet .sf{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#FBFCFE}
+.code{display:flex;gap:7px;justify-content:center;margin:6px 0 4px}
+.code b{width:38px;height:46px;border-radius:8px;background:var(--sunken);border:1px solid var(--line);display:grid;place-items:center;font:600 20px var(--mono);color:var(--ink)}
+.wordpair{display:flex;gap:6px;justify-content:center;margin:8px 0}
+.wordpair span{font:11px var(--mono);background:var(--gold-soft);border:1px solid #F3DDB6;color:var(--gold-ink);padding:3px 7px;border-radius:5px}
+.permrow{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #F1F5F9;font-size:12px}
+.permrow:last-child{border-bottom:0}
+.permrow .t{flex:1}
+.permrow .t b{display:block;font-weight:500;color:var(--ink)}
+.permrow .t span{display:block;font-size:10.5px;color:var(--faint);margin-top:1px;line-height:1.55}
+
+@media (max-width:1240px){
+  .insp{display:none}
+  .side{width:216px;flex-basis:216px}
+  .win{inset:0;border-radius:0}
+}
+@media (max-width:900px){
+  .sub{max-width:300px}
+  .actgrid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="win">
+  <aside class="side">
+    <div class="tl"><i class="dot r"></i><i class="dot y"></i><i class="dot g"></i></div>
+    <div class="brand">
+      <svg viewBox="0 0 26 26"><rect width="26" height="26" rx="7" fill="#E8A33D"/><path d="M7 17.5V9l6 4.6L19 9v8.5" fill="none" stroke="#101B2E" stroke-width="2.1" stroke-linejoin="round"/></svg>
+      <div class="bt"><b>昱弘设备管家</b><span>STEWARD 0.2 · 设计稿</span></div>
+    </div>
+    <button class="devsw" onclick="openPalette()">
+      <i class="dot ok"></i><span class="dsn" id="devsw">本机 · MacBook Pro 16</span>
+      <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg>
+    </button>
+    <nav id="nav"></nav>
+    <div class="sfoot"><div class="sfline"><span>数据只落本机</span><span>M4 MAX</span></div></div>
+  </aside>
+
+  <main class="main">
+    <header class="toolbar">
+      <div style="min-width:0"><div class="ttl" id="ttl"></div><div class="sub" id="sub"></div></div>
+      <div class="tools" id="tools"></div>
+    </header>
+    <div class="tabs" id="tabs"></div>
+    <div class="canvas" id="canvas"></div>
+    <footer class="status" id="status"></footer>
+  </main>
+
+  <aside class="insp" id="insp"></aside>
+</div>
+
+<div class="overlay" id="palOverlay" onclick="if(event.target===this)closePalette()">
+  <div class="palette">
+    <div class="pi">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="palInput" placeholder="搜索页面、设备、动作、进程…" oninput="renderPalette()" autocomplete="off">
+      <span class="chip">ESC</span>
+    </div>
+    <div class="pl" id="palList"></div>
+    <div class="pfoot"><span>↑↓ 选择</span><span>⏎ 打开</span><span>⌘K 随时唤起</span><span style="margin-left:auto">只索引本机数据</span></div>
+  </div>
+</div>
+
+<div class="overlay" id="sheetOverlay" onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+/* ─── 图标 ─────────────────────────────────────────── */
+const I = {
+  overview:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/>',
+  runtime:'<path d="M13 2.5 4.5 14H11l-1 7.5L19 10h-6.5l.5-7.5Z"/>',
+  procs:'<path d="M4 6.5h16M4 12h16M4 17.5h9"/>',
+  storage:'<ellipse cx="12" cy="5.8" rx="7.8" ry="2.8"/><path d="M4.2 5.8v6c0 1.6 3.5 2.9 7.8 2.9s7.8-1.3 7.8-2.9v-6"/><path d="M4.2 11.8v6c0 1.6 3.5 2.9 7.8 2.9s7.8-1.3 7.8-2.9v-6"/>',
+  apps:'<rect x="3.2" y="3.2" width="17.6" height="17.6" rx="4"/><path d="M9 9h6v6H9z"/>',
+  network:'<circle cx="12" cy="12" r="8.6"/><path d="M3.4 12h17.2M12 3.4c3 3 3 14.2 0 17.2M12 3.4c-3 3-3 14.2 0 17.2"/>',
+  checkup:'<path d="M3 12.4h3.6l2-6 3.2 11.4 2-5.4H21"/>',
+  hardware:'<rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 2.6v3M14 2.6v3M10 18.4v3M14 18.4v3M2.6 10h3M2.6 14h3M18.4 10h3M18.4 14h3"/>',
+  desktop:'<rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+  security:'<path d="M12 3 5 6v6c0 4.3 2.9 7.8 7 9 4.1-1.2 7-4.7 7-9V6l-7-3Z"/>',
+  remote:'<rect x="2.5" y="4" width="13.5" height="9.5" rx="1.8"/><path d="M6 17.5h6"/><path d="M15.5 14.5 21.5 18l-6 3.5v-7Z"/>',
+  settings:'<path d="M4 7.2h9.4M17.6 7.2H20M4 16.8h3.2M11.4 16.8H20"/><circle cx="15.5" cy="7.2" r="2.2"/><circle cx="9.2" cy="16.8" r="2.2"/>'
+};
+
+/* ─── 数据（夹具，量级取自 M4 Max / macOS 15.6 实测） ─── */
+const MODULES = [
+  {id:'overview', name:'总览', group:'本机', badge:'3'},
+  {id:'runtime', name:'运行与守护', group:''},
+  {id:'procs', name:'进程', group:''},
+  {id:'storage', name:'存储', group:''},
+  {id:'apps', name:'应用', group:''},
+  {id:'network', name:'网络', group:''},
+  {id:'checkup', name:'体检', group:''},
+  {id:'hardware', name:'硬件', group:''},
+  {id:'desktop', name:'桌面与窗口', group:''},
+  {id:'security', name:'安全', group:''},
+  {id:'remote', name:'远程', group:'远程', badge:'3'},
+  {id:'settings', name:'设置', group:'系统'}
+];
+
+const TABS = {
+  runtime:['状态台面','合盖与休眠','常驻核心','动作台账','计划任务'],
+  procs:['活跃应用','全部进程','启动项','后台常驻','残留与孤儿'],
+  storage:['空间地图','大文件','重复文件','缓存与日志','开发垃圾','快照','废纸篓'],
+  apps:['已装应用','卸载与残留','多版本'],
+  network:['实时流量','连接表','端口','DNS 与 hosts','代理与 VPN'],
+  checkup:['结论','判据明细','历史','修复引导'],
+  hardware:['系统信息','电池','存储健康','显示器','外设','唤醒诊断','耗电排行'],
+  desktop:['窗口','显示器排列','菜单栏','剪贴板','快捷键'],
+  security:['总览','系统防线','启动项来源','签名','hosts 与浏览器','查杀说明'],
+  remote:['设备','会话','指令','告警','审计'],
+  settings:['通用','权限','通知','外观与悬浮球','远程被控','数据与隐私','关于']
+};
+const DTABS = ['概览','屏幕','文件','终端','摄像头','指令','告警','审计','权限'];
+
+const META = {
+  overview:{t:'总览', s:'这台机器现在怎么样、有哪几件事要你处理', a:'重新读取'},
+  runtime:{t:'运行与守护', s:'让它别睡、让它跑完自己停', a:'开启合盖保护'},
+  procs:{t:'进程', s:'谁在跑、谁在偷跑、谁该退出', a:'退出所选'},
+  storage:{t:'存储', s:'空间被谁吃了、哪些能安全收回', a:'重新扫描'},
+  apps:{t:'应用', s:'装了什么、卸干净没有', a:'卸载'},
+  network:{t:'网络', s:'谁在连、连到哪、哪个口被占', a:'刷新'},
+  checkup:{t:'体检', s:'为什么卡、该去哪儿修', a:'重新体检'},
+  hardware:{t:'硬件', s:'这台机器本身好不好', a:'复制全部'},
+  desktop:{t:'桌面与窗口', s:'屏幕上的东西乱不乱', a:'刷新'},
+  security:{t:'安全', s:'有没有不对劲的东西', a:'重新检查'},
+  remote:{t:'远程', s:'人在别处，也能看住、管住这台机器', a:'添加设备'},
+  settings:{t:'设置', s:'全局开关与授权', a:'保存'}
+};
+
+const DEVICES = [
+  {id:'mbp16', name:'MacBook Pro 16', model:'M4 Max · 48 GB', ip:'192.168.1.12', local:true, online:true,
+   cpu:24, mem:62, net:'1.2', battery:86, temp:48, lid:'保护中 · 剩 1h46m', group:'工作室', last:'当前设备', caps:['查看','屏幕','文件','终端','摄像头','指令']},
+  {id:'mini', name:'Mac mini', model:'M2 · 16 GB', ip:'192.168.1.21', local:false, online:true,
+   cpu:71, mem:83, net:'8.4', battery:null, temp:63, lid:'未开启', group:'工作室', last:'12 分钟前', caps:['查看','屏幕','指令']},
+  {id:'air', name:'MacBook Air', model:'M1 · 8 GB', ip:'192.168.1.34', local:false, online:true,
+   cpu:8, mem:41, net:'0.04', battery:54, temp:39, lid:'未开启', group:'前台', last:'昨天 18:20', caps:['查看']},
+  {id:'studio', name:'Mac Studio', model:'M2 Ultra · 64 GB', ip:'192.168.1.40', local:false, online:false,
+   cpu:0, mem:0, net:'0', battery:null, temp:null, lid:'—', group:'机房', last:'11 月 24 日 09:12', caps:['查看']}
+];
+
+const S = { mod:'overview', tab:{}, dtab:0, rview:'list', device:'mbp16', sel:null, insp:true };
+
+/* ─── 小工具 ───────────────────────────────────────── */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const mono = v => '<span class="mono">' + v + '</span>';
+const dot = t => '<i class="dot ' + t + '"></i>';
+const chip = (t, c) => '<span class="chip ' + (c||'') + '">' + t + '</span>';
+const cb = (on) => '<span class="cb ' + (on?'on':'') + '" onclick="event.stopPropagation();this.classList.toggle(\'on\')"></span>';
+const btn = (t, c, act, dis) => '<button class="btn ' + (c||'') + '" ' + (dis?'disabled':'') + (act?' onclick="'+act+'"':'') + '>' + t + '</button>';
+const sw = (on, dis) => '<span class="sw ' + (on?'on':'off') + (dis?' dis':'') + '"></span>';
+const card = (title, body, right) => '<section class="card"><h3>' + title + (right?'<span class="r">'+right+'</span>':'') + '</h3>' + body + '</section>';
+const bar = (pct, c) => '<div class="bar"><i class="' + (c||'') + '" style="width:' + Math.min(100,pct) + '%"></i></div>';
+const lede = t => '<p class="lede">' + t + '</p>';
+
+function spark(vals, color, h){
+  color = color || '#1F3557'; h = h || 34;
+  const w = 200, mx = Math.max.apply(null, vals), mn = Math.min.apply(null, vals);
+  const span = (mx - mn) || 1;
+  const pts = vals.map((v,i)=>[i*(w/(vals.length-1)), h-4-((v-mn)/span)*(h-9)]);
+  const d = pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  const area = d + ' L' + w + ' ' + h + ' L0 ' + h + ' Z';
+  return '<svg class="sp" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">'
+    + '<path d="' + area + '" fill="' + color + '" opacity=".06"/>'
+    + '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+
+function table(cols, rows, opt){
+  opt = opt || {};
+  const th = cols.map(c => '<th style="' + (c.w?'width:'+c.w+';':'') + (c.num?'text-align:right;':'') + '">' + c.t + '</th>').join('');
+  const tr = rows.map(r => {
+    const vals = Object.values(r);
+    const tds = cols.map((c, ci) => {
+      const v = c.k !== undefined ? (r[c.k] === undefined ? '' : r[c.k]) : (vals[ci] === undefined ? '' : vals[ci]);
+      return '<td class="' + (c.num?'num ':'') + (c.cls||'') + '">' + v + '</td>';
+    }).join('');
+    return '<tr class="' + (r.cls||'') + '" onclick="pick(this)" ' + (r.act?'data-act="'+r.act+'"':'') + '>' + tds + '</tr>';
+  }).join('');
+  return '<div class="tw"><table class="tb"><thead><tr>' + th + '</tr></thead><tbody>' + tr + '</tbody></table></div>';
+}
+
+function tile(label, value, unit, note, sparkHTML, tone){
+  return '<div class="tile"><div class="l">' + (tone?dot(tone):'') + label + '</div>'
+    + '<div class="v">' + value + (unit?'<small>'+unit+'</small>':'') + '</div>'
+    + (sparkHTML||'') + '<div class="n">' + note + '</div></div>';
+}
+
+function banner(kind, html, btns){
+  const ic = '<svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.1"/><circle cx="12" cy="12" r="9"/></svg>';
+  return '<div class="banner ' + kind + '">' + ic + '<div class="bd">' + html + (btns?'<div class="btns">'+btns+'</div>':'') + '</div></div>';
+}
+
+/* ─── 侧栏 / 工具条 / 标签 ─────────────────────────── */
+function renderNav(){
+  let html = '', lastGroup = null;
+  MODULES.forEach(m => {
+    if (m.group && m.group !== lastGroup) {
+      html += '<div class="grp">' + m.group + '</div>';
+      lastGroup = m.group;
+    }
+    html += '<div class="navi ' + (S.mod===m.id?'on':'') + '" onclick="go(\'' + m.id + '\')">'
+      + '<svg viewBox="0 0 24 24">' + I[m.id] + '</svg><span>' + m.name + '</span>'
+      + (m.badge?'<span class="badge">' + m.badge + '</span>':'') + '</div>';
+  });
+  $('#nav').innerHTML = html;
+}
+
+function renderTools(){
+  const meta = META[S.mod];
+  const extra = (S.mod==='remote' && S.rview==='device')
+    ? btn('断开连接','', "openSheet(dangerSheet('断开与 Mac mini 的会话','正在传输的 2 个文件会中断，对方屏幕上的控制横幅会消失。会话记录会保留在审计里。','断开'))", false)
+    : btn(meta.a, 'primary', "primaryAct()");
+  $('#ttl').textContent = (S.mod==='remote' && S.rview==='device') ? device().name : meta.t;
+  $('#sub').textContent = (S.mod==='remote' && S.rview==='device') ? device().model + ' · ' + device().ip + ' · 局域网直连' : meta.s;
+  $('#tools').innerHTML =
+    '<button class="searchbtn" onclick="openPalette()"><svg viewBox="0 0 24 24" style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>搜索<span class="k">⌘K</span></button>'
+    + '<button class="iconbtn" title="通知"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 1 0-12 0c0 5-1.5 6-1.5 6h15S18 14 18 9Z"/><path d="M10.5 19.5a1.8 1.8 0 0 0 3 0"/></svg></button>'
+    + '<button class="iconbtn" title="检查器 ⌥⌘I" onclick="toggleInsp()"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>'
+    + extra;
+}
+
+function renderTabs(){
+  if (S.mod === 'overview') { $('#tabs').innerHTML = '<div class="tab on">今日</div><div class="tab" onclick="go(\'checkup\')">体检结论</div><div class="tab" onclick="go(\'remote\')">远程设备</div><div class="right" id="tabright"></div>'; return; }
+  if (S.mod === 'remote' && S.rview === 'device') {
+    $('#tabs').innerHTML = DTABS.map((t,i)=>'<div class="tab ' + (S.dtab===i?'on':'') + '" onclick="setDTab(' + i + ')">' + t + '</div>').join('')
+      + '<div class="right"><button class="btn sm ghost" onclick="backToDeviceList()">← 设备列表</button></div>';
+    return;
+  }
+  const list = TABS[S.mod] || [];
+  const cur = S.tab[S.mod] || 0;
+  $('#tabs').innerHTML = list.map((t,i)=>'<div class="tab ' + (cur===i?'on':'') + '" onclick="setTab(' + i + ')">' + t + '</div>').join('')
+    + '<div class="right" id="tabright"></div>';
+}
+
+function setTab(i){ S.tab[S.mod] = i; S.sel = null; render(); }
+function setDTab(i){ S.dtab = i; S.sel = null; render(); }
+function go(mod, tab){
+  S.mod = mod;
+  if (mod === 'remote') S.rview = 'list';
+  if (tab !== undefined && tab !== null) S.tab[mod] = tab;
+  S.sel = null; render();
+}
+function openDevice(id){ S.device = id; S.rview='device'; S.dtab=0; S.mod='remote'; S.sel=null; render(); }
+function backToDeviceList(){ S.rview='list'; S.sel=null; render(); }
+function device(){ return DEVICES.find(d=>d.id===S.device) || DEVICES[0]; }
+
+/* ─── 检查器 ───────────────────────────────────────── */
+function pick(tr){
+  document.querySelectorAll('.tb tr.on').forEach(x=>x.classList.remove('on'));
+  tr.classList.add('on');
+  const tbl = tr.closest('table');
+  const heads = [...tbl.querySelectorAll('th')].map(th=>th.textContent.trim());
+  const cells = [...tr.children].map(td=>td.textContent.trim());
+  S.sel = {heads, cells, act: tr.dataset.act || ''};
+  renderInspector();
+}
+function toggleInsp(){
+  S.insp = !S.insp;
+  const el = $('#insp');
+  el.style.display = S.insp ? '' : 'none';
+  render();
+}
+function renderInspector(){
+  const el = $('#insp');
+  if (!S.insp) { el.style.display='none'; return; }
+  el.style.display='';
+  if (S.mod === 'remote' && S.rview === 'device' && S.dtab === 1) { el.innerHTML = inspScreen(); return; }
+  if (S.mod === 'remote' && S.rview === 'list') { el.innerHTML = inspRemote(); return; }
+  if (!S.sel) {
+    const d = INS_DEFAULT[S.mod] || INS_DEFAULT.default;
+    el.innerHTML = '<div class="ihd"><div class="k">' + d.k + '</div><div class="v">' + d.v + '</div></div>'
+      + '<div class="isec"><h4>实测</h4>' + d.rows.map(r=>'<div class="kv"><span class="k">'+r[0]+'</span><span class="v">'+r[1]+'</span></div>').join('') + '</div>'
+      + '<div class="isec"><h4>出处</h4><div class="srcbox">' + d.src + '</div></div>'
+      + '<div class="isec"><h4>动作</h4>' + d.acts + '</div>'
+      + '<div class="iempty">选中任意一行，这里换成那一行的实测、出处与可执行动作。</div>';
+    return;
+  }
+  const {heads, cells, act} = S.sel;
+  let rows = '';
+  heads.forEach((h,i)=>{ if (cells[i] !== '') rows += '<div class="kv"><span class="k">' + h + '</span><span class="v">' + cells[i] + '</span></div>'; });
+  el.innerHTML = '<div class="ihd"><div class="k">选中行</div><div class="v">' + (cells[0]||cells[1]||'—') + '</div></div>'
+    + '<div class="isec"><h4>实测</h4>' + rows + '</div>'
+    + '<div class="isec"><h4>出处</h4><div class="srcbox">steward ' + (S.mod==='procs'?'procs':S.mod==='storage'?'disk':S.mod==='network'?'net':S.mod==='apps'?'apps':S.mod) + ' --json\n采样 12:30:41 · 耗时 ' + (S.mod==='storage'?'62.8 s':'0.4 s') + '</div></div>'
+    + '<div class="isec"><h4>动作</h4>'
+    + (act ? '<button class="btn" onclick="openSheet(dangerSheet(\''+act+'\',\'这会改变这台机器的状态。执行后会重新读一次系统值，按实测回话。\',\''+act+'\'))">' + act + '</button>'
+           : '<div style="font-size:11.5px;color:var(--faint);line-height:1.8">这一行没有可执行的动作（只读）。<br>需要处置请到对应子页。</div>')
+    + '</div>'
+    + '<div class="isec"><h4>关联</h4><div style="font-size:11.5px;color:var(--muted);line-height:1.8">同一份报告里的其它行，可在表内继续选。</div></div>';
+}
+
+const INS_DEFAULT = {
+  default:{k:'当前页',v:'未选中',rows:[['提示','选中一行查看']],src:'—',acts:'<span style="font-size:11.5px;color:var(--faint)">按行决定</span>'},
+  overview:{k:'这台设备',v:'MacBook Pro 16',rows:[['机型','Mac16,5'],['系统','macOS 15.6 (24G84)'],['常驻核心','已装载 · 运行 6d 4h'],['上次采样','12:30:41']],src:'steward status --json\nsteward stats --json',acts:'<button class="btn" onclick="go(\'runtime\')">去运行</button>'},
+  runtime:{k:'守护状态',v:'合盖保护中',rows:[['SleepDisabled','1（实测）'],['剩余','1 小时 46 分'],['防自动休眠','关'],['还原方式','到期 / 低电量 / 热压力']],src:'pmset -g | grep SleepDisabled\nsteward status --json',acts:'<button class="btn danger" onclick="openSheet(dangerSheet(\'撤下合盖保护\',\'这台机器会恢复合盖休眠；正在跑的远程会话会断。\',\'撤下\'))">撤下保护</button>'},
+  procs:{k:'进程',v:'未选中',rows:[['统计','1321 条'],['最烧 CPU','Xcode 24.3%'],['残留','4 条 · 已登记 2']],src:'ps -axo pid,ppid,pcpu,pmem,comm',acts:'<span style="font-size:11.5px;color:var(--faint)">选中一行后可退出</span>'},
+  storage:{k:'磁盘',v:'494.4 GB · 已用 70%',rows:[['可用','148.2 GB'],['可回收','63.8 GB'],['上次扫描','62.8 s']],src:'du -x -k / · tmutil listlocalsnapshots /',acts:'<button class="btn" onclick="go(\'storage\',3)">去缓存清理</button>'},
+  network:{k:'网络',v:'en0 · 在线',rows:[['连接','91 条'],['绑网卡端口','30 个'],['DNS','192.168.1.1']],src:'netstat -anv · lsof -nP -iTCP -sTCP:LISTEN',acts:'<span style="font-size:11.5px;color:var(--faint)">只读页</span>'},
+  apps:{k:'应用',v:'150 个',rows:[['总占用','148.3 GB'],['有残留','23 个'],['多版本','3 组']],src:'mdfind kMDItemContentType == com.apple.application-bundle',acts:'<span style="font-size:11.5px;color:var(--faint)">选中一行后可卸载</span>'},
+  checkup:{k:'体检',v:'7 条判据',rows:[['要紧','1'],['正常','5'],['读不到','1'],['用时','2.1 s']],src:'steward check --json',acts:'<button class="btn" onclick="go(\'checkup\',0)">看结论</button>'},
+  hardware:{k:'硬件',v:'118 条事实',rows:[['芯片','Apple M4 Max'],['内存','48 GB'],['电池健康','89%'],['读取耗时','17 s']],src:'system_profiler SPHardwareDataType\nsystem_profiler SPPowerDataType',acts:'<button class="btn" onclick="copyAll()">复制全部</button>'},
+  desktop:{k:'窗口',v:'47 扇窗',rows:[['屏外','1 扇'],['画不出','0 扇'],['显示器','1 块']],src:'CGWindowListCopyWindowInfo',acts:'<span style="font-size:11.5px;color:var(--faint)">只读页</span>'},
+  security:{k:'安全',v:'15 格',rows:[['要紧','5'],['正常','7'],['读不到','3']],src:'steward security --json',acts:'<button class="btn" onclick="go(\'security\',1)">看系统防线</button>'},
+  settings:{k:'设置',v:'权限中心',rows:[['屏幕录制','已授权'],['辅助功能','未授权'],['本地网络','已授权']],src:'tccutil · 系统设置 > 隐私与安全性',acts:'<button class="btn" onclick="go(\'settings\',1)">去权限</button>'}
+};
+
+/* ─── 命令面板 ─────────────────────────────────────── */
+const PAL = [
+  {g:'页面', n:'总览', k:'⌘1', act:"go('overview')"},
+  {g:'页面', n:'运行与守护 · 合盖与休眠', k:'⌘2', act:"go('runtime',1)"},
+  {g:'页面', n:'进程 · 启动项', k:'⌘3', act:"go('procs',2)"},
+  {g:'页面', n:'存储 · 开发垃圾', k:'⌘4', act:"go('storage',4)"},
+  {g:'页面', n:'网络 · 端口', k:'⌘5', act:"go('network',2)"},
+  {g:'页面', n:'体检 · 结论', k:'⌘6', act:"go('checkup',0)"},
+  {g:'页面', n:'安全 · 总览', k:'⌘7', act:"go('security',0)"},
+  {g:'页面', n:'远程 · 设备', k:'⌘8', act:"go('remote',0)"},
+  {g:'页面', n:'设置 · 权限', k:'⌘9', act:"go('settings',1)"},
+  {g:'设备', n:'Mac mini · 192.168.1.21 · 在线', k:'LAN', act:"openDevice('mini')"},
+  {g:'设备', n:'MacBook Air · 192.168.1.34 · 在线', k:'LAN', act:"openDevice('air')"},
+  {g:'设备', n:'Mac Studio · 192.168.1.40 · 离线', k:'LAN', act:"openDevice('studio')"},
+  {g:'动作', n:'开启合盖保护 1 小时', k:'需授权', act:"go('runtime',1)"},
+  {g:'动作', n:'扫描磁盘空间（约 60 秒）', k:'只读', act:"go('storage',0)"},
+  {g:'动作', n:'配对新设备', k:'远程', act:"openPair()"},
+  {g:'动作', n:'撤销辅助功能授权', k:'系统', act:"go('settings',1)"},
+  {g:'进程', n:'Xcode · 24.3% CPU · pid 4821', k:'本机', act:"go('procs',0)"},
+  {g:'进程', n:'Google Chrome · 12.1% CPU · 18 个进程', k:'本机', act:"go('procs',0)"}
+];
+function openPalette(){
+  $('#palOverlay').classList.add('on');
+  $('#palInput').value = '';
+  renderPalette();
+  setTimeout(()=>$('#palInput').focus(), 30);
+}
+function closePalette(){ $('#palOverlay').classList.remove('on'); }
+function renderPalette(){
+  const q = ($('#palInput').value || '').trim().toLowerCase();
+  const rows = PAL.filter(p => !q || (p.n + p.g).toLowerCase().includes(q));
+  let html = '', last = '';
+  rows.forEach((p,i)=>{
+    if (p.g !== last) { html += '<div class="pgrp">' + p.g + '</div>'; last = p.g; }
+    html += '<div class="pitem ' + (i===0?'on':'') + '" onclick="closePalette();' + p.act + '">' + p.n + '<span class="k">' + p.k + '</span></div>';
+  });
+  if (!rows.length) html = '<div class="blank"><b>没有匹配</b>试试「屏幕」「端口」「合盖」「Mac mini」</div>';
+  $('#palList').innerHTML = html;
+}
+
+/* ─── Sheet ────────────────────────────────────────── */
+function openSheet(html){ $('#sheet').innerHTML = html; $('#sheetOverlay').classList.add('on'); }
+function closeSheet(){ $('#sheetOverlay').classList.remove('on'); }
+function dangerSheet(title, body, confirm){
+  return '<div class="sh"><h3>' + title + '</h3><p>执行前请确认影响范围。</p></div>'
+    + '<div class="sc"><div style="font-size:12.5px;line-height:1.8;color:var(--ink2)">' + body + '</div>'
+    + '<div class="banner warn" style="margin:14px 0 0"><div class="bd"><b>能撤销吗：</b>能。动作会记进台账，随时可以还原。</div></div></div>'
+    + '<div class="sf"><button class="btn" onclick="closeSheet()">取消</button><button class="btn danger" onclick="closeSheet()">' + confirm + '</button></div>';
+}
+function openPair(){
+  openSheet(
+    '<div class="sh"><h3>配对新设备</h3><p>同一局域网内，输入被控端显示的 6 位配对码。跨网中继未启用。</p></div>'
+    + '<div class="sc">'
+    +   '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">配对码</div>'
+    +   '<div class="code"><b>4</b><b>8</b><b>2</b><b>9</b><b>1</b><b>3</b></div>'
+    +   '<div style="text-align:center;font-size:10.5px;color:var(--faint);margin-bottom:14px">4 分 12 秒后失效 · 可在被控端刷新</div>'
+    +   '<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">两台设备各显示同一组词，核对一致再确认</div>'
+    +   '<div class="wordpair"><span>海风</span><span>铜锁</span><span>青瓦</span><span>长夜</span></div>'
+    +   '<div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">'
+    +     '<div class="permrow"><div class="t"><b>允许查看状态</b><span>CPU、内存、磁盘、守护状态</span></div>' + sw(true) + '</div>'
+    +     '<div class="permrow"><div class="t"><b>允许看屏幕与键鼠控制</b><span>被控端需授予「屏幕录制」与「辅助功能」</span></div>' + sw(false) + '</div>'
+    +     '<div class="permrow"><div class="t"><b>允许文件读写</b><span>受保护目录还需「完全磁盘访问」</span></div>' + sw(false) + '</div>'
+    +     '<div class="permrow"><div class="t"><b>允许终端</b><span>被控端需已开启「远程登录」</span></div>' + sw(false) + '</div>'
+    +   '</div>'
+    + '</div>'
+    + '<div class="sf"><button class="btn" onclick="closeSheet()">取消</button><button class="btn primary" onclick="closeSheet()">配对并连接</button></div>'
+  );
+}
+function copyAll(){ openSheet('<div class="sh"><h3>已复制 118 条硬件事实</h3><p>纯文本，可直接粘进工单。</p></div><div class="sc"><div class="srcbox" style="max-height:180px;overflow:auto">芯片  Apple M4 Max\n内存  48 GB\n机型  Mac16,5\n序列号  C02•••••••\n电池健康  89%（循环 214 次）\n…</div></div><div class="sf"><button class="btn primary" onclick="closeSheet()">好</button></div>'); }
+function primaryAct(){
+  if (S.mod === 'remote') { openPair(); return; }
+  openSheet('<div class="sh"><h3>' + META[S.mod].a + '</h3><p>这一版原型里，按钮只演示反馈，不真的执行。</p></div><div class="sc"><div style="font-size:12.5px;line-height:1.8;color:var(--ink2)">落地后这里会：① 说明影响范围 ② 二次确认 ③ 执行后重新读一次系统值，按实测回话。</div></div><div class="sf"><button class="btn primary" onclick="closeSheet()">知道了</button></div>');
+}
+
+/* ─── 渲染主循环 ───────────────────────────────────── */
+function render(){
+  renderNav(); renderTools(); renderTabs();
+  const c = $('#canvas');
+  c.classList.toggle('flush', S.mod === 'remote');
+  c.innerHTML = (S.mod === 'remote') ? viewRemote() : (VIEWS[S.mod] ? VIEWS[S.mod](S.tab[S.mod] || 0) : '');
+  renderInspector();
+  const readErr = S.mod === 'checkup' ? '1' : (S.mod === 'security' ? '3' : '2');
+  $('#status').innerHTML = '<span>采样 12:30:41</span><span>读不到 ' + readErr + ' 项</span><span>后台任务 0</span><span>核心 v0.2.1（LAN）</span>'
+    + '<span class="grow">设计稿 · 夹具数据 · M4 Max / macOS 15.6</span>';
+  if (S.mod === 'remote') $('#devsw').textContent = '本机 · MacBook Pro 16';
+  else $('#devsw').textContent = '本机 · MacBook Pro 16';
+}
+
+/* 键盘 */
+document.addEventListener('keydown', e=>{
+  const meta = e.metaKey || e.ctrlKey;
+  if (meta && e.key.toLowerCase() === 'k') { e.preventDefault(); openPalette(); return; }
+  if (e.key === 'Escape') { closePalette(); closeSheet(); return; }
+  if (meta && e.key === 'i') { e.preventDefault(); toggleInsp(); return; }
+  if (meta && /^[1-9]$/.test(e.key)) {
+    e.preventDefault();
+    const idx = parseInt(e.key,10) - 1;
+    if (MODULES[idx]) go(MODULES[idx].id);
+  }
+});
+
+/* hash 深链：#模块/子页序号，或 #remote/d/设备id/子页序号 */
+(function(){
+  const h = location.hash.replace('#','').split('/');
+  if (h[0] && MODULES.some(m=>m.id===h[0])) {
+    S.mod = h[0];
+    if (h[0]==='remote' && h[1]==='d') { S.rview='device'; S.device=h[2]||'mbp16'; S.dtab=parseInt(h[3]||'0',10)||0; }
+    else if (h[1]!==undefined && h[1]!=='' && !isNaN(parseInt(h[1],10))) S.tab[h[0]] = parseInt(h[1],10);
+  }
+})();
+/* ─── 视图：总览 / 运行 / 进程 / 存储 ───────────────── */
+const SP_CPU=[31,28,35,42,38,30,26,24,29,33,41,37,28,22,19,23,27,25,21,24];
+const SP_MEM=[58,59,60,61,62,62,63,62,61,62,63,64,63,62,62,62,62,62,62,62];
+const SP_NET=[0.4,0.9,1.6,2.2,1.1,0.7,1.3,2.4,3.1,2.0,1.4,0.9,1.2,1.8,2.6,1.9,1.1,1.4,1.6,1.2];
+const SP_DSK=[30,30,30,30,29,29,29,29,28,28,28,27,27,27,27,26,26,26,25,25];
+
+function notDone(desc, items){
+  return lede(desc)
+    + card('这一页还没有可按的东西',
+      '<div class="note" style="margin-top:0">没做的功能不摆假控件。下面是它将来管什么、排在哪一批。</div>'
+      + '<div class="list" style="margin-top:6px">'
+      + items.map(it=>'<div class="li">' + dot('void') + '<div class="t"><b>' + it[0] + ' ' + chip('未做','ghost') + '</b><span>' + it[1] + '</span></div><div class="a"><span class="mono" style="font-size:10px;color:var(--faint)">' + it[2] + '</span></div></div>').join('')
+      + '</div>');
+}
+
+/* 总览 */
+function vOverview(){
+  return lede('这台机器在<b>正常守护</b>：合盖保护还剩 1 小时 46 分，常驻核心已跑 6 天 4 小时。'
+      + '有 <b>3 件事需要你处理</b>，最要紧的是 3 个常驻服务的内存 7 天涨了 2.4 倍。')
+    + '<div class="grid g4" style="margin-bottom:13px">'
+    +   tile('CPU','24.3','%','8 核 · 负载 2.14', spark(SP_CPU), 'ok')
+    +   tile('内存压力','62','%','52.1 GB / 48 GB 已用', spark(SP_MEM), 'ok')
+    +   tile('磁盘剩余','148.2','GB','30.0% · 低于 15% 才告警', bar(70), 'ok')
+    +   tile('网络','1.2','MB/s','en0 · 上行 86 KB/s', spark(SP_NET), 'ok')
+    + '</div>'
+    + '<div class="split">'
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('需要你处理',
+          '<div class="list">'
+          + '<div class="li">' + dot('alarm') + '<div class="t"><b>3 个常驻服务的内存 7 天涨了 2.4 倍</b><span>PostgresMenuHelper 涨得最快；体检把这条判成「要紧」，其余 5 条正常。</span></div><div class="a"><button class="btn sm" onclick="go(\'procs\',3)">去处理</button></div></div>'
+          + '<div class="li">' + dot('warn') + '<div class="t"><b>应用防火墙关着</b><span>绑定到网卡的 30 个端口对同网段可见。开启后可逐个放行。</span></div><div class="a"><button class="btn sm" onclick="go(\'security\',1)">去处理</button></div></div>'
+          + '<div class="li">' + dot('warn') + '<div class="t"><b>ToDesk 的签名「封好之后被动过」</b><span>它的监听口 5938 还绑在网卡上，来源那一格是空的。</span></div><div class="a"><button class="btn sm" onclick="go(\'security\',3)">去处理</button></div></div>'
+          + '</div>', '3 条')
+    +     card('正在发生',
+          '<div class="tline">'
+          + '<div class="tli ok"><b>合盖保护：已开 2 小时 14 分</b><span>SleepDisabled=1 实测，剩 1 小时 46 分到期；到期、低电量、热压力三条都会自动还原。</span><div class="tm">12:30:41 回读</div></div>'
+          + '<div class="tli ok"><b>远程：3 台设备在线，1 个会话</b><span>本机正在看 Mac mini 的屏幕，已连 42 分钟；MacBook Air 只读查看中。</span><div class="tm">12:28 心跳</div></div>'
+          + '<div class="tli"><b>悬浮性能球：关</b><span>默认不占版面。需要时在设置里打开，球上不给键盘焦点。</span><div class="tm">—</div></div>'
+          + '</div>')
+    +   '</div>'
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('体检', '<div style="display:flex;gap:16px;align-items:baseline">'
+          + '<div><div style="font:600 26px var(--mono)">7</div><div style="font-size:10px;color:var(--faint)">条判据</div></div>'
+          + '<div><div style="font:600 20px var(--mono);color:var(--ok)">5</div><div style="font-size:10px;color:var(--faint)">正常</div></div>'
+          + '<div><div style="font:600 20px var(--mono);color:var(--warn)">1</div><div style="font-size:10px;color:var(--faint)">要紧</div></div>'
+          + '<div><div style="font:600 20px var(--mono);color:var(--faint)">1</div><div style="font-size:10px;color:var(--faint)">读不到</div></div>'
+          + '</div>'
+          + '<div class="note">上次 3 分钟前，用时 2.1 秒。要紧的是「常驻服务内存走势」：3 个服务 7 天涨了 2.4 倍。</div>'
+          + '<div style="margin-top:10px;display:flex;gap:6px">' + btn('看结论','',"go('checkup',0)") + btn('重新体检','primary',"primaryAct()") + '</div>', '2.1 s')
+    +     card('快捷动作',
+          '<div style="display:flex;flex-direction:column;gap:7px">'
+          + '<button class="btn" style="justify-content:space-between" onclick="go(\'runtime\',1)">开启防休眠 15 分钟<span class="mono" style="font-size:9.5px;color:var(--faint)">无需授权</span></button>'
+          + '<button class="btn" style="justify-content:space-between" onclick="go(\'runtime\',1)">合盖保护 1 小时<span class="mono" style="font-size:9.5px;color:var(--faint)">需一次授权</span></button>'
+          + '<button class="btn" style="justify-content:space-between" disabled>跑完自睡<span class="mono" style="font-size:9.5px;color:var(--faint)">未做</span></button>'
+          + '</div>')
+    +   '</div>'
+    + '</div>'
+    + '<div style="margin-top:13px">' + card('最近动作',
+        table([{t:'时间',w:'70px',cls:'mono'},{t:'动作'},{t:'对象'},{t:'结果'},{t:'还原',w:'110px'}],
+          [{ '时间':'12:04','动作':'开启合盖保护','对象':'pmset disablesleep','结果':chip('成功','ok'),'还原':chip('未还原','warn')},
+           { '时间':'11:20','动作':'清理缓存','对象':'4 个 spec · 移入废纸篓','结果':chip('释放 4.2 GB','ok'),'还原':'—'},
+           { '时间':'09:12','动作':'停用启动项','对象':'com.tencent.xinWeChat.helper','结果':chip('成功','ok'),'还原':chip('可还原','')},
+           { '时间':'昨天 22:40','动作':'卸载应用','对象':'ToDesk.app · 150 个里的 1 个','结果':chip('成功','ok'),'还原':'—'}]),
+        '最近 20 条') + '</div>';
+}
+
+/* 运行 */
+function vRuntime(i){
+  if (i === 0) {
+    return lede('合盖保护在生效（实测 <span class="mono">SleepDisabled=1</span>），防自动休眠关着，常驻核心已跑 6 天 4 小时。')
+      + '<div class="grid g4" style="margin-bottom:13px">'
+      +   tile('合盖保护','保护中','','剩 1 小时 46 分到期', '', 'ok')
+      +   tile('防自动休眠','关','','可按需开启 15 分钟 / 1 小时', '', '')
+      +   tile('常驻核心','6d 4h','','LaunchAgent · 最近心跳 2 秒前', '', 'ok')
+      +   tile('负载','24.3','%','8 核 · 最烧的是 Xcode', spark(SP_CPU), 'ok')
+      + '</div>'
+      + '<div class="split">'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('实采详情',
+            '<div class="grid g3" style="margin-bottom:12px">'
+            + '<div><div style="font-size:10.5px;color:var(--muted)">CPU</div><div class="mono" style="font-size:15px;font-weight:600">24.3%</div>' + spark(SP_CPU) + '</div>'
+            + '<div><div style="font-size:10.5px;color:var(--muted)">内存</div><div class="mono" style="font-size:15px;font-weight:600">62% · 29.8 GB</div>' + spark(SP_MEM) + '</div>'
+            + '<div><div style="font-size:10.5px;color:var(--muted)">网速 en0</div><div class="mono" style="font-size:15px;font-weight:600">1.2 / 0.09 MB/s</div>' + spark(SP_NET) + '</div>'
+            + '</div>'
+            + '<div style="font-size:10.5px;color:var(--muted);margin-bottom:5px">谁在烧（ps 前 5 名）</div>'
+            + table([{t:'pid',w:'62px',num:true},{t:'%CPU',w:'64px',num:true},{t:'%MEM',w:'64px',num:true},{t:'名字'}],
+              [{pid:'4821','%CPU':'24.3','%MEM':'2.1','名字':'Xcode' + chip('本人','plain')},
+               {pid:'6233','%CPU':'12.1','%MEM':'8.4','名字':'Google Chrome'},
+               {pid:'7012','%CPU':'6.8','%MEM':'3.2','名字':'com.docker.backend'},
+               {pid:'5510','%CPU':'3.4','%MEM':'1.9','名字':'Figma'},
+               {pid:'8891','%CPU':'0.9','%MEM':'1.2','名字':'Slack'}]), '出处 ps -axo')
+      +     card('三重守卫',
+            '<div class="list">'
+            + '<div class="li">' + dot('ok') + '<div class="t"><b>到期还原</b><span>选 1 小时，到点自己把 SleepDisabled 写回 0，不依赖界面开着。</span></div></div>'
+            + '<div class="li">' + dot('ok') + '<div class="t"><b>低电量还原</b><span>电量低于 20% 且未接电源时自动还原，避免合盖放到没电。</span></div></div>'
+            + '<div class="li">' + dot('ok') + '<div class="t"><b>热压力还原</b><span>系统报热压力时还原并告警，不硬扛。</span></div></div>'
+            + '</div>', '核心判定')
+      +   '</div>'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('最近一次回读',
+            '<div class="kv"><span class="k">命令</span><span class="v mono">pmset -g</span></div>'
+            + '<div class="kv"><span class="k">SleepDisabled</span><span class="v mono">1</span></div>'
+            + '<div class="kv"><span class="k">取值时间</span><span class="v mono">12:30:41</span></div>'
+            + '<div class="kv"><span class="k">与界面一致</span><span class="v">' + chip('一致','ok') + '</span></div>'
+            + '<div class="note">界面只印实测值。标志为 0 时，任何文案都不许出现「保护中」。</div>')
+      +     card('不承诺的事',
+            '<div class="note" style="margin-top:0">不承诺跨重启：重启或待机后开关会显示「未生效，需要重新开启」，不会自己接着保护。'
+            + '合盖长时间满载的热降频表现还没实测，不写进任何对外文案。</div>')
+      +   '</div>'
+      + '</div>';
+  }
+  if (i === 1) {
+    return lede('合盖之后还跑不跑，只看系统里那个标志。现在是 <span class="mono">SleepDisabled=1</span>，剩 1 小时 46 分。')
+      + banner('info', '<b>当前实测：保护中。</b>此次保护从 10:16 开始，到期自动还原；中途低电量或热压力也会还原。')
+      + '<div class="split">'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('合盖保护',
+            '<div style="font-size:11.5px;color:var(--muted);margin-bottom:7px">这一次保护多久</div>'
+            + '<div class="seg" style="margin-bottom:12px"><b onclick="this.parentNode.querySelectorAll(\'b\').forEach(x=>x.classList.remove(\'on\'));this.classList.add(\'on\')">15 分钟</b>'
+            + '<b class="on">1 小时</b><b>4 小时</b><b>不自动还原</b></div>'
+            + '<div style="display:flex;gap:7px">' + btn('撤下保护','danger',"openSheet(dangerSheet('撤下合盖保护','这台机器会恢复合盖休眠；正在跑的远程会话会断。','撤下'))")
+            + btn('重新读一次','',"primaryAct()") + '</div>'
+            + '<div class="note">开启需要一次管理员授权（系统弹窗）。授权只用于写这一个标志，不装常驻服务。</div>', '实测')
+      +     card('最近回读',
+            '<div class="kv"><span class="k">pmset -g</span><span class="v mono">SleepDisabled 1</span></div>'
+            + '<div class="kv"><span class="k">剩余</span><span class="v mono">1:46:12</span></div>'
+            + '<div class="kv"><span class="k">低电量阈值</span><span class="v mono">20%</span></div>'
+            + '<div class="kv"><span class="k">本次动作</span><span class="v">' + chip('已入台账','ok') + '</span></div>')
+      +   '</div>'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('防自动休眠',
+            '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">' + sw(false) + '<span style="font-size:12.5px">当前关着</span></div>'
+            + '<div class="note" style="margin-top:0">走 IOKit 断言，进程一退苹果自己收，崩了也不会留下永不休眠的机器。可选「连屏幕一起保」。</div>'
+            + '<div style="margin-top:10px">' + btn('开启 15 分钟','') + '</div>')
+      +     card('为什么不能跨重启',
+            '<div class="note" style="margin-top:0">写的是系统标志，重启后归 0。我们不装 root 常驻服务去偷改它——'
+            + '那等于在你不知情的时候改系统。重启后这里会老实显示「未生效，需要重新开启」。</div>')
+      +   '</div>'
+      + '</div>';
+  }
+  if (i === 2) {
+    return lede('常驻核心是唯一一直在跑的那一半：它读系统、记台账、守着到期还原。界面关了它也在。')
+      + '<div class="split">'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('装载状态',
+            '<div class="kv"><span class="k">LaunchAgent</span><span class="v mono">com.yuhox.steward.agent</span></div>'
+            + '<div class="kv"><span class="k">状态</span><span class="v">' + chip('已装载 · 运行中','ok') + '</span></div>'
+            + '<div class="kv"><span class="k">版本</span><span class="v mono">0.2.1 (LAN)</span></div>'
+            + '<div class="kv"><span class="k">启动时间</span><span class="v mono">11 月 20 日 08:26</span></div>'
+            + '<div class="kv"><span class="k">已运行</span><span class="v mono">6 天 4 小时</span></div>'
+            + '<div style="margin-top:12px;display:flex;gap:7px">' + btn('卸载常驻核心','danger',"openSheet(dangerSheet('卸载常驻核心','合盖保护的到期还原会失效；已经开着的保护会留在系统里，需要手动撤。','卸载'))")
+            + btn('看日志','') + '</div>')
+      +     card('心跳',
+            '<div class="mono" style="font-size:11px;color:var(--faint);margin-bottom:4px">最近 60 秒 · 每 2 秒一次</div>'
+            + spark([2,2,2,2,2,2,3,2,2,2,2,2,2,2,2,2,2,2,2,2], '#1E9E6A')
+            + '<div class="note">最大间隔 2 秒。超过 30 秒没有心跳，状态栏会转成「核心没在答」。</div>')
+      +   '</div>'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('日志尾 20 行',
+            '<div class="srcbox" style="max-height:300px;overflow:auto">12:30:41 heartbeat ok\n12:30:41 read pmset SleepDisabled=1\n12:30:39 recheck ledger: 1 未还原\n12:28:12 stat stream consumer=ball off\n12:04:07 action lid.on ttl=1h\n11:20:33 action junk.trash bytes=4.2GB\n09:12:00 action bootitem.disable ok</div>')
+      +   '</div>'
+      + '</div>';
+  }
+  if (i === 3) {
+    return lede('这软件动过的每一个系统项都在这儿：什么时候、动了谁、成没成、还原了没有。只读，不能改。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:11px">'
+      + '<div class="seg"><b class="on">全部</b><b>未还原</b><b>失败</b></div>'
+      + '<span style="font-size:11px;color:var(--faint)">共 18 条 · 最近 7 天</span>'
+      + '<span style="margin-left:auto">' + btn('导出 CSV','') + '</span></div>'
+      + card('动作台账',
+        table([{t:'时间',w:'96px',cls:'mono'},{t:'动作',w:'150px'},{t:'对象'},{t:'结果',w:'110px'},{t:'还原',w:'110px'}],
+          [{ '时间':'12:04:07','动作':'合盖保护','对象':'pmset disablesleep=1 · ttl 1h','结果':chip('成功','ok'),'还原':chip('未还原','warn')},
+           { '时间':'11:20:33','动作':'清理缓存','对象':'4 spec · 移入废纸篓 · 4.2 GB','结果':chip('成功','ok'),'还原':'—'},
+           { '时间':'09:12:00','动作':'停用启动项','对象':'com.tencent.xinWeChat.helper','结果':chip('成功','ok'),'还原':chip('可还原','')},
+           { '时间':'昨天 22:40','动作':'卸载应用','对象':'ToDesk.app','结果':chip('成功','ok'),'还原':'—'},
+           { '时间':'昨天 22:41','动作':'回收残留','对象':'~/Library/Application Support/ToDesk','结果':chip('成功','ok'),'还原':'—'},
+           { '时间':'昨天 18:02','动作':'开启防休眠','对象':'IOKit assertion · 15m','结果':chip('已到期',''),'还原':'—'},
+           { '时间':'11 月 24 日','动作':'合盖保护','对象':'pmset disablesleep=1 · ttl 4h','结果':chip('回读不一致','alarm'),'还原':chip('已还原','')}]), '冻结后不可编辑')
+      + banner('info', '失败与回读不一致的行会留在这里，不会自己消失。失败了就是失败了，不写成「部分成功」。');
+  }
+  return notDone('「跑完自己睡」「定时唤醒」「无头渲染」这一批代码里一行都没有。它们要动固件与电源计划，跟合盖保护不是同一类活。',
+    [['跑完自己睡','任务结束、CPU 静置 N 分钟后执行休眠 / 关机 / 睡眠。要先有任务队列。','S1-d'],
+     ['定时唤醒','按计划把机器叫醒跑任务。涉及固件唤醒设置，需要管理员授权。','S1-d'],
+     ['无头渲染','没有显示器时用虚拟显示器跑图形任务。macOS 要走私有 API 或硬件诱骗器。','未排期']]);
+}
+
+/* 进程 */
+function vProcs(i){
+  if (i === 0) {
+    return lede('1321 个进程归成 <b>214 个应用</b>。按 CPU 排前三是 Xcode、Chrome、Docker；其中 2 个应用有残留，1 个说不出来源。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:11px">'
+      + '<div class="seg"><b class="on">按应用归组</b><b>按进程</b></div>'
+      + '<span class="chip">已选 0</span><span style="margin-left:auto"></span>'
+      + btn('优雅退出','', '', true) + btn('强制退出','danger', '', true) + '</div>'
+      + card('活跃应用',
+        table([{t:'',w:'26px'},{t:'应用',w:'210px'},{t:'进程',w:'60px',num:true},{t:'CPU',w:'64px',num:true},{t:'内存',w:'74px',num:true},{t:'主进程',w:'80px'},{t:'状态',w:'110px'}],
+          [{ '':cb(false),'应用':'<span class="name">Xcode</span>','进程':'24','CPU':'24.3','内存':'2.1 GB','主进程':'4821','状态':chip('前台','')},
+           { '':cb(false),'应用':'<span class="name">Google Chrome</span>','进程':'18','CPU':'12.1','内存':'8.4 GB','主进程':'6233','状态':chip('前台','')},
+           { '':cb(false),'应用':'<span class="name">Docker Desktop</span>','进程':'7','CPU':'6.8','内存':'3.2 GB','主进程':'7012','状态':chip('后台','')},
+           { '':cb(false),'应用':'<span class="name">Figma</span>','进程':'6','CPU':'3.4','内存':'1.9 GB','主进程':'5510','状态':chip('前台','')},
+           { '':cb(false),'应用':'<span class="name">Slack</span>','进程':'5','CPU':'0.9','内存':'1.2 GB','主进程':'8891','状态':chip('后台','')},
+           { '':cb(false),'应用':'<span class="name">com.docker.vmnetd</span>','进程':'1','CPU':'0.2','内存':'48 MB','主进程':'7015','状态':chip('常驻','') + chip('系统域','plain')},
+           { '':cb(false),'应用':'<span class="name">ToDesk_Service</span>','进程':'2','CPU':'0.0','内存':'96 MB','主进程':'2210','状态':chip('残留','warn')},
+           { '':cb(false),'应用':'<span class="name">PostgresMenuHelper</span>','进程':'1','CPU':'0.0','内存':'22 MB','主进程':'3302','状态':chip('来源不明','alarm')}]),
+        '1321 条 → 214 组')
+      + banner('info', '<b>两档并排，不许只留优雅退出。</b>优雅退出等它自己收（最多 10 秒）；强制退出立刻断，未保存的东西会丢。选中的是核心判出来的主进程，不是行序第一行。');
+  }
+  if (i === 1) {
+    const row = (name, pid, ppid, cpu, mem, ind, extra) => ({
+      '进程':'<span style="padding-left:' + (ind*16) + 'px">' + (ind?'<span class="ind"></span>':'') + '<span class="name">' + name + '</span>' + (extra||'') + '</span>',
+      'pid':pid, 'ppid':ppid, 'CPU':cpu, '内存':mem, '用户':'liuman', '路径':chip('本人','plain')
+    });
+    return lede('按 ppid 缩进的进程树。前 200 行先出，往下滚继续取；系统进程只给看，不给退。')
+      + '<div style="display:flex;gap:8px;margin-bottom:11px;align-items:center">'
+      + '<div class="searchbtn" style="width:260px;justify-content:flex-start">搜索进程名、pid、路径</div>'
+      + '<span style="font-size:11px;color:var(--faint)">1321 条 · 已按 CPU 排序</span>'
+      + '<span style="margin-left:auto">' + btn('只看本人进程','') + '</span></div>'
+      + card('全部进程',
+        table([{t:'进程',w:'300px'},{t:'pid',w:'70px',num:true},{t:'ppid',w:'70px',num:true},{t:'CPU',w:'60px',num:true},{t:'内存',w:'70px',num:true},{t:'用户',w:'70px'},{t:'归属',w:'70px'}],
+          [row('launchd',1,'0','0.1','12 MB',0,chip('系统','plain')),
+           row('WindowServer',180,'1','4.2','680 MB',1),
+           row('loginwindow',220,'1','0.0','18 MB',1),
+           row('Finder',501,'1','0.4','92 MB',1),
+           row('Xcode',4821,'1','24.3','2.1 GB',1),
+           row('SourceKitService',4890,'4821','8.1','860 MB',2),
+           row('ibtoold',4912,'4821','1.2','210 MB',2),
+           row('Google Chrome',6233,'1','12.1','8.4 GB',1),
+           row('Google Chrome Helper',6301,'6233','6.4','620 MB',2)]), '只读 · 退出动作在检查器')
+      + banner('warn', '系统关键进程（launchd、WindowServer、内核任务）的「退出」永远是灰的，白名单不可被用户清空。');
+  }
+  if (i === 2) {
+    return lede('开机自己起来的东西：用户 LaunchAgents、登录项、用户 crontab 都扫得到。系统域只读——改它要管理员授权，这台机器的 sudo 要密码。')
+      + '<div style="display:flex;gap:8px;margin-bottom:11px;align-items:center">'
+      + '<div class="seg"><b class="on">全部 57</b><b>用户域 41</b><b>系统域 16</b></div>'
+      + '<span style="margin-left:auto">' + btn('刷新','') + '</span></div>'
+      + card('启动项',
+        table([{t:'名称',w:'260px'},{t:'来源',w:'150px'},{t:'域',w:'90px'},{t:'状态',w:'100px'},{t:'启停',w:'60px'}],
+          [{ '名称':'<span class="name">com.yuhox.steward.agent</span>','来源':'LaunchAgents','域':chip('用户','plain'),'状态':chip('已启用','ok'),'启停':sw(true)},
+           { '名称':'<span class="name">ToDesk_Session</span>','来源':'登录项','域':chip('用户','plain'),'状态':chip('已启用','ok'),'启停':sw(true)},
+           { '名称':'<span class="name">com.tencent.xinWeChat.helper</span>','来源':'LaunchAgents','域':chip('用户','plain'),'状态':chip('已停用',''),'启停':sw(false)},
+           { '名称':'<span class="name">com.docker.vmnetd</span>','来源':'LaunchDaemons','域':chip('系统','warn'),'状态':chip('已启用','ok'),'启停':sw(true,true)},
+           { '名称':'<span class="name">com.apple.spotlight.agent</span>','来源':'LaunchAgents','域':chip('系统','warn'),'状态':chip('已启用','ok'),'启停':sw(true,true)},
+           { '名称':'<span class="name">PostgresMenuHelper</span>','来源':'登录项','域':chip('用户','plain'),'状态':chip('已启用','ok'),'启停':sw(true)},
+           { '名称':'<span class="name">user crontab · 3 条</span>','来源':'crontab','域':chip('用户','plain'),'状态':chip('3 条任务',''),'启停':btn('编辑','sm')}]),
+        '57 条')
+      + banner('warn', '停用只动用户域：plist 不删，随时可以启回来。系统域那一列是灰的，点不动，也不假装点得动。');
+  }
+  if (i === 3) {
+    return lede('57 条常驻项里，<b>41 条来自用户域、16 条来自系统域</b>；其中 2 条说不出来自哪一家，内存 7 天涨了 2.4 倍。')
+      + card('后台常驻',
+        table([{t:'常驻项',w:'260px'},{t:'类型',w:'110px'},{t:'在跑',w:'90px'},{t:'内存',w:'80px',num:true},{t:'7 天走势',w:'90px'},{t:'签名',w:'130px'}],
+          [{ '常驻项':'<span class="name">com.yuhox.steward.agent</span>','类型':'LaunchAgent','在跑':chip('是','ok'),'内存':'38 MB','7 天走势':'→ 平稳','签名':chip('已签名','ok')},
+           { '常驻项':'<span class="name">com.docker.vmnetd</span>','类型':'LaunchDaemon','在跑':chip('是','ok'),'内存':'48 MB','7 天走势':'→ 平稳','签名':chip('已签名','ok')},
+           { '常驻项':'<span class="name">ToDesk_Service</span>','类型':'LaunchDaemon','在跑':chip('是','ok'),'内存':'96 MB','7 天走势':'↑ 1.4×','签名':chip('封好后被改','alarm')},
+           { '常驻项':'<span class="name">PostgresMenuHelper</span>','类型':'登录项','在跑':chip('是','ok'),'内存':'22 MB','7 天走势':'↑ 2.4×','签名':chip('无签名','warn')},
+           { '常驻项':'<span class="name">com.apple.SafariBookmarksSyncAgent</span>','类型':'LaunchAgent','在跑':chip('否',''),'内存':'—','7 天走势':'—','签名':chip('苹果','plain')}]),
+        'memory_pressure 采样')
+      + banner('info', '这一页判的是「谁挂着、还在不在跑」，不是苹果那本常驻账。系统给不给常驻项开绿灯，在「安全 · 启动项来源」。');
+  }
+  return lede('这里只报告，不自动杀。已登记过的残留给「回收」，没登记的一律只报告——误杀风险最高的一项。')
+    + '<div class="split">'
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('已登记，可回收（2）',
+          '<div class="list">'
+          + '<div class="li">' + dot('warn') + '<div class="t"><b>ToDesk 残留 · 3 个位置</b><span>~/Library/Application Support/ToDesk · ~/Library/Preferences/com.youqu.todesk.plist · ~/Library/Logs/ToDesk</span></div><div class="a">' + btn('回收','sm',"openSheet(dangerSheet('回收 ToDesk 残留','3 个位置合计 1.2 GB，会移入废纸篓，可以拖回来。','回收'))") + '</div></div>'
+          + '<div class="li">' + dot('warn') + '<div class="t"><b>Xcode 旧版本残留 · 1 个位置</b><span>/Applications/Xcode 15.4.app 已不存在，但 DeviceSupport 还留着 4.1 GB。</span></div><div class="a">' + btn('回收','sm') + '</div></div>'
+          + '</div>', '台账里有')
+    +     card('未登记，只报告（4）',
+          '<div class="list">'
+          + ['PostgresMenuHelper · pid 3302 · 来源目录为空',
+             'code_sign_clone · pid 9120 · 二进制在 /tmp 下',
+             'python3.11 · pid 7712 · 启动命令被截断',
+             'node · pid 8123 · 父进程已退出（孤儿）'].map(t =>
+             '<div class="li">' + dot('void') + '<div class="t"><b>' + t.split(' · ')[0] + '</b><span>' + t.split(' · ').slice(1).join(' · ') + '</span></div><div class="a">' + btn('回收','sm','',true) + '</div></div>').join('')
+          + '</div>', '按钮灰的原因：没登记')
+    +   '</div>'
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('为什么没登记的不能一键收',
+          '<div class="note" style="margin-top:0">登记过＝我们看着它起来的，知道它做什么、能回滚。没登记的一律只报告：'
+          + '杀错一个进程可能带走没保存的活，这个代价比「多留一个进程」大得多。</div>')
+    +     card('孤儿与残留怎么判',
+          '<div class="kv"><span class="k">孤儿</span><span class="v">ppid=1 且不是 LaunchAgent</span></div>'
+          + '<div class="kv"><span class="k">残留</span><span class="v">台账里卸过、盘上还有</span></div>'
+          + '<div class="kv"><span class="k">系统关键</span><span class="v">白名单，永不出现回收</span></div>')
+    +   '</div>'
+    + '</div>';
+}
+
+/* 存储 */
+function vStorage(i){
+  if (i === 0) {
+    const segs = [['系统','58.4','#1F3557'],['应用','92.1','#2E4A73'],['文稿','74.6','#5B7BA6'],['开发','61.3','#E8A33D'],['缓存','28.4','#C0392B'],['快照','12.6','#7C8CA6'],['其他','18.8','#CBD5E1'],['可用','148.2','#EEF2F8']];
+    return lede('磁盘 494.4 GB，已用 <b>346.2 GB（70%）</b>，可安全收回 <b>63.8 GB</b>。上次扫描 62.8 秒（全盘 du）。')
+      + card('空间地图',
+        '<div style="display:flex;height:26px;border-radius:6px;overflow:hidden;border:1px solid var(--line)">'
+        + segs.map(s=>'<div title="' + s[0] + ' ' + s[1] + ' GB" style="width:' + (parseFloat(s[1])/494.4*100).toFixed(2) + '%;background:' + s[2] + '"></div>').join('')
+        + '</div>'
+        + '<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:9px">'
+        + segs.map(s=>'<span style="font-size:10.5px;color:var(--muted)"><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:' + s[2] + ';margin-right:5px"></i>' + s[0] + ' <span class="mono">' + s[1] + ' GB</span></span>').join('')
+        + '</div>', '494.4 GB')
+      + '<div style="margin-top:13px">' + card('按分类',
+        table([{t:'分类',w:'150px'},{t:'占用',w:'100px',num:true},{t:'可回收',w:'100px',num:true},{t:'能不能动'}],
+          [{ '分类':'<span class="name">开发垃圾</span>','占用':'61.3 GB','可回收':'31.2 GB','能不能动':'DerivedData / 模拟器 / 包缓存可动；Archives 与设备数据只报'},
+           { '分类':'<span class="name">缓存与日志</span>','占用':'28.4 GB','可回收':'24.1 GB','能不能动':'用户缓存、系统日志、浏览器缓存可动'},
+           { '分类':'<span class="name">应用</span>','占用':'92.1 GB','可回收':'6.3 GB','能不能动':'卸载残留可回收，应用本体走卸载'},
+           { '分类':'<span class="name">文稿</span>','占用':'74.6 GB','可回收':'2.2 GB','能不能动':'只有重复文件可回收，其余只报'},
+           { '分类':'<span class="name">系统</span>','占用':'58.4 GB','可回收':'—','能不能动':'只读。系统文件不动，删了就是修不完的机器'},
+           { '分类':'<span class="name">本地快照</span>','占用':'12.6 GB','可回收':'—','能不能动':'这一版只列不删（tmutil 删除要单独确认）'}]),
+        '可回收合计 63.8 GB') + '</div>'
+      + banner('info', '扫描 62.8 秒是 du 真走过盘的实测。进这一页不会自动扫，只有按下「重新扫描」才跑，跑的时候顶上有进度与取消。');
+  }
+  if (i === 1) {
+    return lede('按大小排的前 20 个文件。删除一律走废纸篓，能拖回来；系统目录里的文件只显示，不给删。')
+      + '<div style="display:flex;gap:8px;margin-bottom:11px;align-items:center"><span class="chip">前 20 个合计 68.4 GB</span><span style="margin-left:auto">' + btn('在访达中显示','') + btn('移入废纸篓','danger') + '</span></div>'
+      + card('大文件',
+        table([{t:'',w:'26px'},{t:'大小',w:'92px',num:true},{t:'文件',w:'260px'},{t:'位置'},{t:'修改时间',w:'130px'}],
+          [{ '':cb(false),'大小':'18.2 GB','文件':'<span class="name">iOS DeviceSupport · 17.4</span>','位置':'~/Library/Developer/Xcode/iOS DeviceSupport','修改时间':'2026-08-12'},
+           { '':cb(false),'大小':'12.4 GB','文件':'<span class="name">Docker.raw</span>','位置':'~/Library/Containers/com.docker.docker/Data','修改时间':'2026-11-26'},
+           { '':cb(false),'大小':'8.9 GB','文件':'<span class="name">2026 宣传片.fcpbundle</span>','位置':'~/Movies','修改时间':'2026-10-03'},
+           { '':cb(false),'大小':'7.6 GB','文件':'<span class="name">Xcode.app</span>','位置':'/Applications','修改时间':'2026-09-18'},
+           { '':cb(false),'大小':'6.1 GB','文件':'<span class="name">虚拟机 · Windows 11.utm</span>','位置':'~/Documents/VMs','修改时间':'2026-11-02'},
+           { '':cb(false),'大小':'4.8 GB','文件':'<span class="name">com.apple.TimeMachine.2026-11-25</span>','位置':'本地快照','修改时间':'2026-11-25'},
+           { '':cb(false),'大小':'4.1 GB','文件':'<span class="name">Xcode 15.4 DeviceSupport</span>','位置':'~/Library/Developer/Xcode/iOS DeviceSupport','修改时间':'2025-11-30'}]),
+        '只列前 20') ;
+  }
+  if (i === 2) {
+    return lede('按尺寸分组后只比同尺寸的文件，不比内容哈希就下结论的一律不算。共 22 组候选，可回收 2.2 GB。')
+      + card('重复候选',
+        '<div class="list">'
+        + '<div class="li">' + cb(false) + '<div class="t"><b>2026 宣传片-终版.mov × 3</b><span>3.4 GB · 尺寸一致，修改时间差 2 天。删掉 2 份可省 2.3 GB。</span></div><div class="a">' + chip('3 份','warn') + '</div></div>'
+        + '<div class="li" style="padding-left:24px;border-bottom:0"><div class="t" style="font-size:11px;color:var(--muted)">~/Movies/2026 宣传片-终版.mov · 3.4 GB · 11-20 14:02<br>~/Desktop/交付/2026 宣传片-终版.mov · 3.4 GB · 11-22 09:11<br>~/Downloads/2026 宣传片-终版 (1).mov · 3.4 GB · 11-22 09:12</div></div>'
+        + '<div class="li">' + cb(false) + '<div class="t"><b>Xcode_16.1.xip × 2</b><span>2.9 GB · 同尺寸。删 1 份可省 2.9 GB。</span></div><div class="a">' + chip('2 份','warn') + '</div></div>'
+        + '<div class="li">' + cb(false) + '<div class="t"><b>IMG_4821.HEIC 等 12 组图片</b><span>合计 640 MB · 同尺寸同拍摄时间，多半是导出重复。</span></div><div class="a">' + chip('12 组','') + '</div></div>'
+        + '</div>', '22 组 · 2.2 GB')
+      + banner('warn', '「同尺寸」只是候选，不是结论。界面不写「这些一定重复」，只写「疑似」，删之前要你自己看一眼。');
+  }
+  if (i === 3) {
+    return lede('缓存与日志按 spec 分条列：哪条能动、动完影响什么、回收多少，都写清楚。回收一律移入废纸篓。')
+      + '<div style="display:flex;gap:8px;margin-bottom:11px;align-items:center"><span class="chip">已选 4 项 · 24.3 GB</span><span style="margin-left:auto">' + btn('全选可动项','') + btn('移入废纸篓','danger') + '</span></div>'
+      + card('缓存与日志',
+        table([{t:'',w:'26px'},{t:'项目',w:'220px'},{t:'占用',w:'90px',num:true},{t:'影响'},{t:'可动',w:'70px'}],
+          [{ '':cb(true),'项目':'<span class="name">用户缓存</span>','占用':'8.2 GB','影响':'应用首次打开会慢一点，之后自己重建','可动':chip('可动','ok')},
+           { '':cb(true),'项目':'<span class="name">系统与用户日志</span>','占用':'2.1 GB','影响':'排障用的历史日志会少一段','可动':chip('可动','ok')},
+           { '':cb(true),'项目':'<span class="name">Chrome 缓存</span>','占用':'4.6 GB','影响':'网页首次加载变慢','可动':chip('可动','ok')},
+           { '':cb(true),'项目':'<span class="name">Xcode DerivedData</span>','占用':'9.4 GB','影响':'下次编译变慢（增量索引重建）','可动':chip('可动','ok')},
+           { '':cb(false),'项目':'<span class="name">Safari 缓存</span>','占用':'1.2 GB','影响':'网页首次加载变慢','可动':chip('可动','ok')},
+           { '':cb(false),'项目':'<span class="name">系统诊断报告</span>','占用':'340 MB','影响':'崩溃历史会清掉，建议先导出','可动':chip('先导出','warn')}]),
+        '合计 25.5 GB');
+  }
+  if (i === 4) {
+    return lede('开发机最集中的垃圾：Xcode、模拟器、Docker、npm、pip、brew。能动的会标出来，Archives 与设备数据只报——那里面可能有你要交的包。')
+      + card('开发垃圾',
+        table([{t:'类别',w:'230px'},{t:'占用',w:'90px',num:true},{t:'上次使用',w:'110px'},{t:'处置'}],
+          [{ '类别':'<span class="name">Xcode DerivedData</span>','占用':'9.4 GB','上次使用':'今天','处置':btn('移入废纸篓','sm')},
+           { '类别':'<span class="name">Xcode Archives</span>','占用':'12.8 GB','上次使用':'11-18','处置':chip('只报','ghost')},
+           { '类别':'<span class="name">iOS DeviceSupport</span>','占用':'18.2 GB','上次使用':'08-12','处置':chip('只报','ghost')},
+           { '类别':'<span class="name">模拟器缓存</span>','占用':'7.1 GB','上次使用':'11-25','处置':btn('移入废纸篓','sm')},
+           { '类别':'<span class="name">npm 缓存</span>','占用':'3.2 GB','上次使用':'今天','处置':btn('移入废纸篓','sm')},
+           { '类别':'<span class="name">Homebrew 缓存</span>','占用':'2.4 GB','上次使用':'11-21','处置':btn('移入废纸篓','sm')},
+           { '类别':'<span class="name">pip 缓存</span>','占用':'1.1 GB','上次使用':'10-30','处置':btn('移入废纸篓','sm')}]),
+        '合计 54.2 GB · 可动 23.2 GB')
+      + banner('info', 'Archives 里是能直接交出去的 .xcarchive；DeviceSupport 删了要重新从手机抓一遍符号。这两项这一版只报，不替你做决定。');
+  }
+  if (i === 5) {
+    return lede('Time Machine 本地快照 3 个，占 12.6 GB。这一版只列不删——删快照会影响「回到两小时前」这条路。')
+      + card('本地快照',
+        table([{t:'快照',w:'320px'},{t:'时间',w:'170px'},{t:'占用',w:'90px',num:true},{t:'状态',w:'100px'}],
+          [{ '快照':'<span class="name mono">com.apple.TimeMachine.2026-11-26-101500</span>','时间':'今天 10:15','占用':'4.8 GB','状态':chip('最新','ok')},
+           { '快照':'<span class="name mono">com.apple.TimeMachine.2026-11-25-221000</span>','时间':'昨天 22:10','占用':'4.2 GB','状态':chip('保留','')},
+           { '快照':'<span class="name mono">com.apple.TimeMachine.2026-11-25-140000</span>','时间':'昨天 14:00','占用':'3.6 GB','状态':chip('保留','')}]),
+        'tmutil listlocalsnapshots')
+      + '<div style="margin-top:12px">' + btn('复制 tmutil 命令','') + '</div>';
+  }
+  return lede('废纸篓 4.2 GB。回收动作的落点就是这里，所以还能拖回原位。')
+    + '<div class="split">'
+    +   card('废纸篓', '<div style="font:600 28px var(--mono)">4.2 <small style="font-size:12px;font-weight:400;color:var(--muted)">GB</small></div>'
+        + '<div class="note">最近移入 3 项，最早的是 11 月 24 日。清空要单独确认，清了就回不来。</div>'
+        + '<div style="margin-top:10px">' + btn('打开废纸篓','') + btn('清空','danger',"openSheet(dangerSheet('清空废纸篓','4.2 GB 会被永久删除，无法还原。','永久删除'))") + '</div>')
+    +   card('最近移入',
+        '<div class="list">'
+        + '<div class="li"><div class="t"><b>缓存与日志 · 4 个 spec</b><span>11 月 26 日 11:20 · 4.2 GB</span></div></div>'
+        + '<div class="li"><div class="t"><b>ToDesk 残留 · 3 个位置</b><span>11 月 25 日 22:41 · 1.2 GB</span></div></div>'
+        + '<div class="li"><div class="t"><b>重复候选 · 2 份视频</b><span>11 月 24 日 16:02 · 2.3 GB</span></div></div>'
+        + '</div>')
+    + '</div>';
+}
+
+const VIEWS = { overview:vOverview, runtime:vRuntime, procs:vProcs, storage:vStorage };
+
+/* ─── 视图：应用 / 网络 / 体检 / 硬件 / 桌面 / 安全 ─── */
+function vApps(i){
+  if (i === 0) {
+    return lede('清点到 <b>150 个应用</b>，合计 92.1 GB。其中 23 个卸过之后还留着残留，3 组有多版本共存。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:11px">'
+      + '<div class="searchbtn" style="width:240px;justify-content:flex-start">搜索应用名、bundle id</div>'
+      + '<div class="seg"><b class="on">按大小</b><b>按名称</b><b>按最近使用</b></div>'
+      + '<span style="margin-left:auto">' + btn('查残留','') + '</span></div>'
+      + card('已装应用',
+        table([{t:'应用',w:'230px'},{t:'版本',w:'100px'},{t:'大小',w:'86px',num:true},{t:'最近使用',w:'110px'},{t:'签名',w:'110px'},{t:'残留',w:'70px'}],
+          [{ '应用':'<span class="name">Xcode</span>','版本':'16.1','大小':'7.6 GB','最近使用':'今天','签名':chip('已公证','ok'),'残留':'—'},
+           { '应用':'<span class="name">Google Chrome</span>','版本':'131.0','大小':'2.4 GB','最近使用':'今天','签名':chip('已公证','ok'),'残留':'—'},
+           { '应用':'<span class="name">Figma</span>','版本':'124.6','大小':'1.2 GB','最近使用':'今天','签名':chip('已公证','ok'),'残留':'—'},
+           { '应用':'<span class="name">Docker Desktop</span>','版本':'4.35','大小':'1.8 GB','最近使用':'今天','签名':chip('已公证','ok'),'残留':'—'},
+           { '应用':'<span class="name">ToDesk</span>','版本':'4.7.2','大小':'—','最近使用':'11-25','签名':chip('封好后被改','alarm'),'残留':chip('3 处','warn')},
+           { '应用':'<span class="name">微信</span>','版本':'4.0.1','大小':'1.1 GB','最近使用':'昨天','签名':chip('已签名','ok'),'残留':'—'},
+           { '应用':'<span class="name">Postgres.app</span>','版本':'16.4','大小':'680 MB','最近使用':'11-20','签名':chip('已签名','ok'),'残留':chip('1 处','warn')},
+           { '应用':'<span class="name">Zoom</span>','版本':'6.2','大小':'420 MB','最近使用':'11-18','签名':chip('已公证','ok'),'残留':'—'}]),
+        '150 个 · 92.1 GB')
+      + banner('info', '卸载一颗一次：按核心回读定态，不报假成功。卸完当场查残留，残留列在「卸载与残留」那一页。');
+  }
+  if (i === 1) {
+    return lede('左选应用，右看它留下了什么。残留按 bundle id 与目录编目反推，不猜、不扫全盘。')
+      + '<div class="split" style="grid-template-columns:280px 1fr">'
+      + '<div class="card tight" style="padding:0"><div style="padding:10px 12px;border-bottom:1px solid var(--line)">'
+      + '<div class="searchbtn" style="width:100%;justify-content:flex-start">搜索已卸应用</div></div>'
+      + '<div class="list" style="padding:4px 6px">'
+      + '<div class="rdev on"><div class="av"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg></div><div class="nm"><b>ToDesk</b><span>4.7.2 · 3 处残留</span></div></div>'
+      + '<div class="rdev"><div class="av"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg></div><div class="nm"><b>Xcode 15.4</b><span>旧版本 · 1 处残留</span></div></div>'
+      + '<div class="rdev"><div class="av"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg></div><div class="nm"><b>Postgres.app</b><span>16.4 · 1 处残留</span></div></div>'
+      + '<div class="rdev"><div class="av"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/></svg></div><div class="nm"><b>OBS Studio</b><span>30.2 · 0 处残留</span></div></div>'
+      + '</div></div>'
+      + '<div style="display:flex;flex-direction:column;gap:13px">'
+      + card('ToDesk · 3 处残留（1.2 GB）',
+        table([{t:'',w:'26px'},{t:'位置'},{t:'大小',w:'90px',num:true},{t:'类型',w:'110px'}],
+          [{ '':cb(true),'位置':'<span class="mono" style="font-size:11px">~/Library/Application Support/ToDesk</span>','大小':'860 MB','类型':'配置与缓存'},
+           { '':cb(true),'位置':'<span class="mono" style="font-size:11px">~/Library/Preferences/com.youqu.todesk.plist</span>','大小':'12 KB','类型':'偏好'},
+           { '':cb(true),'位置':'<span class="mono" style="font-size:11px">~/Library/Logs/ToDesk</span>','大小':'340 MB','类型':'日志'}]),
+        '可回收 1.2 GB')
+      + '<div style="display:flex;gap:7px">' + btn('移入废纸篓','danger',"openSheet(dangerSheet('回收 3 处残留','合计 1.2 GB，会移入废纸篓，可以拖回原位。','回收'))") + btn('在访达中显示','') + '</div>'
+      + banner('info', '受保护目录读不到时会明说「需要完全磁盘访问」，不会把「读不到」说成「没有残留」。')
+      + '</div></div>';
+  }
+  return notDone('同一应用留了好几个版本，这一版只数得出来，还不会替你选留哪一个。',
+    [['多版本清理','按 bundle id 归组，标出哪份在用、哪份只是留着；删除前给「哪份被哪些文档引用」的清单。','S3']]);
+}
+
+function vNetwork(i){
+  if (i === 0) {
+    return lede('en0 当前下行 <b>1.2 MB/s</b>、上行 <b>86 KB/s</b>，本机累计 2.1 TB（回环已排除，不然数字荒谬）。')
+      + '<div class="grid g2" style="margin-bottom:13px">'
+      +   card('下行  <span class="r">en0 · 1.2 MB/s</span>', spark(SP_NET, '#1F3557', 56) + '<div class="note">近 60 秒 · 峰值 3.1 MB/s</div>')
+      +   card('上行  <span class="r">en0 · 86 KB/s</span>', spark([0.2,0.3,0.4,0.6,0.5,0.4,0.3,0.2,0.4,0.5,0.6,0.4,0.3,0.2,0.3,0.4,0.5,0.4,0.3,0.2], '#5B7BA6', 56) + '<div class="note">近 60 秒 · 峰值 0.6 MB/s</div>')
+      + '</div>'
+      + card('接口',
+        table([{t:'接口',w:'90px'},{t:'类型',w:'90px'},{t:'地址',w:'170px'},{t:'下行',w:'100px',num:true},{t:'上行',w:'100px',num:true},{t:'累计',w:'100px',num:true}],
+          [{ '接口':'<span class="name mono">en0</span>','类型':'Wi-Fi','地址':'192.168.1.12','下行':'1.2 MB/s','上行':'86 KB/s','累计':'2.1 TB'},
+           { '接口':'<span class="name mono">utun3</span>','类型':'VPN','地址':'10.8.0.2','下行':'0 KB/s','上行':'0 KB/s','累计':'18.4 GB'},
+           { '接口':'<span class="name mono">lo0</span>','类型':'回环','地址':'127.0.0.1','下行':'—','上行':'—','累计':'已排除'}]), '每 2 秒一次')
+      + banner('info', '<b>按进程流量要提权。</b>macOS 上不给 root 或网络扩展就读不到每个进程的字节数。这一档没做，所以这里不摆那个开关。');
+  }
+  if (i === 1) {
+    return lede('默认只列已建立与 UDP，共 <b>91 条</b>；全量（含 TIME_WAIT）要你自己点开。每条都说清是哪个进程。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:11px">'
+      + '<div class="seg"><b class="on">已建立 + UDP · 91</b><b>全量 · 342</b></div>'
+      + '<span style="margin-left:auto">' + btn('刷新','') + '</span></div>'
+      + card('连接表',
+        table([{t:'进程',w:'170px'},{t:'本地',w:'160px'},{t:'远端',w:'170px'},{t:'状态',w:'100px'},{t:'协议',w:'70px'},{t:'收发',w:'120px'}],
+          [{ '进程':'<span class="name">Google Chrome</span>','本地':'192.168.1.12:51234','远端':'142.250.66.78:443','状态':chip('已建立','ok'),'协议':'TCP','收发':'↑ 4.2 / ↓ 18.1 MB'},
+           { '进程':'<span class="name">Xcode</span>','本地':'192.168.1.12:52110','远端':'17.253.85.202:443','状态':chip('已建立','ok'),'协议':'TCP','收发':'↑ 210 KB / ↓ 1.4 MB'},
+           { '进程':'<span class="name">com.docker.backend</span>','本地':'127.0.0.1:5432','远端':'127.0.0.1:61022','状态':chip('已建立','ok'),'协议':'TCP','收发':'—'},
+           { '进程':'<span class="name">mDNSResponder</span>','本地':'0.0.0.0:5353','远端':'*:*','状态':chip('监听',''),'协议':'UDP','收发':'—'},
+           { '进程':'<span class="name">ToDesk_Service</span>','本地':'0.0.0.0:5938','远端':'*:*','状态':chip('监听','warn'),'协议':'TCP','收发':'—'},
+           { '进程':'<span class="name">Slack</span>','本地':'192.168.1.12:53002','远端':'3.120.129.55:443','状态':chip('已建立','ok'),'协议':'TCP','收发':'↑ 88 KB / ↓ 640 KB'}]),
+        'netstat -anv')
+      + banner('warn', '49152 以上的本地端口是系统临时分配，别当端口冲突。冲突判据在「端口」那一页：同一个口被两家听才算。');
+  }
+  if (i === 2) {
+    return lede('绑在网卡上的 <b>30 个端口</b>对同网段可见；另有 25 个只绑本机。其中 2 个属于来源不明的常驻项。')
+      + '<div class="split">'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('绑在网卡上（30）',
+          table([{t:'端口',w:'70px',num:true},{t:'进程',w:'190px'},{t:'地址',w:'130px'},{t:'状态',w:'90px'}],
+            [{ '端口':'5938','进程':'ToDesk_Service','地址':'0.0.0.0','状态':chip('来源不明','alarm')},
+             { '端口':'22','进程':'sshd','地址':'0.0.0.0','状态':chip('系统','plain')},
+             { '端口':'5432','进程':'postgres','地址':'0.0.0.0','状态':chip('仅开发','warn')},
+             { '端口':'8080','进程':'node','地址':'0.0.0.0','状态':chip('本人','')},
+             { '端口':'5000','进程':'ControlCenter','地址':'0.0.0.0','状态':chip('苹果','plain')}]), '线：绑网卡的一个都不该有')
+      +     card('只绑本机（25）',
+          table([{t:'端口',w:'70px',num:true},{t:'进程',w:'190px'},{t:'地址',w:'130px'}],
+            [{ '端口':'3000','进程':'node','地址':'127.0.0.1'},
+             { '端口':'6379','进程':'redis-server','地址':'127.0.0.1'},
+             { '端口':'9229','进程':'node --inspect','地址':'127.0.0.1'}]), '不出网卡')
+      +   '</div>'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('冲突判据',
+          '<div class="note" style="margin-top:0">同一个端口被两个进程监听才算冲突。系统报「地址已被占用」而实际只有一个在听，多半是上一个进程没退干净——'
+          + '这种去「进程 · 残留」收，不在这里改。</div>')
+      +     card('复制命令','<div class="srcbox">lsof -nP -iTCP -sTCP:LISTEN</div><div style="margin-top:8px">' + btn('复制','') + '</div>')
+      +   '</div>'
+      + '</div>';
+  }
+  if (i === 3) {
+    return lede('hosts 与出厂那 3 条逐条比过：<b>出厂之外一条映射都没有</b>，这一格是干净的。DNS 劫持校验还没接。')
+      + '<div class="split">'
+      +   card('hosts',
+          table([{t:'地址',w:'140px'},{t:'域名'},{t:'来源',w:'100px'}],
+            [{ '地址':'127.0.0.1','域名':'localhost','来源':chip('出厂','plain')},
+             { '地址':'255.255.255.255','域名':'broadcasthost','来源':chip('出厂','plain')},
+             { '地址':'::1','域名':'localhost','来源':chip('出厂','plain')}]), '3 条 · 无额外映射')
+      +   card('DNS',
+          '<div class="kv"><span class="k">系统 DNS</span><span class="v mono">192.168.1.1</span></div>'
+          + '<div class="kv"><span class="k">备用</span><span class="v mono">223.5.5.5</span></div>'
+          + '<div class="kv"><span class="k">路由器下发</span><span class="v mono">192.168.1.1</span></div>'
+          + '<div class="note">与昱弘网通同源，不重复实现引擎。' + chip('DNS 劫持校验 未做','ghost') + '</div>')
+      + '</div>';
+  }
+  return lede('系统代理、PAC、活动 VPN 接口都在这一页。改代理这一版不做，只读。')
+    + '<div class="split">'
+    +   card('代理',
+        '<div class="kv"><span class="k">HTTP</span><span class="v mono">未设置</span></div>'
+        + '<div class="kv"><span class="k">HTTPS</span><span class="v mono">未设置</span></div>'
+        + '<div class="kv"><span class="k">SOCKS</span><span class="v mono">127.0.0.1:7890</span></div>'
+        + '<div class="kv"><span class="k">PAC</span><span class="v mono">未启用</span></div>'
+        + '<div class="note">SOCKS 指向一个本地端口，但那个端口上没有进程在听——多半是代理软件没开。</div>')
+    +   card('VPN',
+        '<div class="kv"><span class="k">utun3</span><span class="v">' + chip('已连接','ok') + '</span></div>'
+        + '<div class="kv"><span class="k">地址</span><span class="v mono">10.8.0.2</span></div>'
+        + '<div class="kv"><span class="k">时长</span><span class="v mono">2h 14m</span></div>'
+        + '<div class="kv"><span class="k">流量</span><span class="v mono">↑ 86 MB / ↓ 1.2 GB</span></div>')
+    + '</div>';
+}
+
+function vCheckup(i){
+  if (i === 0) {
+    const items = [
+      ['ok','内存压力','62%','阈值 < 80%','内存压力正常，系统还能自己回收。','memory_pressure'],
+      ['ok','交换分区','1.2 GB','阈值 < 4 GB','有交换但不严重，说明内存够用。','vm_stat'],
+      ['ok','磁盘剩余','30.0%','阈值 > 15%','还有 148.2 GB，没到需要清的地步。','df -h /'],
+      ['ok','常驻启动项','57 个','阈值 < 80','57 个里 41 个是用户域，没有异常的重复登记。','launchctl list'],
+      ['ok','系统热告警','无','阈值 无热压力','这一趟没读到热压力告警。','pmset -g therm'],
+      ['void','残留进程','读不到','台账为空，无从判起','这一版没有可对比的台账，不能说「没有残留」。','内部台账'],
+      ['warn','常驻服务内存走势','2.4×','阈值 < 1.5×','3 个常驻服务 7 天内存涨了 2.4 倍，是这趟唯一要紧的一条。','daily samples 聚合']
+    ];
+    return lede('7 条判据：<b>5 条没事、1 条要紧、1 条读不到</b>。要紧的是常驻服务内存走势；读不到的是残留进程——台账为空，不折算成「正常」。')
+      + '<div class="grid g2">'
+      + items.map(it =>
+        '<div class="card" style="padding:13px 15px">'
+        + '<div style="display:flex;align-items:center;gap:7px;margin-bottom:6px">' + dot(it[0]) + '<b style="font-size:12.5px">' + it[1] + '</b>'
+        + '<span style="margin-left:auto;font:600 15px var(--mono);color:' + (it[0]==='warn'?'var(--warn)':it[0]==='void'?'var(--faint)':'var(--ink)') + '">' + it[2] + '</span></div>'
+        + '<div style="font-size:11.5px;line-height:1.75;color:var(--ink2)">' + it[4] + '</div>'
+        + '<div style="display:flex;align-items:center;gap:8px;margin-top:8px"><span class="mono" style="font-size:9.5px;color:var(--faint)">' + it[3] + ' · ' + it[5] + '</span>'
+        + '<span style="margin-left:auto"><button class="btn sm ghost" onclick="go(\'procs\',3)">去处理 →</button></span></div>'
+        + '</div>').join('')
+      + '</div>'
+      + banner('info', '<b>「处置」这一版只做到带你去该修的那一组。</b>没有一键改系统项的动作，所以对外只写「查得出哪几处要紧、带你去改」。');
+  }
+  if (i === 1) {
+    return lede('每条判据的实测值、阈值、出处与用时。阈值写在核心，不写在界面上——改阈值要改代码，不能偷偷调。')
+      + card('判据明细',
+        table([{t:'判据',w:'150px'},{t:'实测',w:'110px'},{t:'阈值',w:'130px'},{t:'结论',w:'100px'},{t:'用时',w:'80px',num:true},{t:'出处'}],
+          [{ '判据':'内存压力','实测':'62%','阈值':'< 80%','结论':chip('正常','ok'),'用时':'120 ms','出处':'memory_pressure'},
+           { '判据':'交换分区','实测':'1.2 GB','阈值':'< 4 GB','结论':chip('正常','ok'),'用时':'80 ms','出处':'vm_stat'},
+           { '判据':'磁盘剩余','实测':'30.0%','阈值':'> 15%','结论':chip('正常','ok'),'用时':'40 ms','出处':'df -h /'},
+           { '判据':'常驻启动项','实测':'57','阈值':'< 80','结论':chip('正常','ok'),'用时':'210 ms','出处':'launchctl list'},
+           { '判据':'系统热告警','实测':'无','阈值':'无热压力','结论':chip('正常','ok'),'用时':'60 ms','出处':'pmset -g therm'},
+           { '判据':'残留进程','实测':'—','阈值':'< 10','结论':chip('读不到','alarm'),'用时':'0 ms','出处':'内部台账为空'},
+           { '判据':'常驻服务内存','实测':'2.4×','阈值':'< 1.5×','结论':chip('要紧','warn'),'用时':'1.6 s','出处':'7 天 samples 聚合'}]), '合计 2113 ms');
+  }
+  if (i === 2) {
+    return lede('往回看这台机器是什么时候开始不对的。读的是本机自己的采样，不承诺跨重启前的记录还在。')
+      + card('历史',
+        '<div class="tline">'
+        + '<div class="tli warn"><b>今天 12:27 · 7 条，1 条要紧</b><span>常驻服务内存 2.4×，其余正常，1 条读不到。</span><div class="tm">用时 2.1 s</div></div>'
+        + '<div class="tli ok"><b>今天 09:40 · 7 条，全部正常</b><span>磁盘 30.4%，内存压力 58%。</span><div class="tm">用时 1.9 s</div></div>'
+        + '<div class="tli ok"><b>11 月 25 日 21:10 · 6 条，全部正常</b><span>当时还没有「常驻服务内存」这条判据。</span><div class="tm">用时 1.7 s</div></div>'
+        + '<div class="tli alarm"><b>11 月 24 日 18:02 · 7 条，2 条要紧</b><span>磁盘剩 12.1%，防火墙关着。当晚清了一轮缓存。</span><div class="tm">用时 2.4 s</div></div>'
+        + '</div>');
+  }
+  return lede('每条结论都对应一个「去哪儿改」的入口。这一版不动手，只带路。')
+    + card('修复引导',
+      table([{t:'结论',w:'200px'},{t:'去哪儿',w:'130px'},{t:'那一步做什么'},{t:'动手'}],
+        [{ '结论':'常驻服务内存涨 2.4×','去哪儿':chip('进程 · 后台常驻',''),'那一步做什么':'看是哪 3 个服务、能不能停用','动手':btn('去','sm')},
+         { '结论':'FileVault 没开','去哪儿':chip('安全 · 系统防线',''),'那一步做什么':'打开系统设置开 FileVault（需要密码）','动手':btn('去','sm')},
+         { '结论':'防火墙关着','去哪儿':chip('安全 · 系统防线',''),'那一步做什么':'在系统设置里打开防火墙','动手':btn('去','sm')},
+         { '结论':'磁盘接近提醒线','去哪儿':chip('存储 · 开发垃圾',''),'那一步做什么':'移走 DerivedData 与模拟器缓存','动手':btn('去','sm')}]),
+      '只带路，不改系统项');
+}
+
+function vHardware(i){
+  if (i === 0) {
+    const kv = (a,b) => '<div class="kv"><span class="k">' + a + '</span><span class="v mono">' + b + '</span></div>';
+    return lede('118 条事实，读一趟约 17 秒。下面按 CPU / 内存 / 主板 / 系统 分组，要全量就复制。')
+      + '<div class="grid g2">'
+      + card('芯片与内存', kv('芯片','Apple M4 Max') + kv('架构','arm64') + kv('CPU','16 核（12 性能 + 4 能效）') + kv('GPU','40 核') + kv('内存','48 GB 统一内存') + kv('内存频率','LPDDR5-8533'))
+      + card('机型与系统', kv('机型','Mac16,5') + kv('序列号','C02•••••••') + kv('系统','macOS 15.6 (24G84)') + kv('启动盘','Macintosh HD') + kv('SIP','已启用') + kv('运行时长','6 天 4 小时'))
+      + '</div>'
+      + '<div style="margin-top:13px">' + card('完整清单',
+        table([{t:'分组',w:'120px'},{t:'事实',w:'200px'},{t:'值'}],
+          [{ '分组':'存储','事实':'内置盘','值':'APPLE SSD AP1024Z · 1 TB'},
+           { '分组':'存储','事实':'SMART','值':chip('正常','ok')},
+           { '分组':'显示器','事实':'内置显示屏','值':'3456 × 2234 · 254 ppi'},
+           { '分组':'网络','事实':'Wi-Fi','值':'Apple Wi-Fi 6E · en0'},
+           { '分组':'电源','事实':'电池','值':'99.6 Wh · 健康 89%'}]), '118 条') + '</div>';
+  }
+  if (i === 1) {
+    return lede('电池健康 <b>89%</b>，循环 214 次，充电上限设在 80%。这个健康度对一台 14 个月的机器算正常。')
+      + '<div class="grid g4" style="margin-bottom:13px">'
+      + tile('健康度','89','%','设计容量 99.6 Wh · 现 88.6 Wh','', 'ok')
+      + tile('循环次数','214','','设计寿命 1000 次','', 'ok')
+      + tile('温度','31.2','℃','这一趟读数 · 未充电','', 'ok')
+      + tile('充电上限','80','%','已设上限，减少满电存放','', '')
+      + '</div>'
+      + card('近 24 小时电量', spark([86,84,82,80,80,80,80,79,78,76,74,72,70,68,66,64,62,60,58,56,54,52,50,49], '#1E9E6A', 70) + '<div class="note">从 86% 用到 49%，用了 9 小时 12 分。合盖保护那 2 小时里没有掉电异常。</div>');
+  }
+  if (i === 2) {
+    return lede('内置 NVMe：SMART 正常，剩余寿命 97%，累计写入 42.1 TB。按现在的写入速度，还能用很久。')
+      + '<div class="grid g4" style="margin-bottom:13px">'
+      + tile('SMART','正常','','NVMe 健康状态','', 'ok')
+      + tile('剩余寿命','97','%','厂商标称值','', 'ok')
+      + tile('累计写入','42.1','TB','通电 3,120 小时','', '')
+      + tile('温度','41','℃','控制器温度','', 'ok')
+      + '</div>'
+      + card('分区',
+        table([{t:'卷',w:'180px'},{t:'格式',w:'90px'},{t:'容量',w:'100px',num:true},{t:'可用',w:'100px',num:true},{t:'加密',w:'90px'}],
+          [{ '卷':'<span class="name">Macintosh HD</span>','格式':'APFS','容量':'494.4 GB','可用':'148.2 GB','加密':chip('FileVault 关','alarm')},
+           { '卷':'<span class="name">Data</span>','格式':'APFS','容量':'494.4 GB','可用':'148.2 GB','加密':chip('随宗卷','')}]), 'diskutil list');
+  }
+  if (i === 3) {
+    return lede('一块内置屏，3456 × 2234。改排列与缩放这一版不做——macOS 改分辨率可、改缩放没有公开 API。')
+      + '<div class="split">'
+      + card('排列', '<div style="position:relative;height:200px;background:var(--sunken);border-radius:8px;border:1px solid var(--line);display:grid;place-items:center">'
+          + '<div style="width:230px;height:144px;border:1.5px solid #1F3557;border-radius:5px;background:#fff;position:relative">'
+          + '<span style="position:absolute;left:8px;top:6px;font:10px var(--mono);color:var(--muted)">内置 · 主屏</span>'
+          + '<span style="position:absolute;right:8px;bottom:6px;font:10px var(--mono);color:var(--faint)">3456 × 2234</span></div></div>'
+          + '<div class="note">只有一块屏。外接屏的记录按屏号存，拔掉作废——这条只有一块屏的机器上没量过。</div>')
+      + card('显示器',
+          table([{t:'显示器',w:'150px'},{t:'主屏',w:'70px'},{t:'点尺寸',w:'120px'},{t:'像素',w:'90px',num:true}],
+            [{ '显示器':'<span class="name">内置 Liquid Retina XDR</span>','主屏':chip('是','ok'),'点尺寸':'1728 × 1117','像素':'3456 × 2234'}]), 'CGGetActiveDisplayList')
+      + '</div>';
+  }
+  if (i === 4) {
+    return lede('接上的外设：摄像头、麦克风、打印机、USB 设备。拔掉的不会留在这儿。')
+      + card('外设',
+        table([{t:'类型',w:'110px'},{t:'设备',w:'220px'},{t:'连接',w:'100px'},{t:'状态',w:'110px'}],
+          [{ '类型':'摄像头','设备':'FaceTime HD Camera','连接':'内置','状态':chip('可用','ok')},
+           { '类型':'麦克风','设备':'MacBook Pro 麦克风','连接':'内置','状态':chip('可用','ok')},
+           { '类型':'打印机','设备':'HP LaserJet M404','连接':'网络','状态':chip('空闲','')},
+           { '类型':'USB','设备':'CalDigit TS4 Dock','连接':'Thunderbolt','状态':chip('已连接','ok')},
+           { '类型':'键盘','设备':'Magic Keyboard','连接':'蓝牙','状态':chip('电量 64%','')}]));
+  }
+  if (i === 5) {
+    return lede('`pmset -g log` 里最近的唤醒原因。这一页回答「为什么没睡着 / 为什么自己醒了」。')
+      + card('唤醒原因',
+        table([{t:'时间',w:'130px'},{t:'原因',w:'200px'},{t:'发起者'},{t:'时长',w:'80px'}],
+          [{ '时间':'今天 10:16','原因':'用户活动','发起者':'HID · 键盘','时长':'—'},
+           { '时间':'今天 08:26','原因':'计划唤醒','发起者':'com.yuhox.steward.agent','时长':'12 s'},
+           { '时间':'昨天 22:10','原因':'网络唤醒','发起者':'en0 · Bonjour','时长':'8 s'},
+           { '时间':'昨天 02:14','原因':'计划维护','发起者':'com.apple.softwareupdated','时长':'42 s'}]), 'pmset -g log');
+  }
+  return lede('「哪个应用在耗电」要走 powermetrics，需要管理员授权。没授权这一页没有数据，所以只给一颗授权入口。')
+    + card('耗电排行', '<div class="blank"><b>未授权，读不到</b>powermetrics 需要管理员权限。授权后读取近 24 小时的能耗排行。<br>不给也不会影响其它页。</div>'
+      + '<div style="display:flex;justify-content:center">' + btn('去授权','primary',"openSheet(dangerSheet('请求管理员授权','系统会弹一次密码框。授权只用于这一次读取，不保存密码。','授权并读取'))") + '</div>', '需授权');
+}
+
+function vDesktop(i){
+  if (i === 0) {
+    return lede('47 扇窗，<b>1 扇跑到所有屏幕之外</b>，0 扇有面积但画不出东西。标题在读取层就脱敏了，屏幕录制权限没给时连标题都读不到。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:11px">'
+      + '<div class="seg"><b class="on">全部 47</b><b>只看着名的 1</b></div>'
+      + '<span style="margin-left:auto">' + btn('刷新','') + '</span></div>'
+      + card('窗口',
+        table([{t:'应用',w:'170px'},{t:'标题',w:'260px'},{t:'矩形',w:'190px'},{t:'屏',w:'70px'},{t:'状态',w:'110px'}],
+          [{ '应用':'<span class="name">Keynote</span>','标题':'<span class="mono" style="font-size:11px">（已脱敏）</span>','矩形':'−2400, 120, 1280×800','屏':'1','状态':chip('屏外','alarm')},
+           { '应用':'<span class="name">Xcode</span>','标题':'<span class="mono" style="font-size:11px">（已脱敏）</span>','矩形':'0, 25, 1728×1117','屏':'1','状态':chip('在屏内','ok')},
+           { '应用':'<span class="name">Google Chrome</span>','标题':'<span class="mono" style="font-size:11px">（已脱敏）</span>','矩形':'220, 80, 1280×900','屏':'1','状态':chip('在屏内','ok')},
+           { '应用':'<span class="name">Figma</span>','标题':'<span class="mono" style="font-size:11px">（已脱敏）</span>','矩形':'340, 140, 1100×760','屏':'1','状态':chip('在屏内','ok')}]),
+        '零层应用窗')
+      + card('跑到屏外的窗（1）',
+        '<div class="list"><div class="li">' + dot('alarm') + '<div class="t"><b>Keynote · 矩形 −2400,120 1280×800</b><span>起点在所有屏幕左侧之外，鼠标够不到。可能是上次接外接屏时留下的位置。</span></div><div class="a">' + btn('看它的进程','sm') + '</div></div></div>'
+        + '<div class="note">苹果没给公开手段替别人的窗挪位置（Accessibility 只能提到前面一次，不是持续置顶），所以这里只有「看」，没有「挪回去」。</div>');
+  }
+  if (i === 1) return vHardware(3);
+  if (i === 2) {
+    return lede('菜单栏上挂着 14 个第三方图标，其中 3 家可以隐藏或关掉。苹果自带的那几格不动。')
+      + card('菜单栏图标',
+        table([{t:'图标',w:'190px'},{t:'属于',w:'170px'},{t:'现在',w:'110px'},{t:'能做',w:'150px'}],
+          [{ '图标':'<span class="name">昱弘设备管家</span>','属于':'本产品','现在':chip('显示','ok'),'能做':chip('不藏自己','ghost')},
+           { '图标':'<span class="name">PostgresMenuHelper</span>','属于':'Postgres.app','现在':chip('显示',''),'能做':btn('隐藏','sm')},
+           { '图标':'<span class="name">ToDesk</span>','属于':'ToDesk','现在':chip('显示',''),'能做':btn('关闭应用','sm')},
+           { '图标':'<span class="name">Docker</span>','属于':'Docker Desktop','现在':chip('显示',''),'能做':btn('隐藏','sm')},
+           { '图标':'<span class="name">Wi-Fi</span>','属于':'macOS','现在':chip('显示',''),'能做':chip('苹果，不动','ghost')},
+           { '图标':'<span class="name">时钟</span>','属于':'macOS','现在':chip('显示',''),'能做':chip('改不动','ghost')}]),
+        '14 个第三方')
+      + banner('warn', '<b>这一格还没带 ★。</b>「点了隐藏是不是真从菜单栏消失」还要对着屏幕验收一次；在那之前，界面不宣称能做到。');
+  }
+  if (i === 3) return notDone('剪贴板历史要常驻监听剪贴板，属于隐私敏感能力。这一版没做，也没在后台偷偷读。', [['剪贴板历史','保留最近 N 条文本/图片，可按应用过滤；默认关，开了才记。','S2']]);
+  return notDone('快捷键冲突体检要先枚举全局热键，再判断谁抢了谁。这一版没做。', [['快捷键冲突','列出所有注册了全局热键的应用，标出重复的组合。','S2']]);
+}
+
+function vSecurity(i){
+  if (i === 0) {
+    const cells = [
+      ['alarm','FileVault','没开，磁盘没加密'],
+      ['alarm','应用防火墙','关着'],
+      ['alarm','绑网卡的监听口','30 个'],
+      ['warn','放行项来源','2 条说不出来自哪家'],
+      ['alarm','签名异常','ToDesk 封好后被改'],
+      ['ok','SIP','已启用'],
+      ['ok','Gatekeeper','已启用'],
+      ['ok','hosts','出厂之外无映射'],
+      ['ok','浏览器主页','五家都未改'],
+      ['ok','启动项登记','57 条，无重复'],
+      ['ok','系统更新','已是最新'],
+      ['ok','锁屏密码','已设置'],
+      ['void','Safari 偏好','读不到（格式不解）'],
+      ['void','TCC 授权表','读不到（系统不给）'],
+      ['void','DNS 劫持','未做校验']
+    ];
+    return lede('15 格：<b>5 格要紧、7 格正常、3 格读不到</b>。读不到的格子明说原因，不圆成「没有问题」。')
+      + '<div class="grid g3" style="margin-bottom:13px">'
+      + cells.map(c => '<div class="card" style="padding:11px 12px"><div style="display:flex;align-items:center;gap:7px">' + dot(c[0]) + '<b style="font-size:12px">' + c[1] + '</b></div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6">' + c[2] + '</div></div>').join('')
+      + '</div>'
+      + banner('warn', '<b>这一页一颗改系统的开关都没有。</b>五项防线要管理员授权才动得了；我们只把现状摊开，改由你自己去系统设置点。');
+  }
+  if (i === 1) {
+    return lede('五道门各一格、每格带它自己那条命令的出处。全部只读。')
+      + card('系统防线',
+        table([{t:'项',w:'160px'},{t:'实测',w:'120px'},{t:'判据'},{t:'出处',w:'190px'}],
+          [{ '项':'<span class="name">SIP</span>','实测':chip('已启用','ok'),'判据':'csrutil status','出处':'csrutil status'},
+           { '项':'<span class="name">FileVault</span>','实测':chip('未开','alarm'),'判据':'磁盘未加密，丢失即泄露','出处':'fdesetup status'},
+           { '项':'<span class="name">Gatekeeper</span>','实测':chip('已启用','ok'),'判据':'只允许已签名应用','出处':'spctl --status'},
+           { '项':'<span class="name">应用防火墙</span>','实测':chip('关闭','alarm'),'判据':'30 个端口对同网段可见','出处':'socketfilterfw --getglobalstate'},
+           { '项':'<span class="name">绑网卡的监听口</span>','实测':chip('30 个','alarm'),'判据':'线：绑到网卡上的一个都不许有','出处':'lsof -nP -iTCP -sTCP:LISTEN'}]), '只读');
+  }
+  if (i === 2) {
+    return lede('读的是苹果那本 BTSS 账：登记 57 条、放行 7 条，其中 <b>2 条说不出来自哪一家</b>。这本账要一次系统授权才给。')
+      + banner('warn', '<b>进这一页不现问苹果。</b>活读只跟下面这颗按钮走，预算 120 秒单列——白天同一命令要 3.2~23.7 秒，凌晨实测过五分钟 0 字节，屏幕上还会摞一层只有人能点的密码框。')
+      + '<div style="display:flex;gap:7px;margin-bottom:12px">' + btn('现在活读一次','primary',"openSheet(dangerSheet('活读常驻项账本','系统会弹一次授权。最多等 120 秒；超时就报「读不到」，不猜。','开始活读'))") + '<span style="align-self:center;font-size:11px;color:var(--faint)">上次活读：今天 09:41 · 用时 2.9 s</span></div>'
+      + card('启动项来源',
+        table([{t:'条目',w:'240px'},{t:'类型',w:'120px'},{t:'状态',w:'100px'},{t:'Team ID',w:'130px'},{t:'Developer',w:'160px'}],
+          [{ '条目':'<span class="name">com.yuhox.steward.agent</span>','类型':'LaunchAgent','状态':chip('放行','ok'),'Team ID':'—','Developer':'辽宁昱弘智能科技'},
+           { '条目':'<span class="name">com.docker.vmnetd</span>','类型':'LaunchDaemon','状态':chip('放行','ok'),'Team ID':'9BNSXJN65R','Developer':'Docker Inc.'},
+           { '条目':'<span class="name">com.apple.spotlight.agent</span>','类型':'LaunchAgent','状态':chip('放行','ok'),'Team ID':'—','Developer':'Apple'},
+           { '条目':'<span class="name">unknown.helper.1</span>','类型':'LaunchAgent','状态':chip('放行','warn'),'Team ID':'（空）','Developer':'（空）'},
+           { '条目':'<span class="name">unknown.helper.2</span>','类型':'LaunchDaemon','状态':chip('放行','warn'),'Team ID':'（空）','Developer':'（空）'},
+           { '条目':'<span class="name">com.tencent.xinWeChat.helper</span>','类型':'LaunchAgent','状态':chip('已禁用',''),'Team ID':'—','Developer':'Tencent'}]), '放行 7 条');
+  }
+  if (i === 3) {
+    return lede('只查常驻项所在的包，不一盘扫。一家一次 assess：12 家最多查一轮，判词全在 stderr。')
+      + card('签名',
+        table([{t:'包',w:'210px'},{t:'结果',w:'170px'},{t:'说明'}],
+          [{ '包':'<span class="name">Xcode.app</span>','结果':chip('已签名并公证','ok'),'说明':'accepted · source=Notarized Developer ID'},
+           { '包':'<span class="name">Google Chrome.app</span>','结果':chip('已签名并公证','ok'),'说明':'accepted · Developer ID'},
+           { '包':'<span class="name">ToDesk.app</span>','结果':chip('封好后被改','alarm'),'说明':'a sealed resource is missing or invalid'},
+           { '包':'<span class="name">PostgresMenuHelper.app</span>','结果':chip('无可用签名','warn'),'说明':'rejected · source=no usable signature'},
+           { '包':'<span class="name">Calculator.app</span>','结果':chip('系统包','plain'),'说明':'系统包也报 rejected，这一档不报成异常'}]), '12 家 · 一次一轮');
+  }
+  if (i === 4) {
+    return lede('hosts 干净；五家浏览器的主页、启动页、搜索引擎都读到了，没有被改。Safari 读不到，直说读不到。')
+      + card('浏览器',
+        table([{t:'浏览器',w:'140px'},{t:'主页',w:'190px'},{t:'启动时',w:'170px'},{t:'搜索引擎'}],
+          [{ '浏览器':'<span class="name">Chrome</span>','主页':'新标签页','启动时':'继续上次','搜索引擎':'Google'},
+           { '浏览器':'<span class="name">Edge</span>','主页':'新标签页','启动时':'新标签页','搜索引擎':'Bing'},
+           { '浏览器':'<span class="name">Brave</span>','主页':'新标签页','启动时':'新标签页','搜索引擎':'Brave'},
+           { '浏览器':'<span class="name">Vivaldi</span>','主页':'新标签页','启动时':'继续上次','搜索引擎':'Google'},
+           { '浏览器':'<span class="name">Safari</span>','主页':chip('读不到','alarm'),'启动时':chip('读不到','alarm'),'搜索引擎':chip('读不到','alarm')}]), '偏好真读')
+      + banner('info', '还原那一半没做，所以界面上没有「一键改回来」那颗按钮。要改请去浏览器设置，我们不替你改主页。');
+  }
+  return lede('病毒查杀明确不做：ClamAV 的库对国产流氓软件基本无力，做半吊子杀毒比不做更糟。')
+    + card('那你们做什么',
+      '<div class="list">'
+      + '<div class="li">' + dot('ok') + '<div class="t"><b>把可疑常驻摊开</b><span>后台常驻 57 条，来源、是否在跑、签名、内存走势，一条条列清楚。</span></div><div class="a"><button class="btn sm" onclick="go(\'procs\',3)">去看</button></div></div>'
+      + '<div class="li">' + dot('ok') + '<div class="t"><b>把签名异常指出来</b><span>常驻项所在的包一家一家 assess；封好之后被动过的，单独标红。</span></div><div class="a"><button class="btn sm" onclick="go(\'security\',3)">去看</button></div></div>'
+      + '<div class="li">' + dot('ok') + '<div class="t"><b>把系统防线摊开</b><span>FileVault、防火墙、Gatekeeper、SIP、监听口，五格各自带出处。</span></div><div class="a"><button class="btn sm" onclick="go(\'security\',1)">去看</button></div></div>'
+      + '</div>')
+    + '<div class="note" style="margin-top:12px;color:var(--faint)">三件我们主动不承诺的事：病毒查杀、误删文件恢复、任何「提速 X%」的说法。</div>';
+}
+
+Object.assign(VIEWS, { apps:vApps, network:vNetwork, checkup:vCheckup, hardware:vHardware, desktop:vDesktop, security:vSecurity });
+
+/* ─── 远程 ─────────────────────────────────────────── */
+function viewRemote(){ return S.rview === 'device' ? deviceWorkspace() : remoteGlobal(); }
+
+function remoteGlobal(){
+  const t = S.tab.remote || 0;
+  if (t === 0) {
+    return '<div style="padding:16px 18px 22px">'
+      + lede('已配对 <b>4 台</b>，其中 <b>3 台在线</b>。全部在同一局域网内，跨网中继未启用。点击设备进入它的工作区。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">'
+      + '<div class="searchbtn" style="width:220px;justify-content:flex-start">搜索设备、IP、分组</div>'
+      + '<div class="seg"><b class="on">全部 4</b><b>在线 3</b><b>工作室 2</b><b>机房 1</b></div>'
+      + '<span style="margin-left:auto">' + btn('添加设备','primary','openPair()') + '</span></div>'
+      + '<div class="dcards">'
+      + DEVICES.map(d => '<div class="dcard ' + (d.online?'':'off') + '" onclick="openDevice(\'' + d.id + '\')">'
+          + '<div class="top"><div><div class="nm">' + d.name + (d.local?chip('本机','gold'):'') + '</div><div class="md">' + d.model + '</div></div>'
+          + '<span style="margin-left:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:' + (d.online?'var(--ok)':'var(--faint)') + '">' + dot(d.online?'ok':'void') + (d.online?'在线':'离线') + '</span></div>'
+          + '<div class="ip">' + d.ip + ' · ' + d.group + '</div>'
+          + '<div class="m3">'
+          +   '<div>CPU<b>' + (d.online?d.cpu+'%':'—') + '</b></div>'
+          +   '<div>内存<b>' + (d.online?d.mem+'%':'—') + '</b></div>'
+          +   '<div>温度<b>' + (d.online?d.temp+'℃':'—') + '</b></div>'
+          +   '<div>电量<b>' + (d.online&&d.battery?d.battery+'%':'—') + '</b></div>'
+          + '</div>'
+          + '<div style="margin-top:9px;font-size:10px;color:var(--faint);display:flex;gap:6px;align-items:center">'
+          +   (d.online?chip(d.lid,'') + chip(d.caps.length + ' 项能力','plain'):'最后在线 ' + d.last)
+          + '</div>'
+        + '</div>').join('')
+      + '</div>'
+      + '<div style="margin-top:14px">' + banner('info', '<b>跨网中继：未启用。</b>启用需要一个账号体系与一台中继服务器（端到端加密、设备绑定）。'
+          + '本机现在只支持同一局域网；设计上已把链路抽成一层，接中继时换实现，不改界面。') + '</div>'
+      + '</div>';
+  }
+  if (t === 1) {
+    return '<div style="padding:16px 18px 22px">'
+      + lede('现在有 <b>1 个会话</b>：本机正在看 Mac mini 的屏幕，已连 42 分钟。断开后对方屏幕上的控制横幅立刻消失。')
+      + card('活动会话',
+        table([{t:'设备',w:'150px'},{t:'协议',w:'110px'},{t:'来源',w:'150px'},{t:'开始',w:'90px'},{t:'时长',w:'90px',num:true},{t:'码率',w:'110px',num:true},{t:'操作',w:'90px'}],
+          [{ '设备':'<span class="name">Mac mini</span>','协议':chip('屏幕 + 键鼠','gold'),'来源':'192.168.1.12','开始':'11:48','时长':'42:18','码率':'12.4 Mbps','操作':btn('断开','sm danger',"openSheet(dangerSheet('断开 Mac mini','正在传输的 2 个文件会中断，对方屏幕上的控制横幅会消失。','断开'))")},
+           { '设备':'<span class="name">MacBook Air</span>','协议':chip('只读查看',''),'来源':'192.168.1.12','开始':'12:24','时长':'06:02','码率':'—','操作':btn('断开','sm')}]), '同时最多 3 个')
+      + '<div style="margin-top:13px">' + banner('warn', '<b>被控端一定要看得见。</b>会话期间对方屏幕顶部常驻一条不可关闭的横幅；菜单栏图标变实心。合盖时横幅随屏幕熄，但连接与指令照常记进审计。') + '</div>'
+      + '</div>';
+  }
+  if (t === 2) {
+    return '<div style="padding:16px 18px 22px">'
+      + lede('一次可以对多台下指令：保活、合盖、常亮、清理、退出应用、重启、关机。每台单独回话，失败的写清为什么。')
+      + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">'
+      + '<div class="seg"><b class="on">队列 3</b><b>模板 6</b><b>定时 未做</b></div>'
+      + '<span style="margin-left:auto">' + btn('新建指令','primary',"go('remote')") + '</span></div>'
+      + card('执行队列',
+        table([{t:'时间',w:'90px',cls:'mono'},{t:'指令',w:'150px'},{t:'目标',w:'170px'},{t:'进度',w:'110px'},{t:'结果'}],
+          [{ '时间':'12:02','指令':'清理缓存','目标':'Mac mini','进度':'3 / 3','结果':chip('成功 · 释放 2.1 GB','ok')},
+           { '时间':'12:26','指令':'合盖保护 1 小时','目标':'Mac mini','进度':'等待对方确认','结果':chip('待确认','warn')},
+           { '时间':'11:40','指令':'重启','目标':'Mac Studio','进度':'0 / 1','结果':chip('失败 · 设备离线','alarm')},
+           { '时间':'昨天 22:10','指令':'常亮 30 分钟','目标':'MacBook Air','进度':'1 / 1','结果':chip('成功 · 已到期','ok')}]), '逐台回话')
+      + '<div style="margin-top:13px">' + banner('warn', '<b>「跑完自睡」「定时唤醒」还没做，</b>所以动作网格里那两格是灰的。灰色的东西不接点击，也不假装点了会排队。') + '</div>'
+      + '</div>';
+  }
+  if (t === 3) {
+    return '<div style="padding:16px 18px 22px">'
+      + lede('5 条规则，今天触发 2 次（磁盘、温度各一次）。通知只走本机；邮件与 webhook 是预留位，没接。')
+      + card('告警规则',
+        table([{t:'规则',w:'220px'},{t:'阈值',w:'150px'},{t:'作用设备',w:'150px'},{t:'通知',w:'130px'},{t:'开关',w:'60px'}],
+          [{ '规则':'<span class="name">温度过高</span>','阈值':'> 80℃ 持续 5 分钟','作用设备':'全部','通知':'本机通知','开关':sw(true)},
+           { '规则':'<span class="name">CPU 长时间满载</span>','阈值':'> 90% 持续 10 分钟','作用设备':'全部','通知':'本机通知','开关':sw(true)},
+           { '规则':'<span class="name">磁盘接近满</span>','阈值':'< 15%','作用设备':'全部','通知':'本机通知','开关':sw(true)},
+           { '规则':'<span class="name">设备离线</span>','阈值':'> 5 分钟','作用设备':'工作室','通知':'本机通知','开关':sw(true)},
+           { '规则':'<span class="name">合盖保护被关</span>','阈值':'标志变 0','作用设备':'全部','通知':'本机通知','开关':sw(false)}]), '今天 2 次')
+      + banner('info', '<b>邮件与 webhook 只留位置。</b>要让告警走出这台机器，先得把「不上传」这条口径改掉——这是产品决策，不是代码问题。')
+      + '</div>';
+  }
+  return '<div style="padding:16px 18px 22px">'
+    + lede('谁在什么时候连过哪台机器、下了什么指令、成没成。保留 90 天，可导出，不能编辑。')
+    + '<div style="display:flex;gap:8px;align-items:center;margin-bottom:11px">'
+    + '<div class="seg"><b class="on">全部</b><b>连接</b><b>指令</b><b>文件</b></div>'
+    + '<span style="margin-left:auto">' + btn('导出 CSV','') + '</span></div>'
+    + card('审计',
+      table([{t:'时间',w:'130px',cls:'mono'},{t:'设备',w:'130px'},{t:'事件',w:'220px'},{t:'发起',w:'120px'},{t:'结果',w:'110px'}],
+        [{ '时间':'12:26:04','设备':'Mac mini','事件':'指令 · 合盖保护 1 小时','发起':'本机','结果':chip('待确认','warn')},
+         { '时间':'12:02:11','设备':'Mac mini','事件':'指令 · 清理缓存（3 spec · 2.1 GB）','发起':'本机','结果':chip('成功','ok')},
+         { '时间':'11:48:20','设备':'Mac mini','事件':'会话开始 · 屏幕 + 键鼠','发起':'192.168.1.12','结果':chip('已连接','ok')},
+         { '时间':'11:40:02','设备':'Mac Studio','事件':'指令 · 重启','发起':'本机','结果':chip('失败（离线）','alarm')},
+         { '时间':'09:41:30','设备':'本机','事件':'活读常驻项账本（授权一次）','发起':'本机','结果':chip('成功','ok')}]), '保留 90 天')
+    + '</div>';
+}
+
+function deviceRail(){
+  return '<div class="rrail">'
+    + '<div class="hd"><div class="q"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>搜索设备</div></div>'
+    + '<div class="rlist">'
+    +   '<div class="rgrp">工作室</div>'
+    +   DEVICES.filter(d=>d.group==='工作室').map(d =>
+        '<div class="rdev ' + (d.id===S.device?'on':'') + '" onclick="openDevice(\'' + d.id + '\')">'
+        + '<div class="av"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/></svg></div>'
+        + '<div class="nm"><b>' + d.name + '</b><span>' + (d.online?d.ip:'离线') + '</span></div>' + dot(d.online?'ok':'void') + '</div>').join('')
+    +   '<div class="rgrp">前台</div>'
+    +   DEVICES.filter(d=>d.group==='前台').map(d =>
+        '<div class="rdev ' + (d.id===S.device?'on':'') + '" onclick="openDevice(\'' + d.id + '\')">'
+        + '<div class="av"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/></svg></div>'
+        + '<div class="nm"><b>' + d.name + '</b><span>' + d.ip + '</span></div>' + dot('ok') + '</div>').join('')
+    +   '<div class="rgrp">机房</div>'
+    +   DEVICES.filter(d=>d.group==='机房').map(d =>
+        '<div class="rdev ' + (d.id===S.device?'on':'') + '" onclick="openDevice(\'' + d.id + '\')">'
+        + '<div class="av"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/></svg></div>'
+        + '<div class="nm"><b>' + d.name + '</b><span>离线 · 11-24</span></div>' + dot('void') + '</div>').join('')
+    + '</div>'
+    + '<div style="padding:8px 10px;border-top:1px solid var(--line)"><button class="btn sm" style="width:100%;justify-content:center" onclick="openPair()">+ 配对新设备</button></div>'
+    + '</div>';
+}
+
+function deviceWorkspace(){
+  const d = device();
+  const body = d.online ? ['vDevOverview','vDevScreen','vDevFiles','vDevTerm','vDevCam','vDevCmd','vDevAlert','vDevAudit','vDevPerm'][S.dtab] : 'vDevOffline';
+  const fn = window[body] || vDevOverview;
+  return '<div class="rwrap">' + deviceRail()
+    + '<div class="rwork">'
+    +   '<div class="rhead"><div><div class="nm">' + d.name + '</div><div class="meta">' + d.model + ' · ' + d.ip + ' · ' + (d.online?'局域网直连 · 18 ms':'离线 · 最后在线 ' + d.last) + '</div></div>'
+    +     '<div class="acts">' + (d.online ? btn('打开屏幕','primary',"setDTab(1)") + btn('文件','',"setDTab(2)") + btn('终端','',"setDTab(3)") : btn('局域网唤醒','', '', true))
+    +     '</div></div>'
+    +   '<div class="rbody">' + fn() + '</div>'
+    + '</div></div>';
+}
+
+function vDevOffline(){
+  const d = device();
+  return banner('alarm', '<b>' + d.name + ' 离线，最后在线 ' + d.last + '。</b>离线时只能看最后一次同步的读数，不能连接、不能下指令。'
+      + '局域网唤醒只对同网段且网卡支持 WoL 的机器有效。')
+    + '<div style="margin-top:13px">' + card('最后一次同步',
+      '<div class="kv"><span class="k">CPU</span><span class="v mono">12.4%</span></div>'
+      + '<div class="kv"><span class="k">内存</span><span class="v mono">38%</span></div>'
+      + '<div class="kv"><span class="k">磁盘剩余</span><span class="v mono">612 GB</span></div>'
+      + '<div class="kv"><span class="k">合盖保护</span><span class="v">关</span></div>'
+      + '<div class="note">这些是 11 月 24 日 09:12 的快照，不是现在的值。界面标了时间，不冒充实时。</div>') + '</div>';
+}
+
+function vDevOverview(){
+  const d = device();
+  return lede(d.name + ' 现在 <b>CPU ' + d.cpu + '%、内存 ' + d.mem + '%' + (d.temp?'、温度 '+d.temp+'℃':'') + '</b>，合盖保护「' + d.lid + '」。')
+    + '<div class="grid g4" style="margin-bottom:13px">'
+    + tile('CPU', d.cpu, '%', '8 核 · 最烧的是 docker', spark(SP_CPU), 'ok')
+    + tile('内存', d.mem, '%', '13.3 GB / 16 GB 已用', spark(SP_MEM, '#5B7BA6'), d.mem>80?'warn':'ok')
+    + tile('温度', d.temp, '℃', '阈值 80℃', '', 'ok')
+    + tile('电量', d.battery, '%', '已接电源 · 循环 214', '', 'ok')
+    + '</div>'
+    + '<div class="split">'
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('守护与任务',
+          '<div class="kv"><span class="k">合盖保护</span><span class="v">' + chip(d.lid, d.lid.indexOf('保护')>=0?'ok':'') + '</span></div>'
+          + '<div class="kv"><span class="k">防自动休眠</span><span class="v">关</span></div>'
+          + '<div class="kv"><span class="k">正在跑</span><span class="v">Xcode 编译 · docker 3 个容器</span></div>'
+          + '<div class="kv"><span class="k">常驻核心</span><span class="v">' + chip('运行中 · 2d 6h','ok') + '</span></div>'
+          + '<div class="note">这些读数都是从这台设备的核心取的，不是从本机猜的。</div>', '实测')
+    +     card('最近会话与告警',
+          '<div class="tline">'
+          + '<div class="tli ok"><b>屏幕 + 键鼠 · 42 分钟前开始</b><span>本机发起，12.4 Mbps，延迟 18 ms。</span><div class="tm">进行中</div></div>'
+          + '<div class="tli warn"><b>温度 81℃ 持续 6 分钟</b><span>已触发告警，通知到本机；没有自动降载。</span><div class="tm">今天 11:20</div></div>'
+          + '<div class="tli ok"><b>清理缓存 · 释放 2.1 GB</b><span>3 个 spec，移入对方废纸篓。</span><div class="tm">今天 12:02</div></div>'
+          + '</div>')
+    +   '</div>'
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('快捷动作',
+          '<div class="actgrid" style="grid-template-columns:1fr 1fr">'
+          + '<div class="act" onclick="openSheet(dangerSheet(\'让 Mac mini 合盖保持运行 1 小时\',\'对方会收到一次管理员授权请求；到期自动还原。\',\'下发\'))"><b>合盖保护 1h</b><span>需对方授权</span></div>'
+          + '<div class="act" onclick="setDTab(1)"><b>看屏幕</b><span>屏幕录制已授权</span></div>'
+          + '<div class="act" onclick="setDTab(2)"><b>传文件</b><span>SFTP · 1.2 MB/s</span></div>'
+          + '<div class="act" onclick="setDTab(4)"><b>看摄像头</b><span>需对方摄像头权限</span></div>'
+          + '<div class="act dis"><b>跑完自睡</b><span>未做</span></div>'
+          + '<div class="act" onclick="openSheet(dangerSheet(\'让 Mac mini 重启\',\'对方会立刻重启，未保存的工作会丢。需要对方管理员授权。\',\'下发\'))"><b>重启</b><span>需对方授权</span></div>'
+          + '</div>')
+    +   '</div>'
+    + '</div>';
+}
+
+function vDevScreen(){
+  return '<div class="viewer" style="margin-bottom:12px">'
+    + '<div class="vbar"><span class="vchip on">内置显示器 1920 × 1200</span><span class="sep"></span>'
+    +   '<span class="vchip">画质 自适应</span><span class="vchip">缩放 适应</span><span class="sep"></span>'
+    +   '<span class="vchip on">键鼠控制</span><span class="vchip">剪贴板同步</span><span class="vchip">录制</span>'
+    +   '<span class="r"><span style="color:#6FD3A1">● 已连接</span><span class="vchip">全屏</span><span class="vchip">断开</span></span></div>'
+    + '<div class="vscreen">'
+    +   '<div class="menubar"><span></span><span>Finder</span><span>文件</span><span>编辑</span><span>显示</span><span style="margin-left:auto" class="right"><span>Wi-Fi</span><span>86%</span><span>12:30</span></span></div>'
+    +   '<div class="fwin"><div class="fb"><i></i><i></i><i></i></div><div class="fc"><div class="ln s"></div><div class="ln"></div><div class="ln m"></div><div class="ln"></div><div class="ln s"></div></div></div>'
+    +   '<div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+    +   '<svg class="cursor" viewBox="0 0 16 20"><path d="M1 1l12 8-5.5 1.2L10 18 8 19 5 12 1 15V1z" fill="#fff" stroke="#101B2E" stroke-width="1.2"/></svg>'
+    + '</div>'
+    + '<div class="vfoot"><span>延迟 18 ms</span><span>12.4 Mbps</span><span>H.264</span><span>1920 × 1200</span><span>00:42:18</span><span style="margin-left:auto">被控端：Mac mini · 屏幕录制已授权 · 辅助功能已授权</span></div>'
+    + '</div>'
+    + '<div class="grid g3">'
+    + card('这一路能做什么', '<div class="kv"><span class="k">看画面</span><span class="v">' + chip('可用','ok') + '</span></div><div class="kv"><span class="k">键鼠控制</span><span class="v">' + chip('可用','ok') + '</span></div><div class="kv"><span class="k">剪贴板同步</span><span class="v">' + chip('关','') + '</span></div><div class="kv"><span class="k">录制</span><span class="v">' + chip('手动开','') + '</span></div>')
+    + card('画质与带宽', '<div class="kv"><span class="k">编码</span><span class="v mono">H.264</span></div><div class="kv"><span class="k">码率</span><span class="v mono">12.4 Mbps</span></div><div class="kv"><span class="k">延迟</span><span class="v mono">18 ms</span></div><div class="kv"><span class="k">丢帧</span><span class="v mono">0.2%</span></div>')
+    + card('隐私', '<div class="note" style="margin-top:0">对方屏幕顶部常驻「正在被 MacBook Pro 16 控制」横幅，不可关闭；对方可随时一键断开。合盖时横幅随屏幕熄，连接保持。</div>')
+    + '</div>';
+}
+
+function vDevFiles(){
+  const row = (name, size, dir) => '<div class="frow">'
+    + '<svg class="ic" viewBox="0 0 24 24">' + (dir ? '<path d="M3 7h6l2 2h10v10H3z"/>' : '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5"/>') + '</svg>'
+    + '<span>' + name + '</span><span class="sz">' + size + '</span></div>';
+  return '<div class="files" style="margin-bottom:12px">'
+    + '<div class="fpane"><div class="fhd"><b>本机</b><span class="mono">~/交付</span><span style="margin-left:auto">' + chip('读写','') + '</span></div>'
+    + row('2026 宣传片','—',true) + row('设计稿','—',true) + row('报价单.pdf','1.2 MB') + row('合同-终版.docx','340 KB') + row('截图 12.30.png','2.1 MB')
+    + '</div>'
+    + '<div class="fpane"><div class="fhd"><b>Mac mini</b><span class="mono">~/共享</span><span style="margin-left:auto">' + chip('SFTP · 已授权','ok') + '</span></div>'
+    + row('素材','—',true) + row('导出','—',true) + row('渲染日志.txt','86 KB') + row('片头.mov','1.8 GB') + row('说明.md','4 KB')
+    + '</div>'
+    + '</div>'
+    + card('传输队列',
+      table([{t:'文件',w:'260px'},{t:'方向',w:'130px'},{t:'大小',w:'90px',num:true},{t:'进度',w:'150px'},{t:'速度',w:'90px',num:true}],
+        [{ '文件':'<span class="name">片头.mov</span>','方向':'→ 本机','大小':'1.8 GB','进度':'62%' + bar(62,'gold'),'速度':'1.2 MB/s'},
+         { '文件':'<span class="name">报价单.pdf</span>','方向':'→ Mac mini','大小':'1.2 MB','进度':chip('完成','ok'),'速度':'—'}]), '断点续传')
+    + '<div style="margin-top:10px;display:flex;gap:7px">' + btn('暂停全部','') + btn('清空已完成','ghost') + '</div>'
+    + '<div class="note">权限不足的目录会灰显并写明「需要完全磁盘访问」。传输失败逐项给原因，不合并成「部分失败」。</div>';
+}
+
+function vDevTerm(){
+  return '<div class="term" style="margin-bottom:12px">'
+    + '<div class="th"><b class="on">mac-mini · zsh</b><b>日志 tail</b><b>端口转发</b><span style="margin-left:auto;font-size:10px;color:#6FD3A1">● 已连接 · 18 ms</span></div>'
+    + '<pre><span class="d"># 走 SSH · 密钥已配对（ed25519）· 会话 00:42:18</span>\n'
+    + '<span class="g">yuhox@mac-mini</span> <span class="b">~</span> % uptime\n'
+    + '12:30  up 2 days,  6:14, 3 users, load averages: 2.14 1.98 1.72\n\n'
+    + '<span class="g">yuhox@mac-mini</span> <span class="b">~</span> % ls -lh ~/共享\n'
+    + 'drwxr-xr-x  12 yuhox  staff   384B 11-26 11:02 素材\n'
+    + 'drwxr-xr-x   8 yuhox  staff   256B 11-26 12:02 导出\n'
+    + '-rw-r--r--   1 yuhox  staff   1.8G 11-26 09:41 片头.mov\n\n'
+    + '<span class="g">yuhox@mac-mini</span> <span class="b">~</span> % <span class="y">pmset -g | grep SleepDisabled</span>\n'
+    + ' SleepDisabled\t\t0\n\n'
+    + '<span class="g">yuhox@mac-mini</span> <span class="b">~</span> % <span style="display:inline-block;width:7px;height:13px;background:#C9D6E8;vertical-align:-2px"></span></pre>'
+    + '</div>'
+    + '<div class="grid g3">'
+    + card('这条链路', '<div class="kv"><span class="k">协议</span><span class="v mono">SSH</span></div><div class="kv"><span class="k">认证</span><span class="v">ed25519 密钥</span></div><div class="kv"><span class="k">端口</span><span class="v mono">22</span></div><div class="kv"><span class="k">转发</span><span class="v">无</span></div>')
+    + card('权限', '<div class="note" style="margin-top:0">终端是按「这台设备」单独授权的，默认关。打开它等于把整台机器交出去，所以授权时要说清这一点。</div>')
+    + card('如果连不上', '<div class="note" style="margin-top:0">被控端没开「远程登录」时，这里会给一个「去系统设置」的入口，不反复弹密码框。</div>')
+    + '</div>';
+}
+
+function vDevCam(){
+  return '<div class="cam" style="margin-bottom:12px">'
+    + '<div class="cprev"><span class="live"><i></i> LIVE · 已被授权</span>'
+    + '<div class="ring">FaceTime HD · 1280 × 720</div>'
+    + '<span style="position:absolute;right:10px;bottom:8px;font:9.5px var(--mono);color:#5E7191">被控端显示「摄像头正在被使用」</span></div>'
+    + '<div class="vbar"><span class="vchip on">FaceTime HD</span><span class="vchip">麦克风 关</span><span class="vchip">录制</span><span class="vchip">隐私遮罩</span>'
+    + '<span class="r"><span>1.2 Mbps</span><span>18 ms</span></span></div>'
+    + '</div>'
+    + '<div class="grid g2">'
+    + card('能做什么', '<div class="kv"><span class="k">看画面</span><span class="v">' + chip('可用','ok') + '</span></div><div class="kv"><span class="k">听声音</span><span class="v">' + chip('关','') + '</span></div><div class="kv"><span class="k">录制</span><span class="v">' + chip('手动开 · 只落本机','') + '</span></div><div class="kv"><span class="k">隐私遮罩</span><span class="v">' + chip('可一键遮','') + '</span></div>')
+    + card('三档失败态', '<div class="note" style="margin-top:0">无摄像头 → 说「这台机器没有摄像头」；无权限 → 给「去授权」；被别的应用占用 → 说清是哪个应用占着。三档不合并成「打开失败」。</div>')
+    + '</div>';
+}
+
+function vDevCmd(){
+  return lede('对 Mac mini 能下的指令。灰色的两格还没做，不接点击。')
+    + '<div class="actgrid" style="margin-bottom:13px">'
+    + ['合盖保护 1h|需对方授权','常亮 30 分钟|无需授权','清理缓存|释放 2.1 GB','退出 Xcode|会丢未保存','重启|需对方授权','关机|需对方授权','跑完自睡|未做','定时唤醒|未做']
+      .map((x,i) => { const a=x.split('|'); return '<div class="act ' + (i>=6?'dis':'') + '" ' + (i<6?'onclick="openSheet(dangerSheet(\''+a[0]+'\',\'会在 Mac mini 上执行，并回读一次实测值。\',\'下发\'))"':'') + '><b>' + a[0] + '</b><span>' + a[1] + '</span></div>'; }).join('')
+    + '</div>'
+    + card('最近执行',
+      table([{t:'时间',w:'90px',cls:'mono'},{t:'指令',w:'160px'},{t:'结果',w:'130px'},{t:'回读'}],
+        [{ '时间':'12:26','指令':'合盖保护 1 小时','结果':chip('待对方确认','warn'),'回读':'—'},
+         { '时间':'12:02','指令':'清理缓存','结果':chip('成功','ok'),'回读':'释放 2.1 GB · df 差值'},
+         { '时间':'11:20','指令':'常亮 30 分钟','结果':chip('成功','ok'),'回读':'断言归属对方 pid'}]));
+}
+
+function vDevAlert(){
+  return lede('这台设备的告警规则与最近触发。规则可以单独停用，不影响别的设备。')
+    + card('规则',
+      table([{t:'规则',w:'200px'},{t:'阈值',w:'150px'},{t:'最近触发',w:'140px'},{t:'开关',w:'60px'}],
+        [{ '规则':'<span class="name">温度过高</span>','阈值':'> 80℃ 5 分钟','最近触发':'今天 11:20','开关':sw(true)},
+         { '规则':'<span class="name">CPU 长时间满载</span>','阈值':'> 90% 10 分钟','最近触发':'11-24 16:02','开关':sw(true)},
+         { '规则':'<span class="name">磁盘接近满</span>','阈值':'< 15%','最近触发':'—','开关':sw(true)}]))
+    + '<div style="margin-top:13px">' + card('最近触发',
+      '<div class="tline"><div class="tli warn"><b>温度 81℃ 持续 6 分钟</b><span>已通知本机。没有自动降载——这台机器上跑的是编译任务，替你降载可能更耽误事。</span><div class="tm">今天 11:20</div></div>'
+      + '<div class="tli ok"><b>已恢复：温度回到 63℃</b><span>持续 12 分钟后恢复。</span><div class="tm">今天 11:32</div></div></div>') + '</div>';
+}
+
+function vDevAudit(){
+  return lede('这台设备上发生过的事：连接、指令、文件写入。只追加，不可编辑。')
+    + card('时间线',
+      '<div class="tline">'
+      + '<div class="tli ok"><b>12:26 · 指令「合盖保护 1 小时」下发</b><span>本机发起 · 等待对方确认</span></div>'
+      + '<div class="tli ok"><b>12:02 · 清理缓存，释放 2.1 GB</b><span>本机发起 · 3 个 spec 移入对方废纸篓</span></div>'
+      + '<div class="tli ok"><b>11:48 · 会话开始：屏幕 + 键鼠</b><span>来自 192.168.1.12 · 持续时间 42 分钟</span></div>'
+      + '<div class="tli alarm"><b>11:20 · 温度告警 81℃</b><span>规则触发 · 通知本机</span></div>'
+      + '<div class="tli ok"><b>09:41 · 文件写入 ~/共享/片头.mov</b><span>本机发起 · 1.8 GB · 校验通过</span></div>'
+      + '</div>', '90 天')
+    + '<div style="margin-top:12px">' + btn('导出本设备审计','') + '</div>';
+}
+
+function vDevPerm(){
+  const cap = (n, on, sys, dis) => '<div class="permrow"><div class="t"><b>' + n + '</b><span>' + sys + '</span></div>' + sw(on, dis) + '</div>';
+  return lede('这一页决定「这台设备能让我做什么」。逐项可收回；收回立刻断对应会话，不影响别的能力。')
+    + '<div class="split">'
+    +   card('能力',
+          cap('查看状态', true, '无系统权限要求') + cap('屏幕画面', true, '对方已授予「屏幕录制」') + cap('键鼠控制', true, '对方已授予「辅助功能」')
+          + cap('文件读写', true, 'SFTP · 受保护目录需完全磁盘访问') + cap('终端', false, '对方已开「远程登录」，但未授权给我')
+          + cap('摄像头 / 麦克风', false, '需要对方摄像头权限') + cap('电源与守护', false, '需要对方管理员授权'))
+    +   '<div style="display:flex;flex-direction:column;gap:13px">'
+    +     card('配对信息',
+          '<div class="kv"><span class="k">设备</span><span class="v">Mac mini</span></div>'
+          + '<div class="kv"><span class="k">证书指纹</span><span class="v mono">7A:3F:…:91</span></div>'
+          + '<div class="kv"><span class="k">配对时间</span><span class="v mono">2026-11-18</span></div>'
+          + '<div class="kv"><span class="k">最近连接</span><span class="v mono">今天 11:48</span></div>')
+    +     card('撤销配对',
+          '<div class="note" style="margin-top:0">撤销后这台设备从列表里消失，对方也要重新配对。审计记录保留。</div>'
+          + '<div style="margin-top:10px">' + btn('撤销配对','danger',"openSheet(dangerSheet('撤销与 Mac mini 的配对','这台设备会从列表里消失，正在进行的会话立刻断开；要重新用就得重新配对。','撤销'))") + '</div>')
+    +   '</div>'
+    + '</div>';
+}
+
+function inspScreen(){
+  return '<div class="ihd"><div class="k">当前会话</div><div class="v">Mac mini · 屏幕 + 键鼠</div></div>'
+    + '<div class="isec"><h4>实测</h4>'
+    + '<div class="kv"><span class="k">延迟</span><span class="v mono">18 ms</span></div>'
+    + '<div class="kv"><span class="k">码率</span><span class="v mono">12.4 Mbps</span></div>'
+    + '<div class="kv"><span class="k">编码</span><span class="v mono">H.264</span></div>'
+    + '<div class="kv"><span class="k">分辨率</span><span class="v mono">1920 × 1200</span></div>'
+    + '<div class="kv"><span class="k">时长</span><span class="v mono">00:42:18</span></div></div>'
+    + '<div class="isec"><h4>被控端授权</h4>'
+    + '<div class="kv"><span class="k">屏幕录制</span><span class="v">' + chip('已授权','ok') + '</span></div>'
+    + '<div class="kv"><span class="k">辅助功能</span><span class="v">' + chip('已授权','ok') + '</span></div>'
+    + '<div class="kv"><span class="k">隐私横幅</span><span class="v">' + chip('显示中','ok') + '</span></div></div>'
+    + '<div class="isec"><h4>出处</h4><div class="srcbox">steward remote session --json\n被控端 core 每 2 秒报一次码率与丢帧</div></div>'
+    + '<div class="isec"><h4>动作</h4><button class="btn danger" onclick="openSheet(dangerSheet(\'断开 Mac mini\',\'对方屏幕上的控制横幅会立刻消失；正在传输的 2 个文件会中断。\',\'断开\'))">断开</button></div>';
+}
+function inspRemote(){
+  return '<div class="ihd"><div class="k">远程</div><div class="v">局域网 · 4 台已配对</div></div>'
+    + '<div class="isec"><h4>实测</h4>'
+    + '<div class="kv"><span class="k">在线</span><span class="v">3 / 4</span></div>'
+    + '<div class="kv"><span class="k">会话</span><span class="v">1</span></div>'
+    + '<div class="kv"><span class="k">发现方式</span><span class="v mono">Bonjour</span></div>'
+    + '<div class="kv"><span class="k">中继</span><span class="v">未启用</span></div></div>'
+    + '<div class="isec"><h4>出处</h4><div class="srcbox">steward remote devices --json\nmDNS _yuhox-steward._tcp · 同网段</div></div>'
+    + '<div class="isec"><h4>边界</h4><div style="font-size:11.5px;color:var(--muted);line-height:1.9">只支持同一局域网。跨网要账号与中继，这一版只留了位置。</div></div>';
+}
+
+/* ─── 设置 ─────────────────────────────────────────── */
+function settingRow(t, d, ctrl){
+  return '<div class="permrow"><div class="t"><b>' + t + '</b><span>' + d + '</span></div><div style="flex:0 0 auto">' + ctrl + '</div></div>';
+}
+function vSettings(i){
+  if (i === 0) {
+    return lede('全局开关。这一页没有危险动作。')
+      + card('启动与常驻',
+        settingRow('开机自启','登录时把常驻核心拉起来，合盖保护才能到期还原', sw(true))
+        + settingRow('菜单栏图标','关掉之后只能用 ⌘K 或双击 .app 回主窗口', sw(true))
+        + settingRow('自动检查更新','只查版本号，不上传任何机器信息', sw(true)))
+      + '<div style="margin-top:13px">' + card('语言与外观',
+        settingRow('界面语言','简体中文', '<button class="btn sm">更改</button>')
+        + settingRow('深浅色','这一版钉在浅色一套；品牌还没出深色 token', chip('浅色','plain'))
+        + settingRow('减弱动态效果','跟随系统设置', chip('跟随系统',''))) + '</div>';
+  }
+  if (i === 1) {
+    const p = (n, why, st, ok) => settingRow(n, why, ok ? chip(st,'ok') : chip(st,'warn') + ' ' + btn('去授权','sm'))
+    return lede('远程能不能用，全看这一页配齐没有。每项都写清「为什么需要、不给会怎样」。')
+      + banner('info', '<b>这些是系统权限，不是我们的开关。</b>给不给在「系统设置 → 隐私与安全性」；我们只能把你送过去，再回来读一次状态。')
+      + card('权限',
+        p('屏幕录制','远程看屏幕需要。不给：屏幕页显示遮罩，不显示黑屏冒充画面。','已授权',true)
+        + p('辅助功能','远程键鼠控制需要。不给：能看不能操作。','未授权',false)
+        + p('完全磁盘访问','读写受保护目录（邮件、信息、其他应用数据）需要。不给：只能读写你自己的目录。','已授权',true)
+        + p('本地网络','发现同网段设备、Bonjour 广播需要。不给：设备列表为空。','已授权',true)
+        + p('通知','告警要能叫你。不给：告警只留在告警页。','已授权',true))
+      + '<div style="margin-top:13px">' + card('管理员授权（按次，不常驻）',
+        settingRow('合盖保护 / 关机 / 重启','每次动作弹一次系统密码框，不保存密码、不装 root 服务','按次请求',true));
+  }
+  if (i === 2) {
+    return lede('告警只走本机通知。邮件与 webhook 是预留位——要让告警走出这台机器，得先改「不上传」这条口径。')
+      + card('渠道',
+        settingRow('本机通知','温度、负载、磁盘、离线、合盖保护被关', sw(true))
+        + settingRow('邮件','未接。需要账号体系与服务端。', chip('预留','ghost'))
+        + settingRow('Webhook','未接。', chip('预留','ghost')))
+      + '<div style="margin-top:13px">' + card('免打扰',
+        settingRow('免打扰时段','22:00 – 08:00 只记不弹；离线与温度过高仍然弹', sw(true))
+        + settingRow('重复提醒','同一规则 30 分钟内只提醒一次', sw(true)));
+  }
+  if (i === 3) {
+    return lede('这一页原来是侧栏的 G 组。悬浮球默认关，打开后才起采集子进程；关掉之后回到零个观众。')
+      + '<div class="split">'
+      +   card('悬浮性能球',
+          '<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">' + sw(false) + '<span style="font-size:12.5px">桌面上挂一颗球（默认关）</span></div>'
+          + '<div class="note" style="margin-top:0">球面是 CPU 环 + 内存弧 + 网速箭头。哪一块读不到就不画那一块，球心印「读不到」，不冒充 0。</div>'
+          + '<div class="note">点一下展开「谁在烧」；卡上可以开合盖保护、跳回主窗口。球不给键盘焦点。</div>')
+      +   card('球长这样',
+          '<div style="display:grid;place-items:center;height:150px;background:var(--sunken);border-radius:8px;border:1px solid var(--line)">'
+          + '<div style="width:80px;height:80px;border-radius:50%;background:rgba(20,35,60,.92);display:grid;place-items:center;position:relative">'
+          + '<div style="position:absolute;inset:6px;border-radius:50%;border:3px solid transparent;border-top-color:#E8A33D;border-right-color:#E8A33D;transform:rotate(-30deg)"></div>'
+          + '<span style="font:600 13px var(--mono);color:#E8EDF4">24%</span></div></div>'
+          + '<div class="note">拖动中途不写盘，松手才落档；贴到哪条竖边就朝哪边摊开。</div>')
+      + '</div>'
+      + '<div style="margin-top:13px">' + card('菜单栏',
+        settingRow('显示菜单栏图标','关掉之后 ⌘K 仍然可用', sw(true))
+        + settingRow('被远程控制时变实心','这条不可关——被控时必须看得见', chip('强制','warn')));
+  }
+  if (i === 4) {
+    return lede('这台机器作为「被控端」的开关。默认全关，第一次打开走引导，逐项授权。')
+      + '<div class="split">'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('被控开关',
+          settingRow('允许被发现','同网段广播 Bonjour；关掉后谁也发现不了这台机器', sw(true))
+          + settingRow('允许连接','每次连接都要在屏幕上点确认', sw(true))
+          + settingRow('允许无人值守','记住已配对设备，不再逐次确认（风险更高）', sw(false)))
+      +     card('已配对设备',
+          table([{t:'设备',w:'150px'},{t:'能力',w:'150px'},{t:'最近连接',w:'110px'},{t:'操作',w:'70px'}],
+            [{ '设备':'<span class="name">MacBook Pro 16</span>','能力':'查看 · 屏幕 · 文件','最近连接':'当前','操作':btn('撤销','sm')},
+             { '设备':'<span class="name">iPhone 15</span>','能力':'查看','最近连接':'11-20','操作':btn('撤销','sm')}]))
+      +   '</div>'
+      +   '<div style="display:flex;flex-direction:column;gap:13px">'
+      +     card('允许的能力（默认）',
+          settingRow('查看状态','CPU、内存、磁盘、守护', sw(true))
+          + settingRow('屏幕画面','需要屏幕录制权限', sw(false))
+          + settingRow('键鼠控制','需要辅助功能权限', sw(false))
+          + settingRow('文件读写','SFTP', sw(false))
+          + settingRow('终端','等于交出整台机器，建议单独授权', sw(false))
+          + settingRow('摄像头 / 麦克风','', sw(false))
+          + settingRow('电源与守护','合盖、关机、重启', sw(false)))
+      +     card('链路',
+          settingRow('监听端口','5938 · 可改', '<span class="mono" style="font-size:11px">5938</span>')
+          + settingRow('跨网中继','未启用。启用需要账号体系与中继服务器。', chip('未启用','ghost')))
+      +   '</div>'
+      + '</div>';
+  }
+  if (i === 5) {
+    return lede('采样、台账、审计都留在本机。这一页能看在哪、能导出、能清。')
+      + card('本地数据',
+        settingRow('数据目录','~/Library/Application Support/YuhoxSteward', '<button class="btn sm">打开</button>')
+        + settingRow('采样保留','按日分片，保留 30 天', '<span class="mono" style="font-size:11px">30 天</span>')
+        + settingRow('审计保留','远程连接与指令记录，保留 90 天', '<span class="mono" style="font-size:11px">90 天</span>')
+        + settingRow('当前占用','采样 42 MB · 台账 1.2 MB · 审计 8.4 MB', chip('52 MB','')))
+      + '<div style="margin-top:13px">' + card('导出与清空',
+        settingRow('导出全部数据','JSON + CSV，给人看的和给机器读的各一份', btn('导出',''))
+        + settingRow('清空采样与台账','审计不动，动作记录留底', btn('清空','danger'))
+        + settingRow('清空全部','含审计。要二次确认，清了回不来', btn('清空全部','danger',"openSheet(dangerSheet('清空全部本地数据','采样、台账、审计全都会删掉，无法恢复。','永久删除'))")));
+  }
+  return lede('昱弘设备管家 0.2.1（LAN）。源码公开，非商业使用免费，商业使用需要购买授权。')
+    + '<div class="split">'
+    +   card('关于',
+        '<div class="kv"><span class="k">版本</span><span class="v mono">0.2.1 (LAN)</span></div>'
+        + '<div class="kv"><span class="k">构建</span><span class="v mono">2026-11-26 · ad-hoc</span></div>'
+        + '<div class="kv"><span class="k">许可</span><span class="v">PolyForm Noncommercial 1.0.0</span></div>'
+        + '<div class="kv"><span class="k">技术支持</span><span class="v mono">support@yuhox.com</span></div>'
+        + '<div class="kv"><span class="k">官网</span><span class="v mono">steward.yuhox.com</span></div>'
+        + '<div class="note">软件里没有任何授权机制：不激活、不绑机、不校验、不到期。买了授权跑的是完全相同的一份程序。</div>')
+    +   card('这台机器',
+        '<div class="kv"><span class="k">机型</span><span class="v mono">Mac16,5 · M4 Max</span></div>'
+        + '<div class="kv"><span class="k">系统</span><span class="v mono">macOS 15.6</span></div>'
+        + '<div class="kv"><span class="k">核心</span><span class="v">' + chip('运行中 · 6d 4h','ok') + '</span></div>'
+        + '<div class="note">首次打开要在「隐私与安全性」里手动放行——包是 ad-hoc 签名，这一步写在下载页第一屏。</div>')
+    + '</div>';
+}
+
+Object.assign(VIEWS, { remote: remoteGlobal, settings: vSettings });
+
+
+
+render();
+</script>
+</body>
+</html>

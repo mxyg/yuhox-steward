@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>昱弘管家助手 · 设计稿</title>
+<style>
+:root{
+  --gan:#1F3557; --gan-deep:#152A47; --xi:#E8A33D; --xi-soft:#FFF3DF;
+  --ink:#182238; --ink2:#3A4A66; --muted:#6B7A94; --faint:#9AA7BC;
+  --line:#E4E9F1; --line2:#D4DCE8;
+  --bg:#F2F5FA; --card:#FFFFFF; --canvas:#F7F9FC;
+  --ok:#1E9E6A; --ok-soft:#E3F5EC;
+  --warn:#E8730C; --warn-soft:#FDEEDF;
+  --alarm:#C0392B; --alarm-soft:#FBE7E4;
+  --r-lg:16px; --r-md:12px; --r-sm:9px;
+  --shadow:0 10px 30px rgba(31,53,87,.10), 0 2px 6px rgba(31,53,87,.06);
+  --shadow-sm:0 1px 3px rgba(31,53,87,.08);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#DCE5F1 0%,#E9EEF6 40%,#F3E9D8 100%);
+  display:flex;align-items:center;justify-content:center;padding:28px;
+  color:var(--ink);user-select:none;overflow:hidden;
+}
+.window{width:1300px;height:840px;max-width:100%;max-height:100%;
+  background:var(--card);border-radius:14px;box-shadow:0 30px 80px rgba(21,42,71,.28),0 4px 16px rgba(21,42,71,.12);
+  display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,.6);position:relative}
+.titlebar{height:46px;background:linear-gradient(180deg,#1A2C4A,#16253D);display:flex;align-items:center;padding:0 14px;flex:0 0 46px}
+.tl{display:flex;gap:8px}
+.tl span{width:12px;height:12px;border-radius:50%}
+.tl .r{background:#FF5F57}.tl .y{background:#FEBC2E}.tl .g{background:#28C840}
+.brand{display:flex;align-items:center;gap:9px;margin-left:14px;color:#F5F8FC}
+.logo{width:24px;height:24px;border-radius:7px;background:var(--xi);display:flex;align-items:center;justify-content:center;font-size:13px}
+.brand b{font-size:13.5px;letter-spacing:.5px}
+.brand small{font-size:11px;color:#8FA1BD;font-weight:400;margin-left:6px}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.tb-btn{font-size:11.5px;color:#C8D4E6;background:rgba(255,255,255,.08);padding:4px 10px;border-radius:99px;cursor:pointer}
+.tb-btn:hover{background:rgba(255,255,255,.16)}
+.body{flex:1;display:flex;min-height:0}
+/* ===== 侧栏 ===== */
+.nav{width:216px;background:var(--canvas);border-right:1px solid var(--line);padding:14px 10px 10px;display:flex;flex-direction:column;gap:2px;flex:0 0 216px}
+.nav .cap{font-size:11px;color:var(--faint);padding:12px 12px 4px;font-weight:600;letter-spacing:1px}
+.nitem{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:11px;cursor:pointer;color:var(--ink2);font-size:13.5px;transition:all .15s}
+.nitem:hover{background:#EAEFF6}
+.nitem.on{background:var(--gan);color:#fff;font-weight:600;box-shadow:0 3px 10px rgba(31,53,87,.25)}
+.nitem .ic{width:30px;height:30px;border-radius:9px;background:#E7EDF5;display:flex;align-items:center;justify-content:center;font-size:15px}
+.nitem.on .ic{background:rgba(255,255,255,.16)}
+.nitem .bdg{margin-left:auto;background:var(--alarm);color:#fff;font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px}
+.nitem .kbd{margin-left:auto;font-size:10px;color:var(--faint);font-weight:400}
+.nitem.on .kbd{color:#B9C8DE}
+.nav .foot{margin-top:auto;padding:12px;border-top:1px solid var(--line)}
+.nav .foot .card{background:var(--xi-soft);border-radius:12px;padding:10px 12px;font-size:11.5px;color:#8A6420;line-height:1.6}
+/* ===== 主区 ===== */
+.main{flex:1;min-width:0;background:var(--bg);display:flex;flex-direction:column}
+.page{flex:1;overflow-y:auto;padding:26px 30px;display:none}
+.page.on{display:block}
+.pg-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.pg-head h1{font-size:21px;font-weight:700}
+.pg-head .sub{font-size:13px;color:var(--muted)}
+.pg-head .right{margin-left:auto;display:flex;gap:10px}
+.card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:20px 22px;margin-bottom:16px;border:1px solid var(--line)}
+.card h3{font-size:15px;font-weight:700;margin-bottom:4px}
+.card .desc{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.btn{border:none;cursor:pointer;font-size:14px;font-weight:600;padding:10px 20px;border-radius:11px;transition:all .15s;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn-xi{background:var(--xi);color:#3A2A05;box-shadow:0 4px 12px rgba(232,163,61,.4)}
+.btn-xi:hover{background:#F0B054}
+.btn-gan{background:var(--gan);color:#fff}
+.btn-gan:hover{background:#2A4A78}
+.btn-danger{background:var(--alarm-soft);color:var(--alarm);border:1.5px solid #F0C4BE}
+.btn-danger:hover{background:#F7D9D4}
+.btn-ghost{background:#fff;color:var(--ink2);border:1.5px solid var(--line2)}
+.btn-ghost:hover{border-color:#B9C6DA}
+.btn-lg{font-size:16px;padding:14px 32px;border-radius:14px}
+.btn-sm{font-size:12.5px;padding:6px 14px;border-radius:9px}
+/* 首页 hero */
+.hero{background:linear-gradient(120deg,var(--gan) 0%,#2A4A78 100%);border-radius:18px;padding:26px 30px;color:#fff;display:flex;align-items:center;gap:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.hero .face{width:74px;height:74px;border-radius:22px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:38px;flex:0 0 74px}
+.hero h2{font-size:22px;margin-bottom:6px}
+.hero p{font-size:13.5px;color:#BDD0E8;line-height:1.7}
+.hero .act{margin-left:auto;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.hero .chip{font-size:12px;color:#FFD98F;background:rgba(232,163,61,.18);border:1px solid rgba(232,163,61,.4);padding:4px 12px;border-radius:99px}
+/* 瓦片（可拖拽排序） */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.tiles.c3{grid-template-columns:repeat(3,1fr)}
+.tile{position:relative;background:var(--card);border-radius:var(--r-lg);padding:16px 18px;border:1px solid var(--line);box-shadow:var(--shadow-sm);cursor:grab;transition:all .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.tile.dragging{opacity:.45;transform:scale(.98)}
+.tile .k{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.tile .v{font-size:26px;font-weight:800;margin:6px 0 2px;font-family:"SF Pro Display","DIN Alternate",sans-serif}
+.tile .v small{font-size:12px;font-weight:500;color:var(--muted)}
+.tile .n{font-size:11.5px;color:var(--faint)}
+.bar{height:5px;border-radius:99px;background:#EDF1F6;margin-top:9px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .4s}
+.tile .grip{position:absolute;top:8px;right:8px;color:var(--faint);font-size:11px;opacity:0;transition:opacity .15s;cursor:grab}
+.tile:hover .grip{opacity:1}
+.tile .more{position:absolute;top:8px;right:24px;color:var(--faint);font-size:12px;opacity:0;transition:opacity .15s;cursor:pointer;padding:2px 4px;border-radius:6px}
+.tile:hover .more{opacity:1}
+.tile .more:hover{background:#EDF1F6}
+.drag-hint{font-size:11.5px;color:var(--faint);margin:-8px 0 14px}
+/* 场景快捷卡 */
+.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:6px}
+.scene{border-radius:14px;padding:16px 18px;cursor:pointer;border:1px solid var(--line);background:#fff;transition:all .15s}
+.scene:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.scene b{font-size:14px}
+.scene p{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
+.scene .sic{font-size:22px;margin-bottom:8px}
+/* 待办 */
+.todo{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:13px;border:1px solid var(--line);background:#fff;margin-bottom:10px}
+.todo .dot{width:10px;height:10px;border-radius:50%;flex:0 0 10px}
+.todo b{font-size:14px}
+.todo p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.6}
+.todo .btn{margin-left:auto;flex:0 0 auto}
+/* 助手气泡 */
+.buddy{display:flex;gap:12px;background:var(--xi-soft);border:1px solid #F2DDB2;border-radius:14px;padding:14px 16px;margin-bottom:16px}
+.buddy .av{width:38px;height:38px;border-radius:12px;background:var(--xi);display:flex;align-items:center;justify-content:center;font-size:20px;flex:0 0 38px;cursor:pointer}
+.buddy p{font-size:13px;color:#6B4E0E;line-height:1.8}
+.buddy b{color:#4A3606}
+/* 开关 */
+.sw2{position:relative;width:44px;height:25px;border-radius:99px;background:#D7DFEA;cursor:pointer;flex:0 0 44px;transition:background .2s}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
+.sw2.on{background:var(--ok)}
+.sw2.on::after{left:22px}
+.sw2.dis{opacity:.4}
+.setrow{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:none}
+.setrow b{font-size:14px}
+.setrow p{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.6}
+/* 结果行 */
+.res{display:flex;align-items:flex-start;gap:13px;padding:13px 6px;border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:none}
+.res .st{width:30px;height:30px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;flex:0 0 30px}
+.res b{font-size:14px}
+.res p{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.65}
+.res .what{font-size:11.5px;color:#A5B1C4;margin-top:4px}
+.res .btn{margin-left:auto;flex:0 0 auto;align-self:center}
+/* 风险标签 */
+.risk{font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;display:inline-flex;align-items:center;gap:4px;margin-right:6px;vertical-align:1px}
+.risk.safe{background:var(--ok-soft);color:var(--ok)}
+.risk.ask{background:var(--warn-soft);color:var(--warn)}
+.risk.danger{background:var(--alarm-soft);color:var(--alarm)}
+.badge{font-size:11px;padding:3px 10px;border-radius:99px;font-weight:600}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.badge.alarm{background:var(--alarm-soft);color:var(--alarm)}
+.badge.mute{background:#EDF1F6;color:var(--faint)}
+/* 清理 */
+.big-clean{display:flex;align-items:center;gap:26px}
+.big-clean .num{font-size:56px;font-weight:800;color:var(--gan);font-family:"DIN Alternate",sans-serif}
+.big-clean .num small{font-size:16px;color:var(--muted);font-weight:600}
+.clean-item{display:flex;align-items:center;gap:12px;padding:12px 6px;border-bottom:1px solid var(--line)}
+.clean-item:last-child{border-bottom:none}
+.ck{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line2);cursor:pointer;flex:0 0 20px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+.ck.on{background:var(--xi);border-color:var(--xi)}
+.ck.lock{background:#EDF1F6;border-color:#EDF1F6;cursor:not-allowed}
+.clean-item b{font-size:14px}
+.clean-item p{font-size:12px;color:var(--muted)}
+.clean-item .sz{margin-left:auto;font-weight:700;font-size:14px;font-family:"DIN Alternate",sans-serif}
+.clean-item .ops{margin-left:8px;display:flex;gap:6px;flex:0 0 auto}
+.dropzone{border:2px dashed #C7D2E2;border-radius:14px;padding:22px;text-align:center;color:var(--muted);font-size:13px;background:var(--canvas);transition:all .2s;margin-bottom:16px}
+.dropzone.over{border-color:var(--xi);background:var(--xi-soft);color:#8A6420}
+.dropzone b{color:var(--ink2)}
+/* 远程设备 */
+.devices{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.dev{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:18px;box-shadow:var(--shadow-sm);transition:all .2s}
+.dev.over{border-color:var(--xi);box-shadow:0 0 0 3px rgba(232,163,61,.25);background:var(--xi-soft)}
+.dev .top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dev .pic{width:46px;height:46px;border-radius:13px;background:var(--canvas);display:flex;align-items:center;justify-content:center;font-size:22px;border:1px solid var(--line)}
+.dev b{font-size:15px}
+.dev p{font-size:12px;color:var(--muted)}
+.on-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:5px}
+.off-dot{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block;margin-right:5px}
+.dev .caps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}
+.cap{font-size:11px;background:var(--canvas);border:1px solid var(--line);color:var(--ink2);padding:3px 10px;border-radius:99px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:4px}
+.step{background:var(--canvas);border-radius:12px;padding:14px;text-align:center;border:1px solid var(--line)}
+.step .n{width:24px;height:24px;border-radius:50%;background:var(--gan);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 8px}
+.step p{font-size:12px;color:var(--ink2);line-height:1.6}
+/* 本机文件托盘（可拖出去） */
+.ftray{display:flex;gap:10px;flex-wrap:wrap}
+.fchip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 12px;font-size:12.5px;cursor:grab;transition:all .15s}
+.fchip:hover{border-color:#B9C6DA;box-shadow:var(--shadow-sm)}
+.fchip.dragging{opacity:.45}
+.fchip .fic{font-size:16px}
+.fchip small{color:var(--faint);font-size:10.5px}
+/* 传输列表 */
+.xfer{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--line)}
+.xfer:last-child{border-bottom:none}
+.xfer b{font-size:13px}
+.xfer .fic{font-size:18px}
+.xfer .bar{flex:1;margin-top:0}
+.xfer .pct{font-size:12px;font-weight:700;font-family:"DIN Alternate",sans-serif;width:44px;text-align:right}
+/* 应用行 */
+.approw{display:flex;align-items:center;gap:13px;padding:12px 6px;border-bottom:1px solid var(--line)}
+.approw:last-child{border-bottom:none}
+.approw .apic{width:36px;height:36px;border-radius:10px;background:var(--canvas);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:17px}
+.approw b{font-size:14px}
+.approw p{font-size:11.5px;color:var(--muted)}
+.approw .sz{margin-left:auto;font-weight:700;font-family:"DIN Alternate",sans-serif;font-size:13.5px;color:var(--ink2)}
+.approw .ops{display:flex;gap:6px;flex:0 0 auto}
+.chipbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.fchipbtn{font-size:12.5px;padding:6px 14px;border-radius:99px;border:1.5px solid var(--line2);background:#fff;color:var(--ink2);cursor:pointer}
+.fchipbtn.on{background:var(--gan);color:#fff;border-color:var(--gan);font-weight:600}
+/* 时长档 */
+.dur{display:flex;gap:8px}
+.durchip{font-size:12.5px;padding:7px 16px;border-radius:10px;border:1.5px solid var(--line2);background:#fff;cursor:pointer;color:var(--ink2)}
+.durchip.on{background:var(--xi-soft);border-color:var(--xi);color:#8A6420;font-weight:700}
+/* 设备工作区覆盖层 */
+.panel{position:absolute;inset:46px 0 30px 0;background:var(--bg);z-index:50;display:none;flex-direction:column}
+.panel.on{display:flex}
+.panel-head{height:54px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px;padding:0 22px;flex:0 0 54px}
+.panel-head .back{cursor:pointer;color:var(--ink2);font-size:13px;display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px}
+.panel-head .back:hover{background:var(--canvas)}
+.panel-head b{font-size:15px}
+.subtabs{display:flex;gap:4px;margin-left:18px}
+.subtab{font-size:13px;padding:7px 14px;border-radius:9px;cursor:pointer;color:var(--muted)}
+.subtab.on{background:var(--gan);color:#fff;font-weight:600}
+.panel-body{flex:1;overflow-y:auto;padding:24px 30px}
+/* 深色查看器 */
+.viewer{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.viewer .vbar{height:36px;background:var(--ink);display:flex;align-items:center;gap:8px;padding:0 12px;color:#C8D4E6;font-size:11px}
+.vchip{border:1px solid #3A4A66;border-radius:6px;padding:3px 8px;font-size:10.5px;color:#9FB0C9;cursor:pointer;white-space:nowrap}
+.vchip:hover{background:#3A4A66}
+.viewer .vfoot{height:30px;background:var(--ink);display:flex;align-items:center;gap:14px;padding:0 12px;color:#7F93B0;font-size:10.5px}
+.vscreen{height:280px;background:linear-gradient(135deg,#33496B,#1F3557);position:relative}
+.vscreen .mb{height:20px;background:rgba(16,27,46,.85);display:flex;align-items:center;padding:0 10px;gap:8px;font-size:9px;color:#E8EDF4}
+.vscreen .win{position:absolute;left:8%;top:14%;width:52%;height:56%;background:#F7F9FC;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.vscreen .win .wt{height:20px;background:#E4E9F1;border-radius:8px 8px 0 0;display:flex;align-items:center;padding:0 8px;gap:4px}
+.vscreen .win .wt i{width:7px;height:7px;border-radius:50%;background:#C3CDDC}
+.vscreen .dock{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:12px;background:rgba(91,105,128,.45);padding:8px 14px;border-radius:14px}
+.vscreen .dock i{width:26px;height:26px;border-radius:7px;background:#E8EDF4;display:block}
+.banner{position:absolute;top:28px;left:50%;transform:translateX(-50%);background:rgba(192,57,43,.92);color:#fff;font-size:10.5px;padding:5px 14px;border-radius:99px;z-index:5}
+/* 双栏文件 */
+.dual{display:grid;grid-template-columns:1fr 40px 1fr;gap:0;align-items:stretch}
+.fpane{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:190px}
+.fpane.over{border-color:var(--xi);background:var(--xi-soft)}
+.fpane h4{font-size:13px;margin-bottom:2px}
+.fpane small{font-size:11px;color:var(--faint)}
+.frow{display:flex;align-items:center;gap:8px;padding:8px 6px;border-radius:8px;font-size:12.5px;cursor:grab}
+.frow:hover{background:var(--canvas)}
+.frow.dis{color:var(--faint);cursor:not-allowed}
+.frow .fsz{margin-left:auto;color:var(--faint);font-size:11px;font-family:"DIN Alternate",sans-serif}
+.fmid{display:flex;align-items:center;justify-content:center;color:var(--faint);font-size:16px}
+/* 指令网格 */
+.cmds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cmd{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff;cursor:pointer;transition:all .15s}
+.cmd:hover{box-shadow:var(--shadow-sm);transform:translateY(-1px)}
+.cmd b{font-size:13px}
+.cmd p{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
+/* 更多（折叠） */
+.morebtn{width:100%;text-align:center;background:none;border:none;border-top:1px dashed var(--line2);color:var(--ink2);font-size:12.5px;font-weight:600;padding:12px;cursor:pointer;font-family:inherit}
+.morebtn:hover{color:var(--gan);background:var(--canvas)}
+.morest{display:none}
+.morest.open{display:block}
+/* 右键菜单 */
+.ctx{position:fixed;background:#fff;border-radius:12px;box-shadow:0 12px 40px rgba(21,42,71,.25);border:1px solid var(--line);padding:6px;z-index:200;display:none;min-width:150px}
+.ctx div{font-size:13px;padding:8px 12px;border-radius:8px;cursor:pointer;color:var(--ink2)}
+.ctx div:hover{background:var(--canvas)}
+.ctx .sep{height:1px;background:var(--line);margin:4px 6px;padding:0;border-radius:0}
+/* 确认弹窗 */
+.modal-ov{position:fixed;inset:0;background:rgba(21,42,71,.45);z-index:300;display:none;align-items:center;justify-content:center}
+.modal{width:460px;background:#fff;border-radius:18px;padding:24px;box-shadow:0 30px 80px rgba(0,0,0,.3)}
+.modal .mic{width:52px;height:52px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:14px}
+.modal h3{font-size:17px;margin-bottom:8px}
+.modal p{font-size:13px;color:var(--ink2);line-height:1.8}
+.modal .fate{background:var(--canvas);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:12px;color:var(--muted);line-height:1.9}
+.modal .fate b{color:var(--ink2)}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+/* Toast */
+.toasts{position:fixed;right:20px;bottom:44px;z-index:400;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--ink);color:#fff;font-size:13px;padding:11px 16px;border-radius:12px;box-shadow:var(--shadow);display:flex;align-items:center;gap:9px;animation:tin .25s;max-width:420px}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* 状态栏 */
+.statusbar{flex:0 0 30px;background:var(--canvas);border-top:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:0 18px;font-size:11px;color:var(--muted)}
+.statusbar .s{display:flex;align-items:center;gap:5px}
+.statusbar .sp{flex:1}
+.mini-dot{width:7px;height:7px;border-radius:50%}
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-thumb{background:#CBD5E3;border-radius:99px}
+.hint{font-size:12px;color:var(--faint);line-height:1.7;margin-top:10px}
+/* ===== 悬浮球 ===== */
+.fball{position:fixed;right:40px;bottom:56px;width:58px;height:58px;border-radius:50%;z-index:600;cursor:grab;
+  background:linear-gradient(135deg,var(--gan),#2E558C);display:flex;align-items:center;justify-content:center;
+  font-size:26px;box-shadow:0 10px 28px rgba(21,42,71,.4),0 0 0 4px rgba(232,163,61,.35);transition:transform .15s}
+.fball:active{cursor:grabbing}
+.fball:hover{transform:scale(1.06)}
+.fball .fdot{position:absolute;top:1px;right:1px;width:15px;height:15px;border-radius:50%;background:var(--alarm);border:2px solid #fff;font-size:8.5px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.fpanel{position:fixed;right:40px;bottom:124px;width:236px;background:#fff;border-radius:16px;box-shadow:0 18px 50px rgba(21,42,71,.3);border:1px solid var(--line);z-index:600;display:none;overflow:hidden}
+.fpanel.on{display:block}
+.fpanel .fph{background:linear-gradient(120deg,var(--gan),#2A4A78);color:#fff;padding:11px 14px;font-size:12.5px;display:flex;align-items:center;gap:8px;font-weight:600}
+.fpanel .fph small{color:#B9C8DE;font-size:10.5px;margin-left:auto;font-weight:400}
+.fpanel .fbody{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px}
+.fpanel .fbtn{border:none;background:none;border-radius:10px;padding:8px 2px;cursor:pointer;font-family:inherit;font-size:17px}
+.fpanel .fbtn span{display:block;font-size:10px;color:var(--muted);margin-top:3px}
+.fpanel .fbtn:hover{background:var(--canvas)}
+/* 商店卡 */
+.store{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;transition:all .15s}
+.stcard:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.stcard .sic{width:42px;height:42px;border-radius:11px;background:var(--canvas);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:10px}
+.stcard b{font-size:14px}
+.stcard p{font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.55}
+.stcard .meta{font-size:11px;color:var(--faint);margin-top:10px;display:flex;gap:8px;align-items:center}
+.stcard .meta .btn{margin-left:auto}
+/* 磁盘行 */
+.drive{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.drive:last-child{border-bottom:none}
+.drive .dic{width:38px;height:38px;border-radius:10px;background:var(--canvas);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:17px;flex:0 0 38px}
+.drive b{font-size:13.5px}
+.drive .bar{flex:1;margin-top:0}
+.drive .cap2{font-size:11.5px;color:var(--muted);font-family:"DIN Alternate",sans-serif;width:76px;text-align:right}
+</style>
+</head>
+<body>
+<div class="window">
+  <div class="titlebar">
+    <div class="tl"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+    <div class="brand"><div class="logo">🛡️</div><b>昱弘管家</b><small>设备管理助手</small></div>
+    <div class="tb-right">
+      <div class="tb-btn" onclick="toast('⌨️','快捷键：1~9、0 切换页面 · Esc 关弹窗 · 右键卡片有更多操作 · 右下角悬浮球可拖动')">⌨️ 快捷键</div>
+    </div>
+  </div>
+  <div class="body">
+    <div class="nav">
+      <div class="nitem on" data-p="home"><div class="ic">🏠</div>首页<span class="kbd">1</span></div>
+      <div class="cap">管好这台电脑</div>
+      <div class="nitem" data-p="checkup"><div class="ic">🩺</div>一键体检<span class="bdg">1</span></div>
+      <div class="nitem" data-p="clean"><div class="ic">🧹</div>清理瘦身<span class="kbd">3</span></div>
+      <div class="nitem" data-p="move"><div class="ic">💽</div>C 盘搬家<span class="kbd">4</span></div>
+      <div class="nitem" data-p="keep"><div class="ic">⚡</div>速度与守护<span class="kbd">5</span></div>
+      <div class="nitem" data-p="apps"><div class="ic">📦</div>软件管理<span class="kbd">6</span></div>
+      <div class="nitem" data-p="store"><div class="ic">🛍️</div>软件商店<span class="kbd">7</span></div>
+      <div class="nitem" data-p="guard"><div class="ic">🦠</div>安全防护<span class="kbd">8</span></div>
+      <div class="nitem" data-p="ext"><div class="ic">🧩</div>扩展中心<span class="kbd">9</span></div>
+      <div class="cap">管好别的设备</div>
+      <div class="nitem" data-p="remote"><div class="ic">📱</div>远程助手<span class="kbd">0</span></div>
+      <div class="cap">更多</div>
+      <div class="nitem" data-p="settings"><div class="ic">⚙️</div>设置与安全</div>
+      <div class="foot"><div class="card">💡 每个动作都标了 <b>安全 / 需确认 / 危险</b>。动你东西之前一定先问，做了都记台账、可撤销。</div></div>
+    </div>
+    <div class="main">
+
+      <!-- ===== 首页 ===== -->
+      <div class="page on" id="p-home">
+        <div class="hero">
+          <div class="face">😊</div>
+          <div>
+            <h2>下午好！这台电脑今天很健康 👍</h2>
+            <p>守护正常运行 6 天了 · 内存轻松 · 磁盘还有 148 GB。有 1 件小事建议处理一下，别的都不用管。</p>
+          </div>
+          <div class="act">
+            <button class="btn btn-xi btn-lg" onclick="go('checkup')">🩺 一键体检</button>
+            <span class="chip">上次体检 · 今天 12:31 · 用时 4 秒</span>
+          </div>
+        </div>
+        <div class="drag-hint">💡 首页卡片可以<b>按住拖动</b>调顺序；点卡片右上角 ⋮ 或<b>右键</b>，可固定到最前 / 收起。</div>
+        <div class="tiles" id="homeTiles">
+          <div class="tile" draggable="true" onclick="go('keep')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🛡️ 守护</div><div class="v" style="color:var(--ok)">运行中</div><div class="n">合盖不断网 · 还剩 1 小时 46 分</div></div>
+          <div class="tile" draggable="true" onclick="go('clean')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🧹 可清理</div><div class="v">63.8 <small>GB</small></div><div class="bar"><i style="width:64%;background:var(--xi)"></i></div><div class="n">都是安全可删的垃圾</div></div>
+          <div class="tile" draggable="true" onclick="go('checkup')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">🩺 体检结果</div><div class="v" style="color:var(--warn)">1 <small>件要处理</small></div><div class="n">其余 6 项全部正常</div></div>
+          <div class="tile" draggable="true" onclick="openDevice('mini')"><span class="grip">⠿</span><span class="more">⋮</span><div class="k">📱 我的设备</div><div class="v">3 <small>台</small></div><div class="n">2 台在线 · 点开看 Mac mini</div></div>
+        </div>
+        <div class="card">
+          <h3>常用场景 · 一下就好</h3>
+          <p class="desc">按你正要做的事选，助手自动把相关设置调到位，做完会帮你还原。</p>
+          <div class="scenes">
+            <div class="scene" onclick="scene('🎬 演示模式已就绪：屏幕常亮 2 小时、勿扰打开、通知静音。结束后自动还原。')"><div class="sic">🖥️</div><b>要演示了</b><p>屏幕常亮 + 消息免打扰，演示完自动还原。</p></div>
+            <div class="scene" onclick="scene('🌙 挂机模式已开启：合盖不断网 4 小时 + 跑完自动睡眠。')"><div class="sic">🌙</div><b>挂机下载 / 跑任务</b><p>合盖不断网，跑完自动睡，不用守着。</p></div>
+            <div class="scene" onclick="scene('🧹 睡前清理完成：63.8 GB 垃圾已清，备份保留在废纸篓 7 天。')"><div class="sic">🧹</div><b>睡前清理</b><p>清垃圾 + 倒废纸篓，明早电脑焕然一新。</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>待办 · 只写人话</h3>
+          <p class="desc">助手帮你挑出来的、真正需要动手的事。不想管就点「先不管」，不会重复烦你。</p>
+          <div class="todo">
+            <span class="dot" style="background:var(--warn)"></span>
+            <div><b><span class="risk safe">安全</span>有个软件的内存 7 天涨了 2 倍多</b>
+              <p>「Postgres 菜单助手」最近吃得越来越多。我会：先保存它的工作数据 → 重启它 → 前后对比给你看。<b>只重启这一个服务，不碰别的。</b></p></div>
+            <button class="btn btn-gan btn-sm" onclick="confirmAct('重启 Postgres 菜单助手','我会先保存它的工作数据，然后重启这一个服务，全程大约 5 秒。','restart-safe','帮我重启')">帮我处理</button>
+            <button class="btn btn-ghost btn-sm" onclick="toast('👍','好的，今天不再提醒（明天会再看你一眼）')">先不管</button>
+          </div>
+          <div class="todo">
+            <span class="dot" style="background:var(--faint)"></span>
+            <div><b><span class="risk safe">安全</span>有 63.8 GB 垃圾可以放心清理</b>
+              <p>开发缓存、浏览器缓存这些，删了不影响任何文件。清空前会先在废纸篓备份 7 天，随时可找回。</p></div>
+            <button class="btn btn-gan btn-sm" onclick="go('clean')">去清理</button>
+          </div>
+          <div class="todo">
+            <span class="dot" style="background:var(--alarm)"></span>
+            <div><b><span class="risk ask">需你决定</span>远程软件 ToDesk 的安装包被改动过</b>
+              <p>不是我们改的，也可能是正常升级。建议：重装一遍官方最新版最稳妥。<b>我不会自动卸载它，你来决定。</b></p></div>
+            <button class="btn btn-ghost btn-sm" onclick="toast('🛡️','已给出重装指引，重装后我会再帮你检查一次签名')">看建议</button>
+          </div>
+        </div>
+        <div class="buddy">
+          <div class="av" onclick="toast('🤖','小昱在的，有话直说～')">🤖</div>
+          <p><b>小昱（你的助手）</b>：这台电脑我一直在盯着。今天唯一的建议是重启那个涨内存的服务，别的都不用动。有异常我第一时间告诉你，凡是动手的事都会先问你。</p>
+        </div>
+      </div>
+
+      <!-- ===== 一键体检 ===== -->
+      <div class="page" id="p-checkup">
+        <div class="pg-head"><div><h1>一键体检</h1><div class="sub">只按一个键，剩下的我来。每一项都告诉你：有没有事、要不要动手、动手危不危险。</div></div>
+          <div class="right"><button class="btn btn-ghost" onclick="toast('✨','已自动修复 4 个安全项，其余需要你决定的都在下面')">✨ 自动修复安全项</button>
+          <button class="btn btn-xi" onclick="runCheck()">🔄 再体检一次</button></div></div>
+        <div class="card" id="ck-progress">
+          <h3>体检进度</h3><p class="desc">大约 4 秒，不用等页面。</p>
+          <div class="bar" style="height:8px"><i id="ckbar" style="width:100%;background:linear-gradient(90deg,var(--xi),#F0B054)"></i></div>
+          <div class="hint" id="ckmsg">✅ 已完成：内存 · 磁盘 · 启动项 · 端口 · 服务内存走势（7 项全部查完）</div>
+        </div>
+        <div class="card">
+          <h3>体检结论（重要程度排序）</h3>
+          <p class="desc">✅ 表示没问题，不需要你做任何事；⚠️ 才需要看一眼。每个「帮我处理」按钮动手前都会再确认一次。</p>
+          <div class="res"><div class="st" style="background:var(--warn-soft);color:var(--warn)">⚠️</div>
+            <div><b><span class="risk safe">安全</span>3 个后台服务的内存持续上涨</b><p>涨得最快的是「Postgres 菜单助手」，7 天涨到原来的 2.4 倍。重启就能恢复，它的工作数据我会先保存。</p>
+              <div class="what">这是什么？后台服务是你在后台看不见、但一直运行的小程序。内存上涨通常是它出问题了，重启就能恢复。</div></div>
+            <button class="btn btn-gan btn-sm" onclick="confirmAct('重启 Postgres 菜单助手','先保存工作数据 → 重启这一个服务 → 前后内存对比给你看。约 5 秒，不碰其他任何程序。','restart-safe','帮我重启')">帮我重启</button></div>
+          <div class="res"><div class="st" style="background:var(--warn-soft);color:var(--warn)">⚠️</div>
+            <div><b><span class="risk danger">危险 · 不会替你做</span>ToDesk 的安装包被改动过</b><p>远程控制软件被改动是需要重视的信号，但也可能是正常升级导致。管家不会自动卸载或删除它——这属于「你来决定」的事。</p>
+              <div class="what">建议动作：去官网下载最新版重装一遍（覆盖安装），装完我再帮你复查签名。</div></div>
+            <button class="btn btn-ghost btn-sm" onclick="toast('🛡️','重装指引已给出：官网 → 下载 → 覆盖安装 → 回来点「复查」')">看处理指引</button></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>磁盘剩余 148 GB（30%）</b><p>很充裕。低于 15% 我们才会提醒你，不会天天拿磁盘吓人。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>内存很轻松</b><p>用了 21 GB / 64 GB，没有卡顿风险。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>开机自启动项正常</b><p>12 项，半年只新增 3 项，都是认识的软件。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>网络端口没有可疑占用</b><p>有 2 个说不清来源的端口，已记录并持续观察；一旦开始传数据会立刻提醒你。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>系统防线完好</b><p>防火墙、磁盘加密、系统完整性保护都是开启的，管家只读检查、绝不改动这三样。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>垃圾文件已统计</b><p>发现 63.8 GB 可安全清理，去「清理瘦身」处理。</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="go('clean')">去清理</button></div>
+        </div>
+        <div class="card">
+          <h3>体检历史</h3>
+          <p class="desc">以前查过什么，一对比就知道电脑是变好还是变差。</p>
+          <div class="approw"><div class="apic">📅</div><div><b>今天 12:31 · 1 件要处理</b><p>服务内存涨 · 其余正常</p></div><button class="btn btn-ghost btn-sm">看这次报告</button></div>
+          <div class="approw"><div class="apic">📅</div><div><b>昨天 12:31 · 全部正常</b><p>7 项全过</p></div><button class="btn btn-ghost btn-sm">看这次报告</button></div>
+          <div class="approw"><div class="apic">📅</div><div><b>11-24 12:31 · 磁盘偏满</b><p>当时磁盘只剩 12.4%，清理后恢复</p></div><button class="btn btn-ghost btn-sm">看这次报告</button></div>
+        </div>
+      </div>
+
+      <!-- ===== 清理瘦身 ===== -->
+      <div class="page" id="p-clean">
+        <div class="pg-head"><div><h1>清理瘦身</h1><div class="sub">只清垃圾，绝不碰你的文件。每一项都标了风险等级、是什么、为什么能删、怎么找回。</div></div></div>
+        <div class="card big-clean">
+          <div>
+            <div class="num">63.8 <small>GB 可清理</small></div>
+            <p style="font-size:13px;color:var(--muted)">相当于 1.3 万张照片的空间。清完电脑还能更快一点。</p>
+          </div>
+          <div style="margin-left:auto;display:flex;gap:12px;align-items:center">
+            <button class="btn btn-ghost" onclick="toast('🔍','重新扫描中…（演示）扫描完成后清单会刷新')">重新扫描</button>
+            <button class="btn btn-xi btn-lg" onclick="confirmAct('清理 63.8 GB 垃圾','只清下面勾选的类别，你的文档、照片、聊天记录一概不碰。','clean-all','🧹 确认清理')">🧹 一键清理</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>清理清单（已帮你勾好安全的）</h3>
+          <p class="desc">「预览」能看到具体会删哪些文件，删完 7 天内在废纸篓可找回。</p>
+          <div class="clean-item"><div class="ck on"></div><div><b><span class="risk safe">绝对安全</span>开发缓存</b><p>写代码产生的临时文件，删了会自动重建。</p></div><span class="sz">31.2 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="preview('开发缓存 · 抽样','~/Library/Developer/Xcode/DerivedData/Steward-abc123（1.2 GB）<br>~/Library/Developer/Xcode/DerivedData/App-9f2e01（0.8 GB）<br>… 共 214 个目录')">预览</button></div></div>
+          <div class="clean-item"><div class="ck on"></div><div><b><span class="risk safe">绝对安全</span>浏览器缓存</b><p>网页图片的临时存档，删了只是第一次打开网页稍慢。</p></div><span class="sz">1.8 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="preview('浏览器缓存 · 抽样','Chrome 缓存目录（1.8 GB）<br>书签、密码、历史记录均不在清理范围')">预览</button></div></div>
+          <div class="clean-item"><div class="ck on"></div><div><b><span class="risk safe">绝对安全</span>系统日志</b><p>电脑自己的工作记录，30 天前的已经没用了。</p></div><span class="sz">2.3 GB</span></div>
+          <div class="clean-item"><div class="ck"></div><div><b><span class="risk ask">需要确认</span>手机模拟器文件</b><p>如果你用模拟器开发过手机应用，这里会有旧版本残留。确认不用了再勾。</p></div><span class="sz">4.8 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="preview('模拟器文件 · 抽样','iPhone 15 Pro (17.4).simruntime（2.1 GB）<br>iPhone 14 (16.2).simruntime（1.3 GB）<br>旧的系统模拟器，新项目已不用')">预览</button></div></div>
+          <div class="clean-item"><div class="ck"></div><div><b><span class="risk ask">需要确认</span>废纸篓</b><p>回收站里还没倒的垃圾。勾上=倒掉，倒掉就找不回来了，所以默认不勾。</p></div><span class="sz">12.6 GB</span></div>
+          <div class="clean-item"><div class="ck lock"></div><div><b><span class="risk danger">危险 · 管家不碰</span>系统数据库</b><p>macOS 自己的数据库，动了系统会出问题。这里只显示大小，永远不能勾。</p></div><span class="sz">6.2 GB</span></div>
+          <button class="morebtn" onclick="toggleMore(this)">展开更多清理项（重复文件 · 大文件 · 深度扫描）▾</button>
+          <div class="morest">
+            <div class="clean-item"><div class="ck"></div><div><b><span class="risk ask">需要确认</span>重复文件（3 组）</b><p>同样的文件存了好几份，删掉多余的。每组都让你确认保哪份。</p></div><span class="sz">5.4 GB</span></div>
+            <div class="clean-item"><div class="ck"></div><div><b><span class="risk ask">需要确认</span>很久没打开的大文件</b><p>半年没动过的大文件，只是列出来给你看，删不删你说了算。</p></div><span class="sz">11.7 GB</span></div>
+          </div>
+        </div>
+        <div class="dropzone" id="cleanDrop">📄 把<b>不要的文件或文件夹</b>从访达拖到这里<br><span style="font-size:11.5px">我不会直接删——先放进废纸篓备份 7 天，后悔随时找得回</span></div>
+        <div class="hint">🔒 三重保险：① 只清上面列出的路径，别的文件碰都不碰；② 清理前先在废纸篓备份 7 天，后悔可找回；③ 每一次清理都记在「动作台账」里，随时可查、可还原。</div>
+      </div>
+
+      <!-- ===== 速度与守护 ===== -->
+      <div class="page" id="p-keep">
+        <div class="pg-head"><div><h1>速度与守护</h1><div class="sub">让电脑听话：该跑的时候跑，该停的时候停。所有改动都能一键还原。</div></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">现在忙不忙</div><div class="v" style="color:var(--ok)">轻松</div><div class="n">CPU 18% · 内存 21/64 GB</div></div>
+          <div class="tile" style="cursor:default"><div class="k">当前在守护</div><div class="v">合盖不断网</div><div class="n">还剩 1 小时 46 分自动结束</div></div>
+          <div class="tile" style="cursor:default"><div class="k">最吃资源的</div><div class="v">Xcode</div><div class="n">CPU 31% · 内存 6.4 GB</div></div>
+        </div>
+        <div class="card">
+          <h3>守护开关（每个开关都写清做了什么、怎么还原）</h3>
+          <div class="setrow"><div><b><span class="risk ask">需确认</span>合盖不断网</b><p>合上盖子任务照跑。实现方式：改一项系统休眠设置 + 后台看门。<b>关闭开关就自动还原，台账留记录。</b></p></div>
+            <div class="dur" style="margin-right:14px"><span class="durchip">15 分</span><span class="durchip">1 时</span><span class="durchip on">4 时</span></div>
+            <div class="sw2 on" onclick="toggleAsk(this,'合盖不断网')"></div></div>
+          <div class="setrow"><div><b><span class="risk safe">安全</span>屏幕常亮</b><p>演示或看片时屏幕不熄灭。只是临时防止锁屏，不改任何系统设置。</p></div><div class="sw2"></div></div>
+          <div class="setrow"><div><b>跑完自动睡觉</b><p>下载/传输完成后自动进入睡眠，不用你守着。<span class="badge mute">即将上线</span></p></div><div class="sw2 dis"></div></div>
+          <div class="setrow"><div><b>卡了自动救</b><p>某个软件卡死时，先问你要不要帮它退出，绝不自动强杀。<span class="badge mute">即将上线</span></p></div><div class="sw2 dis"></div></div>
+        </div>
+        <div class="card">
+          <h3>系统加速</h3>
+          <p class="desc">一键动作，全部带确认，做完给前后对比报告。对电脑只有临时调整，不改动系统本身。</p>
+          <div class="cmds">
+            <div class="cmd" onclick="confirmAct('内存一键释放','让 3 个闲置的后台程序交回内存，可释放约 1.2 GB。不会关闭你正在用的任何软件。','speedup','释放')">🧠 内存加速<p>闲置后台交回内存，立刻松快</p></div>
+            <div class="cmd" onclick="confirmAct('网络加速','刷新 DNS 缓存并重置网络配置。网页打不开、上不去网时很有效。约 10 秒，期间会短暂断网 2 秒。','netfix','修复')">🌐 网络加速<p>网页卡、打不开时修一修</p></div>
+            <div class="cmd" onclick="scene('🎮 游戏模式已开启：通知静音、后台更新暂停、性能拉满。退出游戏自动还原。')">🎮 游戏模式<p>专心玩，后台的事都先停下</p></div>
+            <div class="cmd" onclick="toast('🗄️','磁盘整理只在 Windows 机械硬盘上提供。这台是 SSD 固态硬盘，不需要整理。')"><b>🗄️ 磁盘整理</b><p>机械硬盘专用，SSD 不需要</p></div>
+            <div class="cmd" onclick="confirmAct('整理启动项','停用 2 个不必要的开机自启动（ToDesk 助手、Postgres 菜单）。停用后开机更快，软件本体不受影响，随时可恢复。','launch','整理')">🚀 开机加速<p>少等软件抢着启动，开机更快</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>最近我帮你做的事</h3>
+          <p class="desc">每一条都写清做了什么、结果如何、能不能撤销。</p>
+          <div class="approw"><div class="apic">🛡️</div><div><b>今天 12:02 · 开启合盖保活</b><p>改了一项系统设置（断电休眠 240 分钟）· 原值 150 分钟已记录</p></div><span class="badge ok">成功</span><div class="ops"><button class="btn btn-ghost btn-sm">还原</button></div></div>
+          <div class="approw"><div class="apic">🧹</div><div><b>昨天 22:40 · 清理缓存 3.1 GB</b><p>已备份到废纸篓，7 天内可还原</p></div><span class="badge ok">成功</span><div class="ops"><button class="btn btn-ghost btn-sm">还原</button></div></div>
+          <div class="approw"><div class="apic">📦</div><div><b>昨天 17:08 · 请求微信退出</b><p>它当时没响应，我们没有强制操作，跳过等你决定</p></div><span class="badge warn">超时</span></div>
+        </div>
+      </div>
+
+      <!-- ===== 应用管理 ===== -->
+      <div class="page" id="p-apps">
+        <div class="pg-head"><div><h1>应用管理</h1><div class="sub">哪些在偷跑、哪些很久没用了。卸载会连残留一起清干净，动手前都会先确认。</div></div>
+          <div class="right"><button class="btn btn-ghost" onclick="go('store')">🛍️ 去软件商店装新软件</button></div></div>
+        <div class="chipbar">
+          <button class="fchipbtn on">全部</button><button class="fchipbtn">在运行</button><button class="fchipbtn">很久没用</button><button class="fchipbtn">有风险</button><button class="fchipbtn">大块头</button>
+        </div>
+        <div class="card">
+          <h3>正在运行的软件（谁在吃资源）</h3>
+          <div class="approw"><div class="apic">🧰</div><div><b>Xcode</b><p>开发工具 · 6 个进程 · 你正在用</p></div><span class="badge ok">正常</span><span class="sz">6.4 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="confirmAct('退出 Xcode','会先保存未保存的工作再退出。Xcode 正在编译的话会等编译完。','quit-app','退出')">退出</button></div></div>
+          <div class="approw"><div class="apic">💬</div><div><b>微信</b><p>5 个进程 · 正在接收消息</p></div><span class="badge ok">正常</span><span class="sz">1.8 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="confirmAct('退出微信','消息接收会暂停，直到你下次打开。聊天记录不会丢。','quit-app','退出')">退出</button></div></div>
+          <div class="approw"><div class="apic">🌐</div><div><b>Chrome</b><p>23 个进程（每个网页一个）· 12 个标签页 3 天没看了</p></div><span class="badge ok">正常</span><span class="sz">3.1 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="toast('😴','已冻结 8 个 3 天没看的标签页：内存马上省 0.9 GB，标签页还在，点开即恢复')">冻结闲标签</button></div></div>
+          <div class="approw"><div class="apic">🗄️</div><div><b>Postgres 菜单助手</b><p>内存 7 天涨了 2.4 倍，重启即恢复</p></div><span class="badge warn">异常</span><span class="sz">1.0 GB</span>
+            <div class="ops"><button class="btn btn-gan btn-sm" onclick="confirmAct('重启 Postgres 菜单助手','先保存数据再重启，约 5 秒。只动这一个，不碰别的。','restart-safe','重启')">重启</button></div></div>
+          <div class="approw"><div class="apic">🖥️</div><div><b>ToDesk 远程控制</b><p>安装包被改动过 · 建议重装官方最新版</p></div><span class="badge alarm">有风险</span><span class="sz">220 MB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="toast('🛡️','重装指引已给出。卸载属于大动作，需要你自己确认')">看详情</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDanger('卸载 ToDesk？','这是远程控制软件，卸载后别人就没法远程连这台电脑。会连同它的残留文件一起清掉，全程需要你输入一次开机密码确认。','uninstall','卸载它')">卸载</button></div></div>
+        </div>
+        <div class="card">
+          <h3>很久没用了（卸载能腾不少空间）</h3>
+          <p class="desc">半年没打开过的应用。卸载时连残留文件一起清干净，清之前给你看会删哪些。</p>
+          <div class="approw"><div class="apic">📝</div><div><b>NodeBox（试用版）</b><p>半年未用 · 应用 88 MB + 残留 122 MB</p></div><span class="sz">210 MB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="preview('卸载 NodeBox 会删除','· /Applications/NodeBox.app（88 MB）<br>· ~/Library/Application Support/NodeBox（110 MB）<br>· ~/Library/Preferences/com.nodebox.*（12 MB）<br>不会动你导出的任何作品文件')">看会删什么</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDanger('卸载 NodeBox？','上面列出的 3 处会被删掉，你导出的作品文件不受影响。删完在废纸篓保留 7 天。','uninstall','卸载')">卸载</button></div></div>
+          <div class="approw"><div class="apic">🎨</div><div><b>Draft3</b><p>半年未用 · 应用 8 MB + 残留 10 MB</p></div><span class="sz">18 MB</span>
+            <div class="ops"><button class="btn btn-danger btn-sm" onclick="confirmDanger('卸载 Draft3？','应用与残留共 18 MB 会被删掉，废纸篓保留 7 天。','uninstall','卸载')">卸载</button></div></div>
+          <div class="approw"><div class="apic">💾</div><div><b>旧版安装包 xcode_15.dmg</b><p>已经装过了，安装包可以删</p></div><span class="sz">3.6 GB</span>
+            <div class="ops"><button class="btn btn-danger btn-sm" onclick="confirmDanger('删除安装包？','只是删这一个 dmg 文件，已装的 Xcode 不受任何影响。废纸篓保留 7 天。','del-file','删除')">删除</button></div></div>
+        </div>
+      </div>
+
+      <!-- ===== 远程助手 ===== -->
+      <div class="page" id="p-remote">
+        <div class="pg-head"><div><h1>远程助手</h1><div class="sub">人不在电脑前，也能看一眼、传个文件、帮忙处理。同一 WiFi 下就能用，不需要注册账号。</div></div>
+          <div class="right"><button class="btn btn-gan" onclick="confirmAct('开始配对','在另一台设备装好管家后，它会显示 6 位配对码（90 秒有效）。三次输错锁 10 分钟。','pair','去配对')">＋ 添加设备</button></div></div>
+        <div class="card" style="padding:14px 18px">
+          <h3 style="margin-bottom:10px">把文件拖到设备卡片上就能传 ↓（也可以先点开设备再传）</h3>
+          <div class="ftray">
+            <div class="fchip" draggable="true" data-f="报价资料.zip"><span class="fic">🗜️</span>报价资料.zip <small>2.9 GB</small></div>
+            <div class="fchip" draggable="true" data-f="会议纪要.pdf"><span class="fic">📄</span>会议纪要.pdf <small>1.2 MB</small></div>
+            <div class="fchip" draggable="true" data-f="产品照片/"><span class="fic">📁</span>产品照片/ <small>214 项</small></div>
+            <div class="fchip" draggable="true" data-f="演示视频.mov"><span class="fic">🎬</span>演示视频.mov <small>1.1 GB</small></div>
+          </div>
+        </div>
+        <div class="devices">
+          <div class="dev" data-d="Mac mini" id="dev-mini"><div class="top"><div class="pic">💻</div><div><b>Mac mini（工作室）</b><p><span class="on-dot"></span>在线 · 同一网络 · 把文件拖到这张卡片就能传</p></div></div>
+            <div class="caps"><span class="cap">👀 看屏幕</span><span class="cap">📁 传文件</span><span class="cap">⌨️ 帮忙操作</span></div>
+            <button class="btn btn-gan btn-sm" onclick="openDevice('mini')">打开这台设备</button></div>
+          <div class="dev" data-d="MacBook Air" id="dev-air"><div class="top"><div class="pic">💻</div><div><b>MacBook Air（家里）</b><p><span class="on-dot"></span>在线 · 同一网络</p></div></div>
+            <div class="caps"><span class="cap">📁 传文件</span><span class="cap">⌨️ 帮忙操作</span><span class="cap">👀 看屏幕（需对方同意）</span></div>
+            <button class="btn btn-gan btn-sm" onclick="openDevice('air')">打开这台设备</button></div>
+          <div class="dev"><div class="top"><div class="pic">📱</div><div><b>iPad Pro</b><p><span class="off-dot"></span>未配对 · 昨天 10:02 拒绝了一次陌生连接，已记录</p></div></div>
+            <div class="caps"><span class="cap">还没配对</span></div>
+            <button class="btn btn-ghost btn-sm" onclick="confirmAct('开始配对 iPad Pro','只有你能看到它屏幕上的 6 位配对码。输码配对，全程可取消。','pair','去配对')">去配对</button></div>
+          <div class="dev" style="border-style:dashed;border-color:#C7D2E2;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px">
+            <div style="font-size:30px">➕</div>
+            <p style="font-size:13px;color:var(--muted)">在另一台设备上装好管家<br>回来输入 6 位配对码就行</p></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>传输记录</h3>
+          <p class="desc">每个文件都有进度、状态和失败原因，失败的可以一键重试。</p>
+          <div id="xferList">
+            <div class="xfer"><span class="fic">🎬</span><b>演示视频.mov → Mac mini</b><div class="bar"><i style="width:62%;background:var(--xi)"></i></div><span class="pct">62%</span><span class="badge ok">传输中</span></div>
+            <div class="xfer"><span class="fic">📄</span><b>报价单.pdf ← Mac mini</b><div class="bar"><i style="width:100%;background:var(--ok)"></i></div><span class="pct">100%</span><span class="badge ok">完成</span></div>
+            <div class="xfer"><span class="fic">🗜️</span><b>工程备份.zip ← MacBook Air</b><div class="bar"><i style="width:100%;background:var(--alarm)"></i></div><span class="pct">失败</span><span class="badge alarm">权限不足 · 已说明原因</span><button class="btn btn-ghost btn-sm">重试</button></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>怎么连上另一台设备？（四步，全程可取消）</h3>
+          <div class="steps">
+            <div class="step"><div class="n">1</div><p>两台设备连<b>同一个 WiFi</b></p></div>
+            <div class="step"><div class="n">2</div><p>对方屏幕出现<b>6 位配对码</b>，90 秒有效</p></div>
+            <div class="step"><div class="n">3</div><p>在这里输入配对码</p></div>
+            <div class="step"><div class="n">4</div><p>对方点「允许」，就能用了</p></div>
+          </div>
+          <div class="hint">🔒 安全说明：配对码三次输错会锁 10 分钟；对方屏幕连接全程显示「正在被远程」横幅，<b>谁都关不掉</b>；每一次连接都记录在案。所有数据只在你自己的设备间传，不经过任何服务器。</div>
+        </div>
+      </div>
+
+      <!-- ===== C盘搬家 ===== -->
+      <div class="page" id="p-move">
+        <div class="pg-head"><div><h1>C 盘搬家</h1><div class="sub">把 C 盘里的大块头（聊天记录、下载、大软件）搬到空间大的盘。先复制、后清理，搬完随时能搬回来。（Mac 上对应「系统盘搬家」）</div></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">C 盘还剩</div><div class="v" style="color:var(--warn)">58.2 <small>GB</small></div><div class="bar"><i style="width:73%;background:var(--warn)"></i></div><div class="n">已用 73%，低于 20% 电脑会变卡</div></div>
+          <div class="tile" style="cursor:default"><div class="k">可以搬走的</div><div class="v">42.6 <small>GB</small></div><div class="bar"><i style="width:52%;background:var(--xi)"></i></div><div class="n">聊天数据 + 下载 + 大软件</div></div>
+          <div class="tile" style="cursor:default"><div class="k">已经帮你搬过</div><div class="v">126.3 <small>GB</small></div><div class="n">累计 14 次 · 全部可搬回原位</div></div>
+        </div>
+        <div class="card">
+          <h3>搬家方案（已帮你勾好划算的）</h3>
+          <p class="desc">搬家的原理：先把文件<b>完整复制</b>到新位置 → 验证每个文件没坏 → 让系统指向新位置 → 确认正常后<b>才删 C 盘原件</b>。中途断电也不会丢。</p>
+          <div class="clean-item"><div class="ck on"></div><div><b><span class="risk ask">需确认</span>微信 / QQ 聊天数据</b><p>聊天记录和收到的文件。搬家前会先自动退出微信，搬完聊天记录原样都在。</p></div><span class="sz">18.4 GB</span></div>
+          <div class="clean-item"><div class="ck on"></div><div><b><span class="risk safe">安全</span>下载文件夹</b><p>整个文件夹指到 D 盘，以后下载自动进 D 盘，用起来没有任何变化。</p></div><span class="sz">9.8 GB</span></div>
+          <div class="clean-item"><div class="ck"></div><div><b><span class="risk ask">需要确认</span>桌面文件</b><p>桌面上的东西也指到 D 盘，看着不变、用着一样。有人喜欢桌面清爽，所以默认不勾。</p></div><span class="sz">6.2 GB</span></div>
+          <div class="clean-item"><div class="ck lock"></div><div><b><span class="risk danger">危险 · 需重装</span>大型软件搬家（Xcode → D 盘）</b><p>软件搬家=在新位置重装一遍再删旧的，涉及系统注册信息，管家不自动做——想做的话点右边，单独带你一步步走。</p></div><span class="sz">12.0 GB</span>
+            <div class="ops"><button class="btn btn-ghost btn-sm" onclick="toast('🧭','已打开软件搬家向导（演示）：按步骤来，每步都可取消')">搬家向导</button></div></div>
+        </div>
+        <div class="card">
+          <h3>搬到哪个盘？</h3>
+          <div class="drive"><div class="dic">💽</div><div style="flex:1"><b>D 盘（数据盘）</b><p style="font-size:11.5px;color:var(--muted)">速度快，放常用文件最合适</p><div class="bar"><i style="width:34%;background:var(--ok)"></i></div></div><span class="cap2">剩 412 GB</span><span class="badge ok">推荐</span></div>
+          <div class="drive"><div class="dic">🗄️</div><div style="flex:1"><b>E 盘</b><p style="font-size:11.5px;color:var(--muted)">够用，但剩余空间偏少</p><div class="bar"><i style="width:71%;background:var(--warn)"></i></div></div><span class="cap2">剩 88 GB</span></div>
+          <div class="drive"><div class="dic">🔌</div><div style="flex:1"><b>移动硬盘「backup_2T」</b><p style="font-size:11.5px;color:var(--muted)">拔掉后搬过去的文件会打不开，不建议放常用文件</p></div><span class="cap2">剩 1.6 TB</span></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;margin:4px 0 16px">
+          <button class="btn btn-xi btn-lg" onclick="confirmAct('开始搬家 28.2 GB','按勾选方案：先复制到 D 盘 → 逐文件验证 → 指向新位置 → 确认后才删原件。全程可暂停，断电不丢。','mv-home','🚚 开始搬家')">🚚 一键搬家</button>
+          <span style="font-size:12.5px;color:var(--muted)">预计 6 分钟 · 期间可以正常用电脑</span>
+        </div>
+        <div class="card">
+          <h3>搬家记录（都能搬回原位）</h3>
+          <div class="approw"><div class="apic">📁</div><div><b>昨天 21:04 · 下载文件夹 → D 盘</b><p>9.1 GB · 验证通过 · 下载已自动指向新位置</p></div><span class="badge ok">成功</span><div class="ops"><button class="btn btn-ghost btn-sm" onclick="confirmAct('搬回原位？','把下载文件夹搬回 C 盘原位置，过程同样先复制、验证、后删。','mv-back','搬回')">搬回原位</button></div></div>
+          <div class="approw"><div class="apic">💬</div><div><b>11-20 19:22 · 微信聊天数据 → D 盘</b><p>16.2 GB · 聊天记录完整 · 微信已指向新位置</p></div><span class="badge ok">成功</span><div class="ops"><button class="btn btn-ghost btn-sm" onclick="confirmAct('搬回原位？','把微信聊天数据搬回 C 盘。搬回前会先退出微信。','mv-back','搬回')">搬回原位</button></div></div>
+        </div>
+        <div class="hint">🔒 搬家三保险：① 先复制后删除，复制完逐文件校验；② 每次搬家都记台账，原位置、原设置全留底；③ 万一新盘出问题，台账里一键搬回。</div>
+      </div>
+
+      <!-- ===== 安全防护 ===== -->
+      <div class="page" id="p-guard">
+        <div class="pg-head"><div><h1>安全防护</h1><div class="sub">杀毒 + 防护都在这。查出来的每个东西都给你看证据，处理不处理你说了算，绝不悄悄删。</div></div></div>
+        <div class="tiles c3">
+          <div class="tile" style="cursor:default"><div class="k">防护状态</div><div class="v" style="color:var(--ok)">全面开启</div><div class="n">文件防护 · 网络防护 · 勒索防护</div></div>
+          <div class="tile" style="cursor:default"><div class="k">上次查杀</div><div class="v">未发现威胁</div><div class="n">今天 12:31 · 快速查杀 · 用时 48 秒</div></div>
+          <div class="tile" style="cursor:default"><div class="k">隔离区</div><div class="v">2 <small>项</small></div><div class="n">保留 30 天 · 可还原</div></div>
+        </div>
+        <div class="card">
+          <h3>开始查杀</h3>
+          <p class="desc">快速查杀查常出问题的地方；全盘查杀把每块盘都过一遍。查杀过程不影响你正常用电脑。</p>
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+            <button class="btn btn-xi" onclick="runScan('快速查杀')">⚡ 快速查杀 · 约 1 分钟</button>
+            <button class="btn btn-ghost" onclick="runScan('全盘查杀')">🔍 全盘查杀 · 约 30 分钟</button>
+            <button class="btn btn-ghost" onclick="toast('🎯','选择要查的文件夹（演示）')">自定义位置</button>
+          </div>
+          <div class="bar" style="height:8px;margin-top:14px"><i id="scanbar" style="width:100%;background:linear-gradient(90deg,var(--ok),#5BC796)"></i></div>
+          <div class="hint" id="scanmsg" style="margin-top:6px">✅ 今天 12:31 快速查杀完成：扫描 18,432 个文件，未发现威胁</div>
+        </div>
+        <div class="card">
+          <h3>实时防护（都开着，可以按需关）</h3>
+          <div class="setrow"><div><b><span class="risk safe">安全</span>文件防护</b><p>新下载、新插入的文件先查一遍再放行。</p></div><div class="sw2 on"></div></div>
+          <div class="setrow"><div><b><span class="risk safe">安全</span>网络防护</b><p>拦住已知恶意网站和钓鱼链接，不影响正常上网。</p></div><div class="sw2 on"></div></div>
+          <div class="setrow"><div><b><span class="risk safe">安全</span>勒索软件防护</b><p>有程序想批量加密你的文件时，立刻拦下并问你。</p></div><div class="sw2 on"></div></div>
+          <div class="setrow"><div><b><span class="risk ask">需确认</span>U 盘自动查杀</b><p>插入 U 盘自动扫描。更保险，代价是插 U 盘多等几秒。</p></div><div class="sw2 on"></div></div>
+          <div class="setrow"><div><b><span class="risk safe">安全</span>广告弹窗拦截</b><p>拦住乱弹窗的软件，拦了什么都有记录。</p></div><div class="sw2 on"></div></div>
+        </div>
+        <div class="card">
+          <h3>发现的风险项（每个都附证据，不处理绝不自动删）</h3>
+          <div class="res"><div class="st" style="background:var(--alarm-soft);color:var(--alarm)">⚠️</div>
+            <div><b><span class="risk ask">需你决定</span>一个「PDF 阅读器」安装器捆绑了 2 个额外软件</b><p>证据：安装包里夹带了「游戏加速器」和「输入法」的安装脚本。建议删掉这个安装器，去商店装干净的版本。<b>我不会自动删。</b></p>
+              <div class="what">这是什么？捆绑安装=装一个软件时偷偷帮你装别的，是流氓软件最常见的套路。</div></div>
+            <button class="btn btn-danger btn-sm" onclick="confirmDanger('删除捆绑安装器？','只删这一个安装器文件（312 MB），已装的软件不受影响。先进废纸篓保留 7 天。','del-file','删掉安装器')">删掉安装器</button></div>
+          <div class="res"><div class="st" style="background:var(--warn-soft);color:var(--warn)">⚠️</div>
+            <div><b><span class="risk ask">需你决定</span>ToDesk 签名异常（与体检同一条，这里统一管理）</b><p>安装包被改动过。建议重装官方最新版。管家不会自动卸载远程软件——它可能正被你正常使用。</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="toast('🛡️','重装指引已给出：官网 → 覆盖安装 → 回来点复查')">看指引</button></div>
+        </div>
+        <div class="card">
+          <h3>隔离区（关起来的可疑文件）</h3>
+          <p class="desc">隔离=不让它运行，但没有删。30 天内随时能还原，万一是误判也不怕。</p>
+          <div class="approw"><div class="apic">🦠</div><div><b>setup_crack_tools.exe</b><p>昨天 15:40 隔离 · 来自 U 盘 · 特征匹配「破解工具捆绑器」</p></div><div class="ops"><button class="btn btn-ghost btn-sm" onclick="confirmDanger('还原此文件？','它会回到 U 盘原位置并恢复可运行。除非确认是误判，不建议还原。','restore','还原')">还原</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDanger('彻底删除？','此文件将不可恢复（不进废纸篓）。除非 100% 确认没用，建议继续放 30 天。','purge','彻底删除')">彻底删除</button></div></div>
+          <div class="approw"><div class="apic">🦠</div><div><b>免费追剧助手.zip</b><p>11-18 隔离 · 来自下载 · 已知广告插件家族</p></div><div class="ops"><button class="btn btn-danger btn-sm" onclick="confirmDanger('彻底删除？','此文件将不可恢复。','purge','彻底删除')">彻底删除</button></div></div>
+        </div>
+        <div class="hint">🔒 说明：查杀与防护<b>完全在本机</b>完成——不上传可疑样本、不传你的文件内容；病毒库每周静默更新；隔离区保留 30 天。</div>
+      </div>
+
+      <!-- ===== 软件商店 ===== -->
+      <div class="page" id="p-store">
+        <div class="pg-head"><div><h1>软件商店</h1><div class="sub">常用软件一站装齐、一键升级。所有安装包都来自官方渠道并校验签名，不塞全家桶。</div></div>
+          <div class="right"><button class="btn btn-ghost" onclick="confirmAct('升级 4 个软件','微信、Chrome 等 4 个有新版本。升级保留全部数据，失败自动回滚到旧版。','upgrade','一键升级')">⬆️ 一键升级（4）</button></div></div>
+        <div class="card">
+          <h3>该升级了（数据都在，升完接着用）</h3>
+          <div class="approw"><div class="apic">💬</div><div><b>微信 3.8.9 → 3.9.2</b><p>更新内容：修复消息偶发丢失 · 148 MB</p></div><div class="ops"><button class="btn btn-gan btn-sm" onclick="toast('⬆️','微信在后台升级中，装完提醒你重启它（聊天数据不动）')">升级</button></div></div>
+          <div class="approw"><div class="apic">🌐</div><div><b>Chrome 126 → 127</b><p>安全更新（重要）· 112 MB</p></div><span class="badge warn">含安全修复</span><div class="ops"><button class="btn btn-gan btn-sm" onclick="toast('⬆️','Chrome 升级中，书签密码全保留')">升级</button></div></div>
+          <div class="approw"><div class="apic">🗜️</div><div><b>解压大师 5.1 → 5.2</b><p>常规更新 · 22 MB</p></div><div class="ops"><button class="btn btn-ghost btn-sm" onclick="toast('⬆️','已加入升级队列')">升级</button></div></div>
+        </div>
+        <div class="chipbar">
+          <button class="fchipbtn on">为你推荐</button><button class="fchipbtn">效率办公</button><button class="fchipbtn">影音娱乐</button><button class="fchipbtn">开发工具</button><button class="fchipbtn">安全必备</button>
+        </div>
+        <div class="store">
+          <div class="stcard"><div class="sic">📄</div><b>WPS Office</b><p>文档表格幻灯片，打开 Word / Excel 不发愁</p><div class="meta">684 MB<span class="badge ok">官方源</span><button class="btn btn-gan btn-sm" onclick="confirmAct('安装 WPS Office','来自官方渠道，签名已校验。不会捆绑其他软件，不会改浏览器主页。','install','安装')">安装</button></div></div>
+          <div class="stcard"><div class="sic">🎵</div><b>网易云音乐</b><p>听歌识曲、歌单同步</p><div class="meta">156 MB<span class="badge ok">官方源</span><button class="btn btn-gan btn-sm" onclick="confirmAct('安装网易云音乐','来自官方渠道，签名已校验。默认不开机自启，可装后在设置里改。','install','安装')">安装</button></div></div>
+          <div class="stcard"><div class="sic">🎬</div><b>PotPlayer 播放器</b><p>什么格式的视频都能放</p><div class="meta">82 MB<span class="badge ok">官方源</span><button class="btn btn-gan btn-sm" onclick="confirmAct('安装 PotPlayer','来自官方渠道，签名已校验。安装时不会附加任何软件。','install','安装')">安装</button></div></div>
+          <div class="stcard"><div class="sic">🧰</div><b>VS Code</b><p>写代码、看文本都好用</p><div class="meta">312 MB<span class="badge ok">官方源</span><button class="btn btn-gan btn-sm" onclick="confirmAct('安装 VS Code','来自官方渠道，签名已校验。','install','安装')">安装</button></div></div>
+          <div class="stcard"><div class="sic">☁️</div><b>百度网盘</b><p>文件备份与下载</p><div class="meta">204 MB<span class="badge ok">官方源</span><button class="btn btn-gan btn-sm" onclick="confirmAct('安装百度网盘','来自官方渠道，签名已校验。装完管家会盯着它：偷偷开机自启、偷偷装别的都会提醒你。','install','安装')">安装</button></div></div>
+          <div class="stcard"><div class="sic">🗜️</div><b>7-Zip 解压</b><p>免费开源的解压工具，无广告</p><div class="meta">4 MB<span class="badge ok">官方源</span><button class="btn btn-gan btn-sm" onclick="confirmAct('安装 7-Zip','来自官方渠道，签名已校验。','install','安装')">安装</button></div></div>
+        </div>
+        <div class="hint">🔒 每个软件安装前都告诉你：装什么、多大、会不会开机自启、要什么权限；装完自动记台账，随时一键卸干净。商店里<b>没有</b>捆绑全家桶的软件——过不了审核就上不了架。</div>
+      </div>
+
+      <!-- ===== 扩展中心 ===== -->
+      <div class="page" id="p-ext">
+        <div class="pg-head"><div><h1>扩展中心</h1><div class="sub">管家是能长大的：按需要装小工具，不用的随时卸。每个插件都标明它能碰什么，坏了也不影响管家本体。</div></div>
+          <div class="right"><button class="btn btn-ghost" onclick="toast('🧩','打开插件目录（演示）：把插件包拖进来即可安装，装前会做安全检查')">本地安装插件</button></div></div>
+        <div class="card">
+          <h3>已装的插件</h3>
+          <div class="approw"><div class="apic">📷</div><div><b>手机传图助手</b><p>手机扫码直接把照片传到电脑 · 权限：读写自己的传输目录</p></div><span class="badge ok">运行中</span><div class="ops"><button class="btn btn-danger btn-sm" onclick="confirmDanger('卸载插件？','只卸这一个插件，管家本体和你的照片不受影响。','uninstall','卸载')">卸载</button></div></div>
+          <div class="approw"><div class="apic">🖼️</div><div><b>图片批量压缩</b><p>右键一批图片就能压小 · 权限：只读原图，压缩结果另存</p></div><span class="badge mute">未启用</span><div class="ops"><div class="sw2"></div></div></div>
+          <div class="approw"><div class="apic">🗑️</div><div><b>废纸篓提醒</b><p>废纸篓超过 10 GB 提醒你倒 · 权限：只读大小</p></div><span class="badge ok">运行中</span><div class="ops"><button class="btn btn-danger btn-sm" onclick="confirmDanger('卸载插件？','只卸这一个插件。','uninstall','卸载')">卸载</button></div></div>
+        </div>
+        <div class="card">
+          <h3>推荐插件（点一下就能装，装前过安全检查）</h3>
+          <div class="cmds">
+            <div class="cmd" onclick="confirmAct('安装「视频格式转换」','1.8 MB · 权限：读写你指定的文件。装完右键菜单里多一项「转格式」。','plugin','安装')"><b><span class="risk safe">安全</span>🎬 视频格式转换</b><p>手机视频转电脑常用格式</p></div>
+            <div class="cmd" onclick="confirmAct('安装「局域网测速」','0.6 MB · 权限：只读（只测速，不看数据）。','plugin','安装')"><b><span class="risk safe">安全</span>📶 局域网测速</b><p>看看 WiFi 到底跑多快</p></div>
+            <div class="cmd" onclick="confirmAct('安装「打印机修复助手」','2.4 MB · 权限：读写打印队列。卡纸不打印时修一修。','plugin','安装')"><b><span class="risk safe">安全</span>🖨️ 打印机修复助手</b><p>打印卡住时清一清队列</p></div>
+            <div class="cmd" style="opacity:.5;cursor:not-allowed"><b>👨‍👩‍👧 家长守护 <span class="badge mute">即将上线</span></b><p>管游戏时长、拦不良网站</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <h3>插件能碰什么？（三档权限，写在每个插件详情里）</h3>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">👁️</div>
+            <div><b>只读</b><p>只能看，不能改任何东西。测速、看空间大小这类插件。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">📁</div>
+            <div><b>读写自己的目录</b><p>只能在自己的一块小地盘里存取文件，碰不到你的文档。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--warn-soft);color:var(--warn)">🔑</div>
+            <div><b>系统级（需逐步确认）</b><p>比如改系统设置、动打印队列。每次动手前都会像管家本体一样先问你、记台账。</p></div></div>
+        </div>
+        <div class="hint">🔒 插件全部沙盒运行：崩了、卡了都不会拖垮管家本体；不上架来路不明的插件；本地安装的插件包先过签名与行为检查。</div>
+      </div>
+
+      <!-- ===== 设置与安全 ===== -->
+      <div class="page" id="p-settings">
+        <div class="pg-head"><div><h1>设置与安全</h1><div class="sub">常用的就这几个，其他都帮你默认好了。数据安全的事放在最显眼的地方。</div></div></div>
+        <div class="card">
+          <h3>你的数据安全吗？（最重要的一张卡）</h3>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">🔒</div>
+            <div><b>不碰你的文件</b><p>清理只走白名单路径（缓存、日志），文档、照片、聊天记录、桌面永远不在范围里。每一步都有清单可预览。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">🗑️</div>
+            <div><b>删了能找回</b><p>所有清理默认先进废纸篓保留 7 天，后悔随时还原。倒废纸篓属于「危险」级，永远要你确认。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">📜</div>
+            <div><b>做了有记录</b><p>管家替你做的每一件事都在「动作台账」：做了什么、改了哪个设置、原值是什么，一键还原。</p></div>
+            <button class="btn btn-ghost btn-sm" onclick="toast('📜','动作台账（演示）：共 47 条记录，全部可追溯')">看台账</button></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">☁️</div>
+            <div><b>不上传任何东西</b><p>没有账号、没有云端。所有数据只存在这台电脑上，拔网线照样能用。</p></div></div>
+        </div>
+        <div class="card">
+          <h3>常用设置</h3>
+          <div class="setrow"><div><b>开机自动启动</b><p>开机就在后台默默守护。</p></div><div class="sw2 on"></div></div>
+          <div class="setrow"><div><b>允许这台电脑被远程</b><p>默认关闭。打开后别人必须拿到你屏幕上的配对码才能连，连接全程有横幅。</p></div><div class="sw2" onclick="toggleAsk(this,'允许被远程')"></div></div>
+          <div class="setrow"><div><b>免打扰</b><p>22:00 到早上 8:00 不弹提醒，只默默记录。</p></div><div class="sw2 on"></div></div>
+          <div class="setrow"><div><b>危险动作二次确认</b><p>卸载、删除、重启这类动作，执行前都要再确认一次。<b>建议永远开着。</b></p></div><div class="sw2 on" style="pointer-events:none"></div></div>
+          <div class="setrow"><div><b>屏幕角落悬浮球</b><p>一个小圆球随时待命：点开就是体检、清理、提速、传文件。可以按住拖到屏幕任意角落。</p></div><div class="sw2 on" onclick="toggleBall(this)"></div></div>
+          <div class="setrow"><div><b>扩展插件</b><p>小工具按需安装，全部沙盒运行、标明权限。管理入口在「扩展中心」。</p></div><button class="btn btn-ghost btn-sm" onclick="go('ext')">去扩展中心</button></div>
+        </div>
+        <div class="card">
+          <h3>电脑需要哪些授权？（都在这里，讲清楚）</h3>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>通知权限</b><p>出事了才能第一时间告诉你。已授权。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)">✅</div>
+            <div><b>本地网络权限</b><p>发现同一 WiFi 下的设备，远程功能要用。已授权。</p></div></div>
+          <div class="res"><div class="st" style="background:var(--warn-soft);color:var(--warn)">⚠️</div>
+            <div><b>完全磁盘访问（可选）</b><p>不授权也能正常用，只是深度清理会少扫一些地方。<b>不给授权，功能只会变少，不会出错。</b></p></div>
+            <button class="btn btn-ghost btn-sm" onclick="toast('🔑','已打开系统设置对应页（演示）')">去授权</button></div>
+        </div>
+        <div class="card" style="display:flex;align-items:center;gap:16px">
+          <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--gan),#2A4A78);display:flex;align-items:center;justify-content:center;font-size:30px">🛡️</div>
+          <div style="flex:1"><b style="font-size:16px">昱弘管家 · 设备管理助手</b>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:4px">版本 0.1 设计稿 · 辽宁昱弘智能科技有限公司</p>
+            <p style="font-size:12.5px;color:var(--muted)">有问题随时找支持：support@yuhox.cn</p></div>
+          <button class="btn btn-ghost btn-sm">使用手册</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 设备工作区（子页面覆盖层） -->
+  <div class="panel" id="devPanel">
+    <div class="panel-head">
+      <div class="back" onclick="closeDevice()">‹ 返回设备列表</div>
+      <b id="devTitle">Mac mini（工作室）</b>
+      <span class="badge ok" style="margin-left:4px"><span class="on-dot"></span>在线</span>
+      <div class="subtabs" id="devTabs">
+        <div class="subtab on" data-t="screen">👀 看屏幕</div>
+        <div class="subtab" data-t="files">📁 传文件</div>
+        <div class="subtab" data-t="cmds">⌨️ 帮忙操作</div>
+        <div class="subtab" data-t="safe">🛡️ 会话与安全</div>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div id="dt-screen">
+        <div class="viewer">
+          <div class="vbar"><span>Mac mini · 主屏 · 3456×2234</span>
+            <span style="margin-left:auto"></span>
+            <span class="vchip">画质：自动</span><span class="vchip">缩放：适应</span><span class="vchip">键鼠：只读</span><span class="vchip">剪贴板同步</span><span class="vchip" style="color:#F0A8A0;border-color:#7A3B34">⏹ 断开</span></div>
+          <div class="vscreen">
+            <div class="banner">🔴 Mac mini 正在被「MacBook Pro 16」远程查看 · 对方不可关闭</div>
+            <div class="mb"><span></span><span>Finder 文件 编辑 显示 前往 窗口 帮助</span></div>
+            <div class="win"><div class="wt"><i></i><i></i><i></i></div></div>
+            <div class="dock"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="vfoot"><span>延迟 8 ms</span><span>码率 6.4 Mbps</span><span>已连 42 分钟</span><span style="margin-left:auto">每一秒操作都记录在会话日志</span></div>
+        </div>
+        <div class="hint">💡 屏幕上可以双指缩放、拖动平移；「键鼠」默认只读（只看不动），要操作对方得在它的屏幕上点一次允许。</div>
+      </div>
+      <div id="dt-files" style="display:none">
+        <div class="dual">
+          <div class="fpane" id="srcPane"><h4>本机 · 桌面</h4><small>把文件拖到右边那台设备上就开传</small>
+            <div class="frow" draggable="true" data-f="报价资料.zip"><span>🗜️</span>报价资料.zip<span class="fsz">2.9 GB</span></div>
+            <div class="frow" draggable="true" data-f="会议纪要.pdf"><span>📄</span>会议纪要.pdf<span class="fsz">1.2 MB</span></div>
+            <div class="frow" draggable="true" data-f="产品照片/"><span>📁</span>产品照片/<span class="fsz">214 项</span></div>
+          </div>
+          <div class="fmid">⇄</div>
+          <div class="fpane" id="dstPane"><h4>Mac mini · 影片</h4><small>~/Movies · 把文件拖进来就开传</small>
+            <div class="frow"><span>🎬</span>片头.mov<span class="fsz">7.2 GB</span></div>
+            <div class="frow dis"><span>🔒</span>发布会剪辑工程.zip<span class="fsz">没权限（需对方授权这个目录）</span></div>
+            <div class="frow"><span>📁</span>素材/<span class="fsz">24 项</span></div>
+          </div>
+        </div>
+        <div class="hint">💡 没权限的目录会灰出来并写明原因——管家不绕权限，缺什么对方在它的屏幕上点一下授权就行。</div>
+      </div>
+      <div id="dt-cmds" style="display:none">
+        <div class="card" style="margin-bottom:0">
+          <h3>快捷指令</h3>
+          <p class="desc">绿色=只看不动很安全；橙色=会改对方设置，<b>对方屏幕会弹确认</b>；红色=大动作，双方都要确认。灰的还没做，不装样子。</p>
+          <div class="cmds">
+            <div class="cmd" onclick="toast('✅','已查看 Mac mini 状态：CPU 12% · 磁盘剩 311 GB（只读操作，无风险）')"><b><span class="risk safe">安全</span>看一眼状态</b><p>CPU / 内存 / 磁盘 / 在跑什么</p></div>
+            <div class="cmd" onclick="toast('✅','已取回文件列表（只读操作）')"><b><span class="risk safe">安全</span>浏览文件</b><p>只看不删不传</p></div>
+            <div class="cmd" onclick="toast('📜','Mac mini 的会话与操作日志（演示）')"><b><span class="risk safe">安全</span>看操作日志</b><p>它身上发生过的每次远程动作</p></div>
+            <div class="cmd" onclick="confirmAct('开启 Mac mini 合盖保活','对方屏幕会弹出「允许吗？」，点了才执行。执行后可远程还原。','cmd-ask','发指令')"><b><span class="risk ask">需对方确认</span>开合盖保活</b><p>让它在合盖后继续跑任务</p></div>
+            <div class="cmd" onclick="confirmAct('远程清理 Mac mini','对方屏幕会弹确认。只清缓存类白名单路径，备份 7 天可找回。','cmd-ask','发指令')"><b><span class="risk ask">需对方确认</span>清理垃圾</b><p>同本机清理，一样的三重保险</p></div>
+            <div class="cmd" style="opacity:.5;cursor:not-allowed"><b>跑完自睡 <span class="badge mute">未上线</span></b><p>排期中，先把位置留好</p></div>
+            <div class="cmd" onclick="confirmDanger('远程重启 Mac mini','重启会中断它正在跑的一切任务，双方屏幕都要确认，执行前 10 秒可反悔。','cmd-danger','发指令')"><b><span class="risk danger">危险 · 双重确认</span>重启</b><p>中断任务 · 执行前 10 秒可反悔</p></div>
+            <div class="cmd" onclick="confirmDanger('远程关机 Mac mini','关机后没人在场就开不了机了。双方屏幕都要确认。','cmd-danger','发指令')"><b><span class="risk danger">危险 · 双重确认</span>关机</b><p>确定没人在用再考虑</p></div>
+            <div class="cmd" style="opacity:.5;cursor:not-allowed"><b>定时唤醒 <span class="badge mute">未上线</span></b><p>排期中</p></div>
+          </div>
+        </div>
+      </div>
+      <div id="dt-safe" style="display:none">
+        <div class="card"><h3>本次会话</h3>
+          <div class="approw"><div class="apic">🔗</div><div><b>MacBook Pro 16 → Mac mini</b><p>今天 12:16 开始 · 已连 42 分钟 · 屏幕查看（只读）</p></div><button class="btn btn-danger btn-sm" onclick="confirmAct('断开连接？','双方屏幕的横幅都会立即消失，会话记入日志。','disc','断开')">断开</button></div>
+        </div>
+        <div class="card"><h3>这台设备最近被连过吗？</h3>
+          <div class="approw"><div class="apic">👤</div><div><b>今天 12:28 · MacBook Air</b><p>只读查看状态 · 6 分钟 · 正常退出</p></div><span class="badge ok">正常</span></div>
+          <div class="approw"><div class="apic">👤</div><div><b>昨天 17:55 · MacBook Air</b><p>请求看屏幕 · <b>被对方拒绝</b>（未授权）</p></div><span class="badge warn">被拒</span></div>
+          <div class="approw"><div class="apic">⚠️</div><div><b>11-24 10:02 · 一台陌生设备</b><p>未配对设备尝试连接，<b>已自动拒绝</b>并记录</p></div><span class="badge alarm">已拦截</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="statusbar">
+    <span class="s"><span class="mini-dot" style="background:var(--ok)"></span>守护运行中 · 6 天</span>
+    <span class="s"><span class="mini-dot" style="background:var(--ok)"></span>2 台设备在线</span>
+    <span class="s"><span class="mini-dot" style="background:var(--warn)"></span>1 件待办</span>
+    <span class="sp"></span>
+    <span>设计稿 · 数据为示例 · 所有危险动作都需确认</span>
+  </div>
+</div>
+
+<!-- 悬浮球（可拖动；点击展开快捷面板） -->
+<div class="fball" id="fball">🤖<span class="fdot">1</span></div>
+<div class="fpanel" id="fpanel">
+  <div class="fph">🤖 小昱快捷助手<small>按住小球可拖到任意角落</small></div>
+  <div class="fbody">
+    <button class="fbtn" onclick="fQuick('🩺 已开始体检，约 4 秒出结果')">🩺<span>体检</span></button>
+    <button class="fbtn" onclick="fQuick('🧹 已开始清理 63.8 GB，先备份到废纸篓')">🧹<span>清理</span></button>
+    <button class="fbtn" onclick="fQuick('⚡ 提速完成：释放 1.2 GB 内存，前后对比在台账里')">⚡<span>提速</span></button>
+    <button class="fbtn" onclick="fQuick('🔒 屏幕已锁定，走开不怕别人碰')">🔒<span>锁定</span></button>
+    <button class="fbtn" onclick="fGo('remote')">📱<span>传文件</span></button>
+    <button class="fbtn" onclick="fGo('checkup')">📋<span>报告</span></button>
+    <button class="fbtn" onclick="fGo('store')">🛍️<span>商店</span></button>
+    <button class="fbtn" onclick="fGo('settings')">⚙️<span>设置</span></button>
+  </div>
+</div>
+
+<!-- 右键菜单 -->
+<div class="ctx" id="ctxMenu">
+  <div onclick="pinTile()">📌 固定到最前</div>
+  <div onclick="hideTile()">🙈 从首页收起</div>
+  <div class="sep"></div>
+  <div onclick="hideCtx()">取消</div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-ov" id="modalOv">
+  <div class="modal">
+    <div class="mic" id="mIc">✅</div>
+    <h3 id="mTitle"></h3>
+    <p id="mBody"></p>
+    <div class="fate" id="mFate"></div>
+    <div class="acts">
+      <button class="btn btn-ghost" onclick="closeModal()">先不动</button>
+      <button class="btn" id="mOk">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ===== 页面切换（含快捷键与 #hash） ===== */
+const ORDER=['home','checkup','clean','move','keep','apps','store','guard','ext','remote','settings'];
+function go(p){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('on'));
+  document.getElementById('p-'+p).classList.add('on');
+  document.querySelectorAll('.nitem').forEach(e=>e.classList.toggle('on',e.dataset.p===p));
+  if(location.hash.slice(1)!==p) history.replaceState(null,'','#'+p);
+}
+document.querySelectorAll('.nitem').forEach(e=>e.addEventListener('click',()=>go(e.dataset.p)));
+if(location.hash) go(location.hash.slice(1));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  const i=parseInt(e.key,10);
+  if(i>=1&&i<=9) go(ORDER[i-1]);
+  if(e.key==='0') go(ORDER[9]);
+  if(e.key==='Escape'){closeModal();hideCtx();document.getElementById('fpanel').classList.remove('on');}
+});
+
+/* ===== 开关（守护类先确认） ===== */
+function toggleAsk(sw,name){
+  if(sw.classList.contains('on')){
+    sw.classList.remove('on');toast('✅','已关闭「'+name+'」，相关系统设置已自动还原，台账已记录');
+  }else{
+    confirmAct('开启「'+name+'」','会修改一项系统休眠设置，改了什么、原值是多少都记在台账里，关掉开关即自动还原。','toggle','开启');
+  }
+}
+/* 时长档选择 */
+document.querySelectorAll('.durchip').forEach(d=>d.addEventListener('click',()=>{
+  d.parentElement.querySelectorAll('.durchip').forEach(x=>x.classList.remove('on'));
+  d.classList.add('on');toast('⏱','已切换时长档，设置已回读生效（演示）');
+}));
+/* 通用开关（不带 onclick 的才自动切换） */
+document.querySelectorAll('.sw2:not(.dis)').forEach(s=>{
+  if(!s.getAttribute('onclick')) s.addEventListener('click',()=>s.classList.toggle('on'));
+});
+
+/* ===== 清理勾选 ===== */
+document.querySelectorAll('.ck:not(.lock)').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('on')));
+
+/* ===== 折叠更多 ===== */
+function toggleMore(btn){
+  const st=btn.nextElementSibling;
+  const open=st.classList.toggle('open');
+  btn.textContent=open?'收起更多清理项 ▴':'展开更多清理项（重复文件 · 大文件 · 深度扫描）▾';
+}
+
+/* ===== 场景 / Toast ===== */
+function scene(msg){toast('🎬',msg)}
+function toast(ic,msg){
+  const t=document.createElement('div');t.className='toast';
+  t.innerHTML='<span>'+ic+'</span><span>'+msg+'</span>';
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),320)},3400);
+}
+function preview(title,body){
+  document.getElementById('mIc').textContent='👀';
+  document.getElementById('mIc').style.background='var(--ok-soft)';
+  document.getElementById('mTitle').textContent='预览 · '+title;
+  document.getElementById('mBody').textContent='下面是具体会涉及的内容，看清楚了再决定：';
+  document.getElementById('mFate').innerHTML='<b>'+body+'</b>';
+  const ok=document.getElementById('mOk');ok.textContent='明白了';ok.className='btn btn-gan';
+  ok.onclick=()=>{closeModal();};
+  document.getElementById('modalOv').style.display='flex';
+}
+
+/* ===== 确认弹窗（风险分级） ===== */
+const FATE={
+  'restart-safe':'✅ 会做：保存数据 → 重启这一个服务 → 给你前后对比。<br>🚫 不会做：不碰其他程序、不动你的文件。<br>↩️ 出问题：动作台账可逐条还原。',
+  'clean-all':'✅ 会做：只清勾选类别的白名单路径；先在废纸篓备份 7 天。<br>🚫 不会做：文档、照片、聊天记录、桌面，一概不碰。<br>↩️ 反悔：7 天内从废纸篓一键找回。',
+  'speedup':'✅ 会做：3 个小调整，全部记录、全部可还原。<br>🚫 不会做：不结束你正在用的软件。<br>📊 做完给前后对比。',
+  'launch':'✅ 会做：停用 2 个自启动项（软件本体不受影响）。<br>↩️ 反悔：台账里一键恢复自启动。',
+  'quit-app':'✅ 会做：先请它保存、再退出。<br>🚫 不会做：不删任何数据；不响应就跳过，绝不硬来。',
+  'uninstall':'🗑️ 会删：应用 + 它的残留文件（清单先给你看）。<br>🚫 不会做：不动你用这些软件做出的任何文件。<br>↩️ 找回：废纸篓保留 7 天。',
+  'del-file':'🗑️ 会删：只有这一个文件。<br>↩️ 找回：废纸篓保留 7 天。',
+  'cmd-ask':'📲 对方屏幕会弹「允许吗？」，点了才执行。<br>📜 执行过程双方都有记录，随时可远程还原。',
+  'cmd-danger':'⚠️ 大动作：双方屏幕都要确认，执行前 10 秒可反悔。<br>📜 全程记录，谁执行的一清二楚。',
+  'toggle':'🔧 会做：改一项系统设置并记录原值。<br>↩️ 反悔：关掉开关自动还原。',
+  'pair':'🔐 只有拿到对方屏幕上的配对码才能连上。<br>🚫 三次输错锁 10 分钟；全程可取消。',
+  'disc':'📞 断开后双方横幅立即消失，会话写入日志。',
+  'mv-home':'✅ 会做：先复制到目标盘 → 逐文件验证 → 指向新位置 → 确认后才删原件。<br>🚫 不会做：不动聊天记录内容本身；目标盘满了会先停下问你。<br>↩️ 反悔：搬家记录里一键搬回原位。',
+  'mv-back':'✅ 会做：同样先复制、验证、后删，搬回原位置。<br>↩️ 全程记台账。',
+  'restore':'⚠️ 该文件会恢复可运行状态。除非确认是误判，不建议还原。',
+  'purge':'🗑️ 彻底删除，<b>不可恢复</b>（不进废纸篓）。建议继续放 30 天再决定。',
+  'upgrade':'✅ 会做：逐个升级，数据全部保留，失败自动回滚旧版。<br>🚫 不会做：不改动你的配置和文件。',
+  'install':'✅ 来自官方渠道，签名已校验，不捆绑其他软件。<br>📜 装完记入动作台账，随时一键卸干净。',
+  'plugin':'✅ 插件已过安全检查，权限范围写在详情里，沙盒运行。<br>↩️ 随时在扩展中心卸载。'
+};
+function confirmAct(title,body,kind,okText){
+  const danger=kind==='cmd-danger'||kind==='uninstall'||kind==='del-file';
+  document.getElementById('mIc').textContent=danger?'⚠️':'✅';
+  document.getElementById('mIc').style.background=danger?'var(--alarm-soft)':'var(--ok-soft)';
+  document.getElementById('mTitle').textContent=title;
+  document.getElementById('mBody').textContent=body;
+  document.getElementById('mFate').innerHTML=FATE[kind]||'📜 全程记录，可还原。';
+  const ok=document.getElementById('mOk');ok.textContent=okText;ok.className='btn '+(danger?'btn-danger':'btn-gan');
+  ok.onclick=()=>{closeModal();toast('✅','已执行：'+title+'（演示）· 台账已记录，可还原');};
+  document.getElementById('modalOv').style.display='flex';
+}
+function confirmDanger(title,body,kind,okText){confirmAct(title,body,kind,okText);}
+function closeModal(){document.getElementById('modalOv').style.display='none';}
+document.getElementById('modalOv').addEventListener('click',e=>{if(e.target.id==='modalOv')closeModal()});
+
+/* ===== 右键菜单：卡片更多操作 ===== */
+let ctxTile=null;
+document.querySelectorAll('#homeTiles .tile .more').forEach(m=>{
+  m.addEventListener('click',e=>{e.stopPropagation();ctxTile=m.closest('.tile');showCtx(e.clientX,e.clientY);});
+});
+document.querySelectorAll('#homeTiles .tile').forEach(t=>{
+  t.addEventListener('contextmenu',e=>{e.preventDefault();ctxTile=t;showCtx(e.clientX,e.clientY);});
+});
+function showCtx(x,y){
+  const c=document.getElementById('ctxMenu');
+  c.style.display='block';
+  c.style.left=Math.min(x,window.innerWidth-170)+'px';
+  c.style.top=Math.min(y,window.innerHeight-120)+'px';
+}
+function hideCtx(){document.getElementById('ctxMenu').style.display='none';}
+document.addEventListener('click',hideCtx);
+function pinTile(){if(ctxTile){ctxTile.parentElement.prepend(ctxTile);toast('📌','已固定到最前（首页卡片顺序会记住）');}hideCtx();}
+function hideTile(){if(ctxTile){toast('🙈','已从首页收起，可在 设置 里找回');ctxTile.style.display='none';}hideCtx();}
+
+/* ===== 拖拽：首页瓦片排序 ===== */
+(function(){
+  const box=document.getElementById('homeTiles');
+  let dragEl=null;
+  box.addEventListener('dragstart',e=>{
+    const t=e.target.closest('.tile');if(!t)return;
+    dragEl=t;t.classList.add('dragging');e.dataTransfer.effectAllowed='move';
+  });
+  box.addEventListener('dragover',e=>{
+    e.preventDefault();
+    if(!dragEl)return;
+    const after=[...box.querySelectorAll('.tile:not(.dragging)')].find(el=>e.clientY<el.getBoundingClientRect().top+el.offsetHeight/2);
+    if(after)box.insertBefore(dragEl,after);else box.appendChild(dragEl);
+  });
+  box.addEventListener('dragend',()=>{if(dragEl){dragEl.classList.remove('dragging');dragEl=null;toast('🧩','首页布局已保存，下次打开还是这个顺序')}});
+})();
+
+/* ===== 拖拽：文件 → 设备卡（远程传输） ===== */
+function wireFileDrag(el){
+  el.addEventListener('dragstart',e=>{
+    const name=el.dataset.f||'文件';
+    e.dataTransfer.setData('text/plain',name);e.dataTransfer.effectAllowed='copy';
+    el.classList&&el.classList.add('dragging');
+  });
+  el.addEventListener('dragend',()=>{el.classList&&el.classList.remove('dragging')});
+}
+document.querySelectorAll('.fchip,.frow[data-f]').forEach(wireFileDrag);
+document.querySelectorAll('.dev[data-d]').forEach(card=>{
+  card.addEventListener('dragover',e=>{e.preventDefault();card.classList.add('over')});
+  card.addEventListener('dragleave',()=>card.classList.remove('over'));
+  card.addEventListener('drop',e=>{
+    e.preventDefault();card.classList.remove('over');
+    const name=e.dataTransfer.getData('text/plain')||'文件';
+    startTransfer(name,card.dataset.d);
+  });
+});
+function startTransfer(name,dev){
+  const list=document.getElementById('xferList');
+  const row=document.createElement('div');row.className='xfer';
+  row.innerHTML='<span class="fic">📄</span><b>'+name+' → '+dev+'</b><div class="bar"><i style="width:0%;background:var(--xi)"></i></div><span class="pct">0%</span><span class="badge ok">传输中</span>';
+  list.prepend(row);
+  const bar=row.querySelector('.bar i'),pct=row.querySelector('.pct');
+  let p=0;const t=setInterval(()=>{p=Math.min(100,p+Math.random()*18+6);bar.style.width=p+'%';pct.textContent=Math.floor(p)+'%';
+    if(p>=100){clearInterval(t);pct.textContent='100%';row.querySelector('.badge').textContent='完成';
+      toast('📤',name+' 已传到 '+dev+'（对方在它的管家里能收到）');}},420);
+  toast('📤','开始传输：'+name+' → '+dev);
+}
+
+/* ===== 拖拽：文件 → 清理区（安全删除） ===== */
+(function(){
+  const dz=document.getElementById('cleanDrop');
+  dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+  dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+  dz.addEventListener('drop',e=>{
+    e.preventDefault();dz.classList.remove('over');
+    const name=e.dataTransfer.getData('text/plain')||'拖入的文件';
+    confirmAct('把「'+name+'」放进废纸篓？','不直接删——先进废纸篓保留 7 天，后悔随时找回。也不会动它周围任何文件。','del-file','放进废纸篓');
+  });
+})();
+
+/* ===== 文件双栏的拖入目标（设备工作区） ===== */
+(function(){
+  const dst=document.getElementById('dstPane');
+  dst.addEventListener('dragover',e=>{e.preventDefault();dst.classList.add('over')});
+  dst.addEventListener('dragleave',()=>dst.classList.remove('over'));
+  dst.addEventListener('drop',e=>{
+    e.preventDefault();dst.classList.remove('over');
+    const name=e.dataTransfer.getData('text/plain');
+    if(name)startTransfer(name,'Mac mini');
+  });
+})();
+
+/* ===== 设备工作区 ===== */
+function openDevice(id){
+  document.getElementById('devPanel').classList.add('on');
+  document.getElementById('devTitle').textContent=id==='mini'?'Mac mini（工作室）':'MacBook Air（家里）';
+  devTab('screen');
+}
+function closeDevice(){document.getElementById('devPanel').classList.remove('on');}
+document.querySelectorAll('#devTabs .subtab').forEach(t=>t.addEventListener('click',()=>devTab(t.dataset.t)));
+function devTab(t){
+  document.querySelectorAll('#devTabs .subtab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  ['screen','files','cmds','safe'].forEach(k=>document.getElementById('dt-'+k).style.display=k===t?'block':'none');
+}
+
+/* ===== 体检动画 ===== */
+function runCheck(){
+  const bar=document.getElementById('ckbar'),msg=document.getElementById('ckmsg');
+  bar.style.width='0%';msg.textContent='正在体检…';
+  const steps=['正在查内存占用…','正在扫磁盘垃圾…','正在看启动项…','正在检查网络端口…','✅ 查完了：1 件要处理，6 项正常'];
+  let i=0;const t=setInterval(()=>{bar.style.width=((i+1)/5*100)+'%';msg.textContent=steps[i];
+    if(++i>=5){clearInterval(t);toast('🩺','体检完成：整体健康，1 件事建议处理');}},700);
+}
+/* 应用筛选（所有页面的筛选条通用） */
+document.querySelectorAll('.chipbar').forEach(bar=>bar.querySelectorAll('.fchipbtn').forEach(b=>b.addEventListener('click',()=>{
+  bar.querySelectorAll('.fchipbtn').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');toast('🔎','已切换筛选：'+b.textContent+'（演示）');
+})));
+
+/* ===== 安全查杀动画 ===== */
+function runScan(kind){
+  const bar=document.getElementById('scanbar'),msg=document.getElementById('scanmsg');
+  bar.style.width='0%';bar.style.background='linear-gradient(90deg,var(--xi),#F0B054)';
+  const steps=['正在扫描系统目录…','正在扫描下载与桌面…','正在扫描 U 盘与外接设备…','正在比对病毒特征库…','✅ 查杀完成：未发现新威胁'];
+  let i=0;const t=setInterval(()=>{bar.style.width=((i+1)/5*100)+'%';msg.textContent='['+kind+'] '+steps[i];
+    if(++i>=5){clearInterval(t);bar.style.background='linear-gradient(90deg,var(--ok),#5BC796)';toast('🦠',kind+'完成：未发现新威胁，详情已记录');}},600);
+}
+
+/* ===== 悬浮球 ===== */
+function fQuick(msg){toast('🤖',msg);document.getElementById('fpanel').classList.remove('on');}
+function fGo(p){go(p);document.getElementById('fpanel').classList.remove('on');}
+function toggleBall(sw){
+  const b=document.getElementById('fball');
+  if(sw.classList.contains('on')){sw.classList.remove('on');b.style.display='none';toast('🙈','悬浮球已隐藏，随时回这里打开');}
+  else{sw.classList.add('on');b.style.display='flex';toast('🤖','悬浮球已显示，可以按住拖到任意角落');}
+}
+(function(){
+  const ball=document.getElementById('fball'),panel=document.getElementById('fpanel');
+  let dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0;
+  ball.addEventListener('mousedown',e=>{dragging=true;moved=false;sx=e.clientX;sy=e.clientY;
+    const r=ball.getBoundingClientRect();ox=r.left;oy=r.top;e.preventDefault();});
+  document.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)+Math.abs(dy)>4){moved=true;
+      ball.style.right='auto';ball.style.bottom='auto';
+      ball.style.left=Math.max(4,Math.min(window.innerWidth-62,ox+dx))+'px';
+      ball.style.top=Math.max(4,Math.min(window.innerHeight-62,oy+dy))+'px';
+      if(panel.classList.contains('on'))panel.classList.remove('on');}
+  });
+  document.addEventListener('mouseup',()=>dragging=false);
+  ball.addEventListener('click',()=>{if(!moved)panel.classList.toggle('on');});
+})();
+</script>
+</body>
+</html>

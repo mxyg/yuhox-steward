@@ -99,7 +99,8 @@ else
   first_core="$(/usr/bin/printf '%s\n' "${ARCHS_OK}" | /usr/bin/tr ' ' '\n' | /usr/bin/grep -v '^$' | /usr/bin/head -1)"
   /bin/cp "${WORK}/steward-${first_core}" "${RES}/bin/steward"
 fi
-/bin/chmod +x "${MACOS}/steward-ui" "${RES}/bin/steward"
+/bin/cp "${RES}/bin/steward" "${MACOS}/steward"
+/bin/chmod +x "${MACOS}/steward-ui" "${MACOS}/steward" "${RES}/bin/steward"
 
 # 随包字体与标志：字体只对本 app 生效（ATSApplicationFontsPath），不装进用户系统。
 # 拿不到字体是允许的状态，撒谎不是 —— 数量与"到底用上了哪一支"都要印出来。
@@ -179,9 +180,40 @@ else
 fi
 
 note "5. ad-hoc 签名（不签名不分发：客户首装要手动放行）"
-if /usr/bin/codesign --force --deep --sign - "${APP}" >"${WORK}/sign.log" 2>&1 \
+# 核心必须先单独签成与壳同一个 identifier，否则辅助功能放行的是管家应用，
+# 真正去查权限、挪图标的子进程却是 a.out，界面会一直提示再放行。
+# 若本机钥匙串里有「Yuhox Steward Local」，用它签（指定要求绑在这张证书上，
+# 再出包不用反复勾辅助功能）。没有这张证书时仍走 ad-hoc。
+SIGN_NAME="Yuhox Steward Local"
+if /usr/bin/security find-identity -v -p codesigning 2>/dev/null | /usr/bin/grep -q "${SIGN_NAME}"; then
+  SIGN_ID="${SIGN_NAME}"
+  ok "用本机固定签名：${SIGN_NAME}"
+else
+  SIGN_ID="-"
+  printf '  · 钥匙串没有「%s」，改用 ad-hoc；辅助功能勾选换包后可能失效\n' "${SIGN_NAME}"
+fi
+sign_id() {
+  if [ "${SIGN_ID}" = "-" ]; then
+    /usr/bin/codesign --force --sign - --identifier com.yuhox.steward "$1"
+  else
+    /usr/bin/codesign --force --sign "${SIGN_ID}" --identifier com.yuhox.steward --timestamp=none "$1"
+  fi
+}
+# 顺序必须先核心后壳（2026-12-04 实测）：先签 steward-ui 时，同 bundle 里的 steward 还是
+# 未签状态，codesign 直接报「code object is not signed at all. In subcomponent」退非 0，
+# set -e 把整支脚本掐死在这。嵌套代码从里往外签，最外层 .app 最后。
+sign_id "${MACOS}/steward" >"${WORK}/sign.log" 2>&1
+sign_id "${RES}/bin/steward" >>"${WORK}/sign.log" 2>&1
+sign_id "${MACOS}/steward-ui" >>"${WORK}/sign.log" 2>&1
+if sign_id "${APP}" >>"${WORK}/sign.log" 2>&1 \
    && /usr/bin/codesign --verify --verbose "${APP}" >"${WORK}/verify.log" 2>&1; then
   ok "codesign --verify 过"
+  ID_CORE="$(/usr/bin/codesign -dv "${MACOS}/steward" 2>&1 | /usr/bin/sed -n 's/^Identifier=//p')"
+  if [ "${ID_CORE}" = "com.yuhox.steward" ]; then
+    ok "核心 identifier 与壳一致：${ID_CORE}"
+  else
+    bad "核心 identifier 是 ${ID_CORE:-空}，不是 com.yuhox.steward；辅助功能会放行不到子进程"
+  fi
 else
   bad "签名或校验没过："; /usr/bin/sed 's/^/    /' "${WORK}/sign.log" "${WORK}/verify.log" | /usr/bin/head -8
 fi
@@ -198,7 +230,7 @@ if [ "${SCREEN}" != 1 ]; then
 fi
 
 note "6. 判据：壳在包里能找到核心，并且面板真渲染出来"
-# 关键：这一跑**不给 STEWARD_CORE**，壳只能从 Contents/Resources/bin/steward 找到核心。
+# 关键：这一跑**不给 STEWARD_CORE**，壳只能从包里的 Contents/MacOS/steward（或回退的 Resources/bin/steward）找到核心。
 # 找不到就是打包布局错了，跟界面无关。
 PROBE="${WORK}/probe.txt"
 : > "${PROBE}"
@@ -215,11 +247,11 @@ else
   screen_bad "面板没渲染出来：w=${W:-无} h=${H:-无}"; /usr/bin/sed 's/^/    /' "${WORK}/run.log" | /usr/bin/head -5
 fi
 if [ -n "${N}" ] && [ "${N}" -ge 3 ]; then ok "面板上有 ${N} 颗可按控件"; else screen_bad "可按控件数=${N:-读不到}"; fi
-# 这一跑没给 STEWARD_CORE，所以 error 非空只可能是包里的 Resources/bin/steward 没被找到。
+# 这一跑没给 STEWARD_CORE，所以 error 非空只可能是包里的核心没被找到。
 if [ -n "${ERR}" ]; then
   screen_bad "包里的壳找不到核心：${ERR}"
 else
-  ok "壳是从 Contents/Resources/bin/steward 找到核心的（没靠环境变量兜底）"
+  ok "壳是从包里找到核心的（没靠环境变量兜底）"
 fi
 # 直跑包内二进制这一条路径上看不到随包字体：ATSApplicationFontsPath 是 LaunchServices
 # 起来的那一份才注册的。所以这里只把数打出来当参照，判定放在第 7 节 open 那一跑。

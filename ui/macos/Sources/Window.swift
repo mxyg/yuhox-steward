@@ -36,31 +36,36 @@ struct SolidPad: NSViewRepresentable {
     }
 }
 
-// === 十组：done:true 的那些可进（做完了几组由 STEWARD_NAV_DONE 交给探针判），其余灰显 + mono 角标"未做" ===
-// A~J 十组现在全部 done:true：这一张表是侧栏与「哪几页该有内容」的唯一真源，
-// 判据读的是它经探针报回来的个数，不是脚本里自己数的一遍。
+// === 侧栏十组：档位吃能力契约（CapsStore），不在这里写死 ===
+// done 是从契约档位算出来的：已编进这一版/部分 可进，未做/平台做不到 灰显 +
+// mono 角标。契约讲的是编译期就定了的事，所以旧注释里的 STEWARD_NAV_DONE
+// 机制不变：判据传"逐页开壳要跑的组"的个数，界面报渲染出来的可进行数。
+// code→标题仍是这张表（侧栏那一格的字），但**能不能进、角标写什么**只认契约。
+// 契约里没有的组一律按未做对待 —— 界面不许替核心做主。
 struct NavGroup: Identifiable {
     let code: String        // A~J。侧栏字母≠能力矩阵小节字母：对应表在 docs/能力矩阵.md「侧栏那一格 ↔ 本文那一节」
     let title: String
-    let done: Bool
     let note: String        // 这一组将来管什么
     let batch: String       // 排第几批
     let canDoNow: String    // 现在这台软件已经能答的那半问
     var id: String { code }
+
+    /// 能不能进这一页：只认能力契约的档位（已编进这一版/部分 可进）。
+    var done: Bool { CapsStore.level(of: code).selectable }
 }
 
 // 批次口径抄 specs/2026-09-26-steward-s1c §2 的全局批次地图，别在这里另起一套。
 let navGroups: [NavGroup] = [
-    NavGroup(code: "A", title: "运行与守护", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "B", title: "进程与启动项", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "C", title: "空间与垃圾", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "D", title: "装与卸", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "E", title: "网络", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "F", title: "体检与修复", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "G", title: "界面与悬浮球", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "H", title: "桌面与窗口", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "I", title: "硬件与外设", done: true, note: "", batch: "", canDoNow: ""),
-    NavGroup(code: "J", title: "安全", done: true, note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "A", title: "运行与守护", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "B", title: "进程与启动项", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "C", title: "空间与垃圾", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "D", title: "装与卸", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "E", title: "网络", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "F", title: "体检与修复", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "G", title: "界面与悬浮球", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "H", title: "桌面与窗口", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "I", title: "硬件与外设", note: "", batch: "", canDoNow: ""),
+    NavGroup(code: "J", title: "安全", note: "", batch: "", canDoNow: ""),
 ]
 
 final class Nav: ObservableObject {
@@ -91,17 +96,13 @@ struct MainWindow: View {
                 GeometryReader { geo in
                     ScrollView {
                         VStack(alignment: .leading, spacing: Brand.M.gap) {
-                            if nav.selection == "A" { runPage }
-                            else if nav.selection == "B" { procsPage }
-                            else if nav.selection == "C" { diskPage }
-                            else if nav.selection == "D" { appsPage }
-                            else if nav.selection == "E" { netPage }
-                            else if nav.selection == "F" { checkPage }
-                            else if nav.selection == "H" { windowsPage }
-                            else if nav.selection == "I" { hwPage }
-                            else if nav.selection == "J" { secPage }
-                            else if nav.selection == "G" { uiPage }
-                            else { placeholderPage }
+                            // 进哪一页先问契约：未做/平台做不到的一律落 placeholderPage
+                            // （一行说明零控件）。页面映射只对契约放行的组生效。
+                            if let g = navGroups.first(where: { $0.code == nav.selection }), g.done {
+                                pageBody(of: nav.selection)
+                            } else {
+                                placeholderPage
+                            }
                         }
                         .padding(Brand.M.gap)
                         .frame(width: geo.size.width, alignment: .leading)
@@ -259,20 +260,67 @@ struct MainWindow: View {
     /// F 页那条「去 B 组」的小片子要走导航：别的页没有跳组的需要，只有这一页的每条结论
     /// 都带着"该去哪儿修"，而那一个地方是同一扇窗口的另一页。
     private var checkPage: some View { CheckPage(model: model, onJump: { nav.selection = $0 }) }
-    /// H 页：这一页也有一条要跳组的（画不出来的窗 → B 组看它属于哪个进程），
-    /// 所以同一颗 onJump 递过去；别的都不跳，这页只读不动别人的桌面。
-    private var windowsPage: some View { WindowsPage(model: model, onJump: { nav.selection = $0 }) }
+    /// H 页：窗口那一半仍只读；菜单栏第三方图标可以藏或关掉对应应用。
+    /// 画不出来的窗仍跳到 B 组看它属于哪个进程。
+    private var windowsPage: some View { WindowsPage(model: model, onJump: { nav.selection = $0 }, onAction: onGroup) }
     /// J 页：也带 onJump —— 常驻项那几格判出「去哪儿修」时指的是 B 组（那一页有停/卸的控件），
     /// 而安全这一页自己一颗改系统的片子都不摆。
     private var secPage: some View { SecPage(model: model, onJump: { nav.selection = $0 }) }
 
-    // === done:false 的那一组：一行说明 + 排第几批 + 现在能做什么，零控件 ===
-    // 十组现在全 done:true，这一格没有可画的对象；留着它是给下一组没做的用的
-    // —— 规矩在「没做的组零控件」那一条里，不在这一段代码里。
+    /// 契约放行的那一页长什么样：code→页面的映射搬到这里，进页先过契约这道闸（见 body）。
+    /// partial 的组页顶上摆一句契约 Note：哪半截做了、哪半截没做，核心说了算。
+    @ViewBuilder private func pageBody(of code: String) -> some View {
+        if CapsStore.level(of: code) == .partial, let rep = capsNote(of: code) {
+            Card(title: "这一组只做了部分") {
+                Text(rep)
+                    .font(Brand.F.note).lineSpacing(Brand.L.note)
+                    .foregroundColor(Brand.C.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        }
+        switch code {
+        case "A": runPage
+        case "B": procsPage
+        case "C": diskPage
+        case "D": appsPage
+        case "E": netPage
+        case "F": checkPage
+        case "H": windowsPage
+        case "I": hwPage
+        case "J": secPage
+        case "G": uiPage
+        default: placeholderPage
+        }
+    }
+
+    /// 契约里这一组的 Note（partial 页顶那句）。没有就没有。
+    private func capsNote(of code: String) -> String? {
+        switch CapsStore.read {
+        case .value(let rep):
+            return rep.groups?.first(where: { $0.code == code })?.note
+        default: return nil
+        }
+    }
+
+    // === 契约不放行的那一组：一行说明 + 排第几批 + 现在能做什么，零控件 ===
+    // 档位与理由优先抄契约（level 的角标字与 Note），表里那几条只是"还没接契约时"的旧说明。
     @ViewBuilder private var placeholderPage: some View {
         let g = navGroups.first { $0.code == nav.selection }
+        let lv = g.map { CapsStore.level(of: $0.code) }
+        let note = g.flatMap { capsNote(of: $0.code) }
         Card(title: "\(g?.code ?? "") · \(g?.title ?? "")") {
             VStack(alignment: .leading, spacing: 8) {
+                if let lv {
+                    Text(lv == .unsupported ? "平台做不到："
+                         : lv == .absent ? "这一版没做："
+                         : "档位：\(lv.badge ?? "")")
+                        .font(Brand.F.body).foregroundColor(Brand.C.ink)
+                }
+                if let note {
+                    Text(note)
+                        .font(Brand.F.body).lineSpacing(Brand.L.body).foregroundColor(Brand.C.ink)
+                }
                 Text(g?.note ?? "")
                     .font(Brand.F.body).lineSpacing(Brand.L.body).foregroundColor(Brand.C.ink)
                 Text("排在 \(g?.batch ?? "") 批。")
@@ -311,14 +359,17 @@ private struct Sidebar: View {
             ForEach(navGroups) { g in
                 Button { if g.done { nav.selection = g.code } } label: {
                     HStack(spacing: 8) {
+                        let lv = CapsStore.level(of: g.code)
                         Text(g.code).font(Brand.F.monoMicro)
                             .foregroundColor(g.done ? Brand.C.xiLit : Brand.C.faint)
                             .frame(width: 14, alignment: .leading)
                         Text(g.title).font(Brand.F.ui)
                             .foregroundColor(g.done ? Brand.C.inkLit : Brand.C.faint)
                         Spacer(minLength: 0)
-                        if !g.done {
-                            Text("未做").font(Brand.F.monoMicro)
+                        // 角标只认契约档位：未做=「未做」、平台做不到=「平台做不到」、
+                        // 部分=「部分」（可进，页顶另有契约 Note）。
+                        if !g.done, let badge = lv.badge {
+                            Text(badge).font(Brand.F.monoMicro)
                                 .foregroundColor(Brand.C.faint)
                                 .padding(.horizontal, 5).padding(.vertical, 1)
                                 .background(Brand.C.shaft2)
@@ -337,6 +388,12 @@ private struct Sidebar: View {
                 .disabled(!g.done)
             }
             Spacer(minLength: 0)
+            if let why = CapsStore.failureNote {
+                // 契约读不到时侧栏底部照实说：这时十组全灰是「没读到」，不是「都没做」。
+                Text("能力契约读不到（\(why)）")
+                    .font(Brand.F.monoMicro).foregroundColor(Brand.C.faint)
+                    .padding(Brand.M.padCardH)
+            }
             Text("v0.1 · 数据只落本机，不上传")
                 .font(Brand.F.monoMicro).foregroundColor(Brand.C.faint)
                 .padding(Brand.M.padCardH)

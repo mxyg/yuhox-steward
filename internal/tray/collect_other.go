@@ -19,5 +19,9 @@ import (
 // 「这台机器托盘很干净」，而那是一句假安心。Windows 那一半要做，
 // 但必须先在一台真机上把注册表那几键的读法验准（本机没有 Windows，验不了就是不验）。
 func Audit(ctx context.Context, r execx.Runner, now time.Time) (Report, error) {
+	return AuditAt(ctx, r, now, "")
+}
+
+func AuditAt(ctx context.Context, r execx.Runner, now time.Time, hiddenPath string) (Report, error) {
 	return Report{}, errors.New("这个平台的托盘审计还没做（本包只实现 macOS 来源）")
 }

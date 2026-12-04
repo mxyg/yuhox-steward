@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>小昱悬浮球</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:transparent;overflow:hidden;user-select:none;
+  font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{position:fixed;right:4px;bottom:4px;width:56px;height:56px}
+/* ---- 球 ---- */
+.ball{width:56px;height:56px;border-radius:50%;cursor:grab;position:relative;
+  background:radial-gradient(circle at 30% 28%,#3E5D8C,#1F3557 62%,#152A47);
+  box-shadow:0 4px 14px rgba(21,42,71,.45),inset 0 1px 2px rgba(255,255,255,.25);
+  display:flex;align-items:center;justify-content:center;font-size:24px}
+/* 品牌资产（真源 assets/brand/，npm start 前同步进来）：球心用昱弘图标，不再拿 emoji 兜底 */
+.ball img{width:32px;height:32px;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.ball:active{cursor:grabbing}
+.ball:hover{transform:scale(1.05)}
+.ball .dot{position:absolute;top:4px;right:4px;width:14px;height:14px;border-radius:50%;
+  background:#C0392B;border:2px solid #fff;font-size:8px;color:#fff;font-weight:700;
+  display:flex;align-items:center;justify-content:center}
+/* ---- 窗体只画圆本身（2026-11-26 老板：不要边框，只有中间那个圆）----
+   软件渲染下透明合成会失效、窗底变白——干脆把窗体内容裁成圆形，哪条路都只出一个圆。
+   圆心跟球走（收起态默认 (32,32)，贴边时随 wrap 挪）；展开面板时放开裁剪。
+   红点角标也挪进球圆内（距球心 24px < 28px），不然会被裁掉。 */
+body:not(.big){clip-path:circle(28px at 32px 32px)}
+body.docked-right:not(.big){clip-path:circle(28px at 30px 32px)}
+body.docked-left:not(.big){clip-path:circle(28px at 34px 32px)}
+body.docked-top:not(.big){clip-path:circle(28px at 32px 30px)}
+body.docked-bottom:not(.big){clip-path:circle(28px at 32px 34px)}
+body.big{clip-path:none}
+/* ---- 贴边自动隐藏：整扇窗滑出屏只留一条边，球要滑到露出的那条边上 ---- */
+/* 贴右：窗的左边留在屏内（FB_REVEAL），球得摆到窗口左缘；其余同理 */
+body.docked-right .wrap{right:auto;left:2px}
+body.docked-left  .wrap{left:auto;right:2px}
+body.docked-top   .wrap{top:2px;bottom:auto}
+body.docked-bottom.wrap{top:auto;bottom:2px}
+body.docked-left .ball,body.docked-right .ball,
+body.docked-top .ball,body.docked-bottom .ball{opacity:.9}
+/* ---- 悬停面板（只在大窗时显示；球在窗口右下角） ---- */
+.panel{position:fixed;left:6px;top:6px;right:66px;bottom:6px;display:none;
+  flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;
+  box-shadow:0 12px 40px rgba(21,42,71,.35);border:1px solid #E4E9F1}
+body.big .panel{display:flex}
+.ph{background:linear-gradient(120deg,#1F3557,#2A4A78);color:#fff;padding:9px 12px;
+  font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.ph small{margin-left:auto;color:#B9C8DE;font-size:10px;font-weight:400}
+.rows{padding:8px 12px 4px;flex:1;min-height:0}
+.row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;color:#182238}
+.row .ic{width:18px;text-align:center;font-size:13px}
+.row b{font-size:12.5px;font-weight:600}
+.row .pc{margin-left:auto;font-weight:700;font-size:12.5px}
+.row .na{color:#9AA7BC;font-weight:400;font-size:11px;margin-left:auto}
+.tone-ok{color:#1E9E6A}.tone-warn{color:#E8730C}.tone-alarm{color:#C0392B}
+.net{display:flex;gap:10px;font-size:11.5px;color:#3A4A66;margin-top:2px}
+.net span{white-space:nowrap}
+.acts{display:flex;gap:8px;padding:8px 12px 12px;flex:0 0 auto}
+.acts button{flex:1;border:none;border-radius:10px;padding:8px 0;font-size:12px;cursor:pointer;
+  font-family:inherit;font-weight:600}
+.b-boost{background:linear-gradient(120deg,#E8A33D,#F0B55C);color:#fff}
+.b-open{background:#F2F5FA;color:#1F3557;border:1px solid #E4E9F1}
+.acts button:hover{filter:brightness(1.05)}
+/* 拖动/加速的小气泡提示 */
+.tip{position:fixed;right:70px;bottom:8px;background:rgba(24,34,56,.92);color:#fff;
+  font-size:11px;padding:5px 9px;border-radius:8px;display:none;white-space:nowrap;z-index:9}
+.tip.on{display:block}
+</style>
+</head>
+<body>
+  <div class="panel">
+    <div class="ph"><img src="brand/icon.png" style="width:18px;height:18px;border-radius:5px">
+      昱弘管家 · 小昱悬浮球<small id="phHint">鼠标移进来看实时状态</small></div>
+    <div class="rows">
+      <div class="row"><span class="ic">🌐</span><b>网速</b>
+        <div class="net"><span id="netDown">↓ 读不到</span><span id="netUp">↑ 读不到</span></div>
+      </div>
+      <div class="row"><span class="ic">🧠</span><b>CPU</b><span class="pc" id="cpuPc">…</span></div>
+      <div class="row"><span class="ic">💾</span><b>内存</b><span class="pc" id="memPc">…</span></div>
+      <div class="row"><span class="ic">🎛️</span><b>GPU</b><span id="gpuCell" class="pc">…</span></div>
+    </div>
+    <div class="acts">
+      <button class="b-boost" id="btnBoost">⚡ 一键加速</button>
+      <button class="b-open" id="btnOpen">🛡️ 打开管家</button>
+    </div>
+  </div>
+  <div class="wrap" id="wrap">
+    <div class="ball" id="ball"><img src="brand/icon.png" alt=""><span class="dot" id="dot">1</span></div>
+  </div>
+  <div class="tip" id="tip"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const api=window.steward;
+let pos=null, drag=false, moved=0, sx=0, sy=0, statTimer=null;
+
+/* ---- 悬停展开 / 收起 ---- */
+function setBig(on){
+  document.body.classList.toggle('big',on);
+  if(on)applyDock(null); // 展开=球与面板都完整可见，贴边裁剪（docked-* class）必须摘掉
+  api.invoke('float:hover',{hover:on});
+  if(on){$('phHint').textContent='点球一键加速 · 右键球可隐藏';refresh();statTimer=setInterval(refresh,1500);}
+  else{clearInterval(statTimer);}
+}
+/* 收起看的是「鼠标有没有离开整扇窗」，不是「有没有离开球」：
+   面板与球是同一扇窗里的两块，离开球走向面板不该收（2026-11-26 老板撞的就是这个）。
+   收起加 160ms 缓冲：展开是异步改窗尺寸，快速甩鼠标时人已出旧的小窗、窗还没长出来
+   —— 缓冲期里人回到窗内（球或面板都算）就取消收起。 */
+let collapseTimer=null;
+function scheduleCollapse(){
+  clearTimeout(collapseTimer);
+  collapseTimer=setTimeout(()=>{if(!drag)setBig(false)},160);
+}
+function cancelCollapse(){clearTimeout(collapseTimer);}
+$('wrap').addEventListener('mouseenter',()=>{cancelCollapse();if(!drag)setBig(true)});
+document.documentElement.addEventListener('mouseenter',cancelCollapse);
+document.documentElement.addEventListener('mouseleave',()=>{if(!drag)scheduleCollapse()});
+
+/* ---- 球：拖动 / 点击加速 / 右键菜单 ---- */
+$('ball').addEventListener('mousedown',e=>{
+  if(e.button!==0)return;
+  drag=true;moved=0;sx=e.screenX;sy=e.screenY;e.preventDefault();
+});
+document.addEventListener('mousemove',e=>{
+  if(!drag)return;
+  const dx=e.screenX-sx,dy=e.screenY-sy;
+  moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));
+  if(moved>4&&pos){
+    pos={x:pos.x+ (e.screenX-sx), y:pos.y+(e.screenY-sy)};
+    sx=e.screenX;sy=e.screenY;
+    api.invoke('float:move',{x:pos.x,y:pos.y});
+    if(document.body.classList.contains('big'))setBig(false);
+  }
+});
+document.addEventListener('mouseup',()=>{
+  if(!drag)return;
+  drag=false;
+  if(moved>4){api.invoke('float:move',{x:pos.x,y:pos.y,end:true});} // 松手那一刻才判贴不贴边
+  else boost();
+});
+$('ball').addEventListener('contextmenu',e=>{e.preventDefault();api.invoke('float:menu')});
+
+/* ---- 贴边自动隐藏：主进程判边、滑窗；渲染端只管把球滑到露出的那条边上 ---- */
+function applyDock(side){
+  document.body.classList.remove('docked-left','docked-right','docked-top','docked-bottom');
+  if(side)document.body.classList.add('docked-'+side);
+  if(side)$('phHint').textContent='贴边了 · 鼠标靠近就出来';
+}
+api.on('float:dock',applyDock);
+
+/* ---- 一键加速（真动作：只让核心判过「已登记可回收」的残留进程优雅退出） ---- */
+let tipTimer=null;
+function tip(msg){
+  const t=$('tip');t.textContent=msg;t.classList.add('on');
+  clearTimeout(tipTimer);tipTimer=setTimeout(()=>t.classList.remove('on'),3600);
+}
+let boosting=false;
+async function boost(){
+  if(boosting)return;
+  boosting=true;tip('⚡ 正在看有没有该收的残留进程…');
+  try{
+    const r=await api.invoke('float:boost');
+    if(r&&r.ok)tip('⚡ '+(r.note||('已让 '+(r.killed||0)+' 个残留进程退出')));
+    else tip('⚡ '+((r&&(r.error||r.note))||'这次没办成，再试一次'));
+  }catch(e){tip('⚡ 没发出去：'+String((e&&e.message)||e).slice(0,40))}
+  finally{boosting=false}
+}
+$('btnBoost').addEventListener('click',e=>{e.stopPropagation();boost()});
+$('btnOpen').addEventListener('click',e=>{e.stopPropagation();api.invoke('float:go','home')});
+
+/* ---- 实时数据 ---- */
+function tone(v,warn){return v==null?'na':(v<warn?'tone-ok':v<85?'tone-warn':'tone-alarm');}
+async function refresh(){
+  let s;try{s=await api.invoke('float:stats')}catch(_){return}
+  if(!s)return;
+  const nd=$('netDown'),nu=$('netUp');
+  if(s.net){nd.textContent='↓ '+s.net.down;nu.textContent='↑ '+s.net.up;}
+  else{nd.textContent='↓ 读不到';nu.textContent='↑ 读不到';}
+  const cpu=$('cpuPc'),mem=$('memPc'),gpu=$('gpuCell');
+  if(s.cpu==null){cpu.textContent='测着呢…';cpu.className='pc';}
+  else{cpu.textContent=s.cpu+'%';cpu.className='pc '+tone(s.cpu,60);}
+  if(s.memUsedPct==null){mem.textContent='读不到';mem.className='pc';}
+  else{mem.textContent=s.memUsedPct+'% ('+s.memUsedGB+'G)';mem.className='pc '+tone(s.memUsedPct,60);}
+  if(s.gpu!=null){gpu.textContent=s.gpu+'%';gpu.className='pc '+tone(s.gpu,60);}
+  else{gpu.innerHTML='<span class="na">读不到（系统限制）</span>';}
+}
+
+/* ---- 初始化：拿初始坐标 ---- */
+(async()=>{
+  try{const st=await api.invoke('float:state');if(st&&st.pos)pos=st.pos;if(st&&st.dock)applyDock(st.dock);}catch(_){}
+})();
+</script>
+</body>
+</html>

@@ -28,3 +28,19 @@ Package.resolved.bak
 
 # 反证驱动器从盘上那份 s1c.sh 现抽的切片（.sliceNNN.sh）：抽一次一份，进仓库就是第二副本
 tools/verify/.slice*.sh
+
+# Electron / desktop
+desktop/node_modules/
+desktop/dist/
+
+# 本机编出来的核心（各平台自己 go build）
+desktop/resources/core/
+
+# 内部工作区与发布产物（2026-12-04）
+/.workbuddy/
+.wbapp_*.genie
+/发布/
+/评审/
+/steward
+/steward.exe
+desktop/release/

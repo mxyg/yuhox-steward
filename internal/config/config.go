@@ -32,6 +32,9 @@ type Paths struct {
 	// 会替用户弹一层密码框，没人点就永不返回（实测五分钟 0 字节），而客户端被杀掉
 	// 那层弹窗还在屏幕上。所以进页只读这一份，活读只跟着显式那颗按钮走。
 	SecurityBTM string
+	// TrayHidden 是菜单栏隐藏名单。它不是配置开关，是用户点过「隐藏」的那几家。
+	// Pid 与窗口号都会变，这里只存 ItemKey（盘上的路径）。
+	TrayHidden string
 }
 
 // DataDir：~/Library/Application Support/com.yuhox.steward
@@ -55,6 +58,7 @@ func DataDir() Paths {
 		AppSizes: filepath.Join(dir, "app-sizes.json"),
 		// 这一份里是这台机器装了什么的完整清单，权限由 security.SaveBTM 钉 0600。
 		SecurityBTM: filepath.Join(dir, "security-btm.json"),
+		TrayHidden:  filepath.Join(dir, "tray-hidden.json"),
 	}
 }
 

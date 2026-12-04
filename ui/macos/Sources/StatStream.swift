@@ -104,7 +104,7 @@ final class StatStream {
     private func start() {
         guard !started() else { return }
         guard let path = Core.binary() else {
-            publish(.broken("找不到核心二进制（打包里应有 Resources/bin/steward，开发里设 STEWARD_CORE）"))
+            publish(.broken("找不到核心二进制（打包里应有 Contents/MacOS/steward，开发里设 STEWARD_CORE）"))
             return
         }
         let p = Process()

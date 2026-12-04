@@ -95,6 +95,19 @@ final class Model: ObservableObject {
         if on { StatStream.shared.retain() } else { StatStream.shared.release() }
     }
 
+    /// 面板首开的那一发单采：流从冷起到第一个点要 1~3 秒，这中间台面是空的，
+    /// 人看到的就是"正在采第一轮"。这里先跑一发 `stats`（单发，几百毫秒）把上一刻的样子
+    /// 先摆上台，流接上后自然把它盖掉。只在还没数的时候写，跟流的第一个点不打架；
+    /// 这一发落空就当没发过 —— 台面继续走流的节奏，不因为补这一下多出一条错误文案。
+    func warmStats() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let r = Core.stats()
+            DispatchQueue.main.async {
+                if case .none = self.statsRead { self.statsRead = r }
+            }
+        }
+    }
+
     /// 深浅两档各自的答案：这里只把已判好的结果摆出来。
     func setBallState(wanted: Bool, shown: Bool, yielding: String?) {
         ballWanted = wanted
@@ -183,6 +196,10 @@ final class Model: ObservableObject {
                 DispatchQueue.main.async {
                     self.windowsRead = wr
                     self.trayRead = tr
+                    if case .value(let report) = tr {
+                        TrayCover.shared.sync(items: report.items)
+                        TrayStash.shared.sync(items: report.items, axTrusted: report.axTrusted)
+                    }
                     then?()
                 }
             } else if page == "J" {
@@ -507,6 +524,8 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
     /// 每跑一遍验收都在老板屏幕上摞一扇没人要的窗口（2026-09-30 他抓的正是这一句），
     /// 而且开窗会让 nav.selection 的 onChange 抢先去取那一页的实采，把探针自己那一趟挤成去重早退。
     var revealOnLaunch = true
+    /// 验收探针不许顺手去藏真图标：那是替身核心也认不得的命令，而且会动到用户的菜单栏。
+    var autoApplyTrayHidden = true
     /// 探针写完读数就自己退（脚本给的那点秒数只当上限用）。见 writeProbe。
     var probeWritesExit = false
     var win: NSWindow?
@@ -526,12 +545,24 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         // 没有 Dock 图标的应用，主窗口得有一条从菜单栏进来的路；右键那颗就是。
         it.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item = it
+        TrayCover.shared.statusButton = it.button
+        // 收纳格：真隐藏第三方与没有官方开关的系统格（盖板只兜拖拽失败的尾巴）。
+        // 探针那几档 autoApplyTrayHidden 已经是 false，这里同一道闸，绝不在验收里动真菜单栏。
+        if autoApplyTrayHidden {
+            TrayStash.shared.install()
+        }
 
         pop.behavior = .transient
         pop.delegate = self
         // 高度不写死：写死就会在内容少的时候留一大块空白，看着像坏了一半。
         pop.contentViewController = NSHostingController(
-            rootView: Panel(model: model) { [weak self] a in self?.perform(a) })
+            rootView: Panel(model: model,
+                            onAction: { [weak self] a in self?.perform(a) },
+                            onOpenWindow: { [weak self] in
+                                // 柠檬同款：点了「打开管家」，弹窗顺手收掉，别盖在主窗口上。
+                                self?.pop.performClose(nil)
+                                self?.showMainWindow()
+                            }))
         // 球：装卡 → 按用户上一回要的那一档开不开。开关只有一条路（setBall），
         // 菜单那颗和 G 页那颗都走它，免得两处各记一份状态、对不上时没人知道。
         ball.install(model: model,
@@ -548,6 +579,27 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         // 开窗这条路不依赖任何几何读数，每台机器都成立；菜单栏那一格退成第二个入口。
         // 但这条路只认"人点的这一下"：验收探针自己带 flag，那一档不许开窗（理由见 revealOnLaunch）。
         if revealOnLaunch { showMainWindow() }
+        TrayCover.shared.enabled = autoApplyTrayHidden
+        TrayCover.shared.onReport = { [weak self] report in
+            self?.model.trayRead = .value(report)
+            TrayStash.shared.sync(items: report.items, axTrusted: report.axTrusted)
+        }
+        applyTrayHiddenIfNeeded()
+        if autoApplyTrayHidden {
+            model.refreshGroups(for: "H")
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        // 有的应用会把自己的图标挪回来，名单里记过的要再藏一遍。
+        // 不弹授权窗：没放行时命令自己照实说，不在每次回到前台时烦人。
+        applyTrayHiddenIfNeeded()
+        if autoApplyTrayHidden { TrayCover.shared.refreshFromCore() }
+    }
+
+    private func applyTrayHiddenIfNeeded() {
+        guard autoApplyTrayHidden else { return }
+        model.applyTrayHidden()
     }
 
     /// 状态格实测在哪 —— 只作读数落进探针，不当判据用（判不准，见 barSlotReading）。
@@ -599,12 +651,26 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
         if pop.isShown {
             pop.close()
         } else {
-            pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
-            NSApp.activate(ignoringOtherApps: true)
-            startTicker(metrics: win?.isVisible ?? false)
-            syncBall()
-            model.refresh()
+            showPop()
         }
+    }
+
+    /// 弹窗展开的那一段只有一条路（toggle 与 --pop-probe 都走它）：
+    /// 展开要挂的三件事（ticker/球/刷新）不许两处各记一份。
+    private func showPop() {
+        guard let b = item?.button else { return }
+        pop.show(relativeTo: b.bounds, of: b, preferredEdge: .minY)
+        NSApp.activate(ignoringOtherApps: true)
+        startTicker(metrics: win?.isVisible ?? false)
+        syncBall()
+        model.refresh()
+        // 冷启动盲区：流要 1~3 秒才有第一个点，先发一发单采把台面垫上。
+        model.warmStats()
+    }
+
+    /// --pop-probe：替人点开弹窗的那一下。
+    func probePop() {
+        showPop()
     }
 
     /// 每次弹出现搭：那颗勾必须是**此刻**的实测，不许留一份建好就再没动过的菜单。
@@ -1015,7 +1081,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowD
 
     /// 停在哪个组是**开壳之前**定的（无焦点激活下运行时点按钮不重绘），所以逐组判据逐页开关壳。
     func probeWindow(page: String?) {
-        if let p = page, navGroups.contains(where: { $0.code == p }) { nav.selection = p }
+        if let p = page, let g = navGroups.first(where: { $0.code == p }), g.done { nav.selection = p }
         // "要求停在哪"和"实测停在哪"分开印：两者不一致＝界面自己的导航没到位（产品缺陷）；
         // 两者一致却和脚本点的不一样＝有别的东西在这个探针跑的时候动了这个窗口（本轮 page=B 读成 G 就这么来过一次）。
         probePage = nav.selection
@@ -1321,17 +1387,30 @@ func refuseScreenUnlessAllowed(_ flag: String) {
 
 func runShell(probeSeconds: Double?, windowProbe: (secs: Double, page: String?)? = nil,
               ballProbe: Double? = nil, ballBoot: Double? = nil,
-              barProbe: Double? = nil, reopenProbe: Double? = nil) -> Never {
+              barProbe: Double? = nil, reopenProbe: Double? = nil,
+              popProbe: Double? = nil) -> Never {
     let app = NSApplication.shared
     app.setActivationPolicy(.accessory)
+    // 能力契约先暖到（读一趟核心，毫秒级）：侧栏档位闸在第一帧就要用，
+    // 不许拖到渲染树里触发（懒加载 static let 在 SwiftUI 首渲染里死锁，2026-11-26 实测）。
+    CapsStore.warmup()
     let shell = Shell()
     shell.probeOut = ProcessInfo.processInfo.environment["STEWARD_PROBE_OUT"]
     app.delegate = shell
+    if windowProbe != nil || probeSeconds != nil || ballBoot != nil || barProbe != nil
+        || reopenProbe != nil || ballProbe != nil || popProbe != nil {
+        shell.autoApplyTrayHidden = false
+        TrayCover.shared.enabled = false
+    }
     if let wp = windowProbe {
         shell.probeWritesExit = true
         shell.revealOnLaunch = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeWindow(page: wp.page) }
         DispatchQueue.main.asyncAfter(deadline: .now() + wp.secs) { NSApp.terminate(nil) }
+    } else if let s = popProbe {
+        shell.revealOnLaunch = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { shell.probePop() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + s) { NSApp.terminate(nil) }
     } else if let s = probeSeconds {
         shell.revealOnLaunch = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { shell.probeShow() }

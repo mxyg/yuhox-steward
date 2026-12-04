@@ -159,6 +159,16 @@ func (d *Daemon) Tick(ctx context.Context) Status {
 		d.Status.Reason = "上次登记未闭合，本次还原未落实（标志仍为 1）"
 	}
 
+	// 不限时长档的安全压在"还有一个管家活着"这份心跳上，常驻核心就是那个管家：
+	// 每拍都要认领一次（节流在 TouchClaim 里，真写盘三十秒一次）。
+	// 界面退了而核心还在跑，保护必须照旧——少了这一笔，装成常驻的机器
+	// 反而比不装更容易被 root 半边当"没人了"自己收手。定时档与没开绝不写（那是每秒叫醒磁盘）。
+	if v.Unlimited {
+		if err := lid.TouchClaim(d.ClaimPath(), claimTouchThrottle); err != nil {
+			d.logf("心跳凭据没落下（root 半边会在 %v 后把标志收走）：%v", lid.DefaultClaimWindow, err)
+		}
+	}
+
 	wanted := cfg.KeepAwake.WantOn(d.deps.Now())
 	d.Status.KeepAwake = wanted
 	d.applyKeepAwake(cfg)

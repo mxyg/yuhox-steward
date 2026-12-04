@@ -148,6 +148,14 @@ func run(argv []string) error {
 		return c.trayCmd(ctx, argv[1:])
 	case "security":
 		return c.securityCmd(ctx, argv[1:])
+	case "remote":
+		return c.remoteCmd(ctx, argv[1:])
+	case "move":
+		return c.moveCmd(ctx, argv[1:])
+	case "extensions", "ext":
+		return c.extensionsCmd(ctx, argv[1:])
+	case "capabilities", "caps":
+		return c.capsCmd(ctx, argv[1:])
 	case "history":
 		return c.history(argv[1:])
 	case "actions":
@@ -223,16 +231,45 @@ func usage() {
                              不改浏览器设置；病毒查杀不做。苹果那本账要走一次系统授权，
                              所以进这一页读上一次活读的那一份（Value 后面带"采于几点"），
                              --refresh 才现跑：屏幕上会弹一次授权窗，点了允许才拿得到新账
+  remote serve [--port N]   远程助手：局域网只读状态 + 白名单四动作（一键加速/合盖/常亮/撤销），
+                             6 位配对码、连错 5 次自动停服、每次动作落台账。
+                             只绑本机私有网段地址；永不做清单（远程关机/重启/改系统项/跨网
+                             免配对）写死在服务端守卫里
+  remote stop               停掉在跑的那一趟远程助手（读定态文件，向 serve 进程发 SIGTERM）
+  remote status [--json]    远程助手在不在跑、端口、配对码与局域网地址
+  move status [--json] [--budget 60]
+                             C 盘搬家盘点（Windows 能力）：用户文件夹 / 聊天数据 / AppData 下
+                             的应用与缓存，量体积带预算，没量完的如实写；已是链接的不再动。
+                             Program Files 下的软件搬家要管理员授权，这一版不做。
+  move run --path P --to T [--json]
+                             搬一家：先复制到目标盘 → 回读验数（文件数+字节数）→ 原目录留
+                             *.steward-bak 备份 → 原位置建 junction 链接 → 确认后才删备份。
+                             任何一步失败自动还原（拆链接、改回原名、清半成品），台账先落
+                             intent、收尾闭合。一次搬一家；AppData 的根不许整树搬
+  extensions [status] [--json]
+                             浏览器扩展只读盘点：Chromium 家五家（Chrome / Edge / Chromium /
+                             Brave / Vivaldi）各 profile 的已装扩展（名字 / 版本 / 权限 / 开关），
+                             「能读写所有网站」「能与本机程序通信」两条判据在核心里判，界面只照抄；
+                             Safari 容器读不到就写原话（苹果沙盒设计），Firefox 这一版没做。
+                             只报不动手：装卸在浏览器自己的扩展页做，管家不代劳
   windows [status] [--json]  桌面与窗口只读一趟：屏幕上摊着哪些窗、属于哪几家、
                              有没有窗跑到所有显示器范围外、有没有窗画不出东西、几块屏各多大。
                              判定只针对 0 层普通应用窗；窗标题要屏幕录制权限，没给就报读不到。
                              只看不动：不改别人的窗口层级、不移动不缩放（苹果没给公开手段）
-  tray [status] [--json]   菜单栏/托盘只读一趟：挂着哪几格、各是谁家的、哪一格是被整条铺开的
-                             覆盖层（它把图标往左挤走）。从右往左排，跟屏幕上看到的样子同序。
-                             只看不动：macOS 收起图标没有我们能用的口子——往系统偏好写显隐键
-                             当场被改回原样（本机实测）；这一趟便宜，CGWindowList + 一次 ps，82ms
+  tray [status] [--json]   菜单栏/托盘盘点一趟：挂着哪几格、各是谁家的、哪一格能关或藏
+  tray hide --key K [--json]  把这一家的图标藏起来（要辅助功能；应用继续跑）
+  tray show --key K [--json]  把藏起来的图标显示回来
+  tray close --key K [--json] 让这一家对应的应用退出（优雅退出，不关苹果自带的，也不关管家自己）
+  tray apply-hidden [--json]  按隐藏名单再藏一遍（不弹授权窗）
+  tray allow-ax [--json]      请系统弹出辅助功能授权
+                             盘点从右往左排，跟屏幕上看到的样子同序；覆盖层会把图标往左挤走，单独标出。
+                             苹果自带的格子可以隐藏、不从这里关（系统偏好显隐键本机已验过会被改回，隐藏走辅助功能）。
+                             盘点本身便宜：CGWindowList + 一次 ps，约 82ms。
   history --json [--minutes 30] 采样历史：主窗口折线的数据源（只读）
   actions [--json] [--limit 20] 动作台账：什么时候改过哪个系统项、还原了没有（只读）
+  capabilities [--json]  本机能力契约：这是什么系统、哪几组能力编进了这一版、
+                             哪几组未做或平台做不到。各端界面按这一份决定摆什么、不摆什么，
+                             不许硬编码「本平台才有」的假设；对外口径真源是 docs/能力矩阵.md
   install-agent            把本体装成用户级 LaunchAgent（登录即起）
   uninstall-agent          卸载 LaunchAgent
 
