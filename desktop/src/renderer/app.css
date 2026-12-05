@@ -288,7 +288,7 @@ svg.isvg{width:16px;height:16px;flex:0 0 auto;display:block;
 .badge.alarm{background:var(--alarm-soft);color:var(--alarm)}
 .badge.mute{background:var(--unreach-soft);color:var(--faint)}
 
-/* ===== 数据行（应用/进程/扩展/台账…） ===== */
+/* ===== 数据行（应用/进程/扩展/操作记录…） ===== */
 .approw{display:flex;align-items:center;gap:11px;padding:8px 8px;
   border-bottom:1px solid var(--line-soft);border-radius:var(--r-sm);
   transition:background .12s}
@@ -490,7 +490,7 @@ svg.isvg{width:16px;height:16px;flex:0 0 auto;display:block;
 .drive .cap2{font-size:11px;color:var(--muted);font-family:var(--num);
   font-variant-numeric:tabular-nums;width:76px;text-align:right}
 
-/* ===== 出处页脚（核心原话） ===== */
+/* ===== 出处页脚（系统原话） ===== */
 .hint{font-size:11px;color:var(--faint);line-height:1.65;margin-top:9px;
   padding:7px 11px;background:var(--canvas);border-radius:var(--r-sm);
   border:1px dashed var(--line2)}
@@ -507,7 +507,7 @@ svg.isvg{width:16px;height:16px;flex:0 0 auto;display:block;
 
 /* ============================================================
    M2 组件（保留）：长任务任务条 / 三口径错误态 / 数据表 /
-   新鲜度 / 台账前置条 / 弹窗三档 / 锚点高亮 / 占位
+   新鲜度 / 操作记录前置条 / 弹窗三档 / 锚点高亮 / 占位
    ============================================================ */
 .taskbar{flex:0 0 0;overflow:hidden;transition:flex-basis .2s var(--ease);
   background:var(--tb-a);border-bottom:1px solid var(--line);
@@ -569,7 +569,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .fresh.stale{color:var(--warn)}
 .fresh.stale::before{background:var(--warn)}
 
-/* ===== 台账前置条 ===== */
+/* ===== 操作记录前置条 ===== */
 .ledger{border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 .lrow{display:flex;align-items:center;gap:11px;padding:8px 13px;border-bottom:1px solid var(--line-soft);
   background:var(--card);font-size:12px}
@@ -618,7 +618,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 
 /* ============================================================
-   v2.0 数据可视化（保留：sparkline/环形/体检环/折线；只吃真实核心数据）
+   v2.0 数据可视化（保留：sparkline/环形/体检环/折线；只吃真实实测数据）
    ============================================================ */
 .vizwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 .viz{flex:1 1 220px;min-width:180px}
@@ -652,3 +652,73 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
   .page.on{animation:none!important}
   .taskbar .t-bar i{animation:none;width:100%}
 }
+
+/* ============================================================
+   360 式管家首页（2026-12-05）：大圆钮 + 状态环 + 功能宫格 + 底部 dock
+   依据：docs/design/2026-12-05-360式管家改版.md；铁律不变。
+   ============================================================ */
+.butler-hero{display:flex;align-items:center;justify-content:center;gap:26px;
+  padding:26px 0 22px;flex-wrap:wrap}
+.bh-ring{border-radius:50%;padding:9px;position:relative;flex:0 0 auto;
+  transition:box-shadow .3s var(--ease);animation:bhBreath 3.4s ease-in-out infinite}
+@keyframes bhBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.022)}}
+.bh-ring.ok{box-shadow:0 0 0 3px var(--ok),0 0 0 4px var(--ok-soft)}
+.bh-ring.warn{box-shadow:0 0 0 3px var(--warn),0 0 0 4px var(--warn-soft)}
+.bh-ring.mute{box-shadow:0 0 0 3px var(--unreach)}
+.bh-main{width:180px;height:180px;border-radius:50%;border:none;cursor:pointer;
+  font-family:inherit;color:#241703;display:flex;flex-direction:column;gap:6px;
+  align-items:center;justify-content:center;
+  background:radial-gradient(circle at 32% 26%,var(--xi-bright),var(--xi) 55%,var(--xi-deep));
+  box-shadow:0 10px 28px var(--glow),inset 0 2px 6px rgba(255,255,255,.35),inset 0 -6px 14px rgba(0,0,0,.14);
+  transition:filter .15s var(--ease)}
+.bh-main:hover{filter:brightness(1.06)}
+.bh-main:active{filter:brightness(.96)}
+.bh-main:disabled{opacity:.6;cursor:wait}
+.bh-main b{font-size:20px;font-weight:800;letter-spacing:2px}
+.bh-mic svg.isvg{width:34px;height:34px;stroke-width:1.7}
+.bh-main .bh-mic{display:flex}
+.bh-mini{width:116px;height:116px;border-radius:50%;border:none;cursor:pointer;
+  font-family:inherit;color:var(--ink);display:flex;flex-direction:column;gap:4px;
+  align-items:center;justify-content:center;background:var(--card);
+  border:1px solid var(--line2);
+  box-shadow:0 6px 18px rgba(0,0,0,.10),inset 0 2px 5px rgba(255,255,255,.30);
+  transition:filter .15s var(--ease),background .15s}
+.bh-mini:hover{background:var(--hover);filter:brightness(1.04)}
+.bh-mini b{font-size:14px;font-weight:700}
+.bh-mini .bh-mic svg.isvg{width:22px;height:22px;color:var(--xi)}
+.bh-word{min-width:230px;max-width:330px}
+.bh-line{font-size:21px;font-weight:800;letter-spacing:.3px;color:var(--ink);line-height:1.35}
+.bh-sub{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
+/* 功能宫格：彩色立体图标 + 名称 + 一行真实摘要 */
+.func-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.fg{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);
+  padding:12px 12px 10px;cursor:pointer;text-align:center;
+  transition:background .12s var(--ease),border-color .12s var(--ease)}
+.fg:hover{background:var(--hover);border-color:var(--line2)}
+.fg b{display:block;font-size:13px;font-weight:600;margin-top:7px}
+.fg p{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-ic{width:44px;height:44px;border-radius:12px;display:inline-flex;
+  align-items:center;justify-content:center;color:#fff;
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.42),inset 0 -4px 8px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+.fg-ic svg.isvg{width:22px;height:22px;stroke-width:1.8}
+.fg-teal{background:linear-gradient(150deg,#3DBFA0,#1E8E60)}
+.fg-blue{background:linear-gradient(150deg,#5B9Bf0,#2D6FE0)}
+.fg-cyan{background:linear-gradient(150deg,#45B1E0,#2278B5)}
+.fg-green{background:linear-gradient(150deg,#54C06A,#2E9443)}
+.fg-purple{background:linear-gradient(150deg,#9B7BE8,#6D4FC7)}
+.fg-orange{background:linear-gradient(150deg,#F0A15B,#D97E2E)}
+.fg-gold{background:linear-gradient(150deg,var(--xi-bright),var(--xi-deep))}
+.fg-red{background:linear-gradient(150deg,#E97B6E,#C25B4E)}
+/* 底部工具 dock（像 360 底栏，全窗常驻） */
+.dock{flex:0 0 44px;display:flex;align-items:center;gap:2px;padding:0 10px;
+  border-top:1px solid var(--line);background:var(--card)}
+.dk{display:flex;align-items:center;gap:6px;border:none;background:transparent;
+  font-family:inherit;font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;
+  padding:6px 12px;border-radius:7px;transition:background .12s var(--ease),color .12s}
+.dk:hover{background:var(--hover);color:var(--xi)}
+.dk svg.isvg{width:15px;height:15px;color:var(--muted)}
+.dk:hover svg.isvg{color:var(--xi)}
+.dk-sp{flex:1}
+@media (max-width:1120px){.func-grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:860px){.func-grid{grid-template-columns:repeat(2,1fr)}}

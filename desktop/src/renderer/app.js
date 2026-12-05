@@ -1,10 +1,10 @@
 /* ===== M2 导航：侧栏 12 组 → 子页 tabs → 检查器（IA 对齐 prototype-v1） =====
- * 分组只是信息架构；每一页的取数与判词仍然只来自核心 JSON。
+ * 分组只是信息架构；每一页的取数与结论仍然只来自助手 JSON。
  * 「C 盘搬家」这个 tab 只在 win32 成立：bootUi 按 ui:modules 判定后再接上，
  * 渲染层不写平台判断。 */
 const GROUPS=[
  {id:'today',n:'今日',ic:'home',kbd:'1',pages:[{id:'all',n:'总览',pg:'home',sub:''}]},
- {id:'run',n:'运行',ic:'clock',kbd:'2',pages:[{id:'state',n:'状态台面',pg:'keep',sub:'state'},{id:'ledger',n:'台账',pg:'keep',sub:'ledger'}]},
+ {id:'run',n:'运行',ic:'clock',kbd:'2',pages:[{id:'state',n:'状态台面',pg:'keep',sub:'state'},{id:'ledger',n:'操作记录',pg:'keep',sub:'ledger'}]},
  {id:'procs',n:'进程',ic:'chip',kbd:'3',pages:[{id:'active',n:'活跃应用',pg:'procs',sub:'active'},{id:'all',n:'全部进程',pg:'procs',sub:'all'},{id:'agents',n:'启动项',pg:'procs',sub:'agents'},{id:'resident',n:'常驻审计',pg:'procs',sub:'resident'},{id:'orphan',n:'残留孤儿',pg:'procs',sub:'orphan'}]},
  {id:'storage',n:'存储',ic:'database',kbd:'4',pages:[{id:'map',n:'空间地图',pg:'clean',sub:''},{id:'big',n:'大文件',pg:'storage',sub:'big'},{id:'wechat',n:'微信专项',pg:'storage',sub:'wechat'},{id:'dupe',n:'重复文件',pg:'storage',sub:'dupe'},{id:'trash',n:'快照与废纸篓',pg:'storage',sub:'snap'},{id:'move',n:'C 盘搬家',pg:'move',sub:''}]},
  {id:'apps',n:'应用',ic:'box',kbd:'5',pages:[{id:'installed',n:'已装',pg:'apps',sub:'installed'},{id:'uninst',n:'卸载与残留',pg:'apps',sub:'uninst'},{id:'store',n:'软件商店',pg:'store',sub:''},{id:'ext',n:'扩展中心',pg:'ext',sub:''}]},
@@ -25,16 +25,16 @@ const S={group:'today',tab:{}};
 GROUPS.forEach(g=>{S.tab[g.id]=g.pages[0].id;});
 /* 原生工具条的页名与副题（每页一句，说明「这一页回答什么问题」） */
 const TB_META={
-  today:['今日','这台机器现在怎么样、有哪几件事要你处理'],
-  run:['运行','让它别睡、跑完自己停；每一步回执都照实写在台账里'],
+  today:['今日','这台机器现在怎么样、有哪几件事要您处理'],
+  run:['运行','临时调整与操作记录；到点自动还原'],
   procs:['进程','谁在吃资源、谁偷偷常驻、谁该退'],
   storage:['存储','空间被谁吃了、哪些能安全收回'],
   apps:['应用','装了什么、卸得干不干净、谁在运行'],
   net:['网络','谁连进来了、谁在往外走'],
-  checkup:['体检','只按一个键，剩下的我来；判词只来自核心'],
+  checkup:['体检','一键体检；结论只来自本机实测'],
   desktop:['桌面','窗口、显示器与菜单栏图标'],
   hw:['硬件','这台机器的配置与健康'],
-  guard:['安全','五道防线与常驻账；只摊开不动手'],
+  guard:['安全','五道防线与常驻项；只报告不动手'],
   remote:['远程','同一 WiFi 下的手机助手；不上云不穿透'],
   settings:['设置','常用设置与权限中心']
 };
@@ -191,7 +191,7 @@ async function hydrateReal(){
   const up=s.uptimeDays>=1?s.uptimeDays+' 天':s.uptimeHours+' 小时';
   const hero=document.getElementById('heroSub');
   if(hero&&s.freeDisk&&!s.freeDisk.error)
-    hero.innerHTML='开机 '+up+' · 内存用了 '+s.memUsedGB+' / '+s.memTotalGB+' GB（'+s.memUsedPct+'%）· 磁盘还有 '+s.freeDisk.freeGB+' GB（剩 '+s.freeDisk.freePct+'%）。要处理几件事由核心体检判，读到了就摆下面的待办里。'+TAG;
+    hero.innerHTML='开机 '+up+' · 内存用了 '+s.memUsedGB+' / '+s.memTotalGB+' GB（'+s.memUsedPct+'%）· 磁盘还有 '+s.freeDisk.freeGB+' GB（剩 '+s.freeDisk.freePct+'%）。要处理几件事由助手体检判，读到了就摆下面的待办里。'+TAG;
   const d=s.freeDisk||{};
   const db=document.getElementById('ckDiskB'),dp=document.getElementById('ckDiskP');
   if(db&&!d.error){
@@ -209,10 +209,10 @@ async function hydrateReal(){
 hydrateReal();
 setInterval(()=>{if(!document.hidden)hydrateReal()},15000);
 
-/* ===== 清理瘦身：接核心 disk 编目 =====
- * 三条规矩跟核心同源：
+/* ===== 清理瘦身：接助手 disk 清理清单 =====
+ * 三条规矩跟助手同源：
  *  1. measured=false 的项一律印「读不到」，不许印 0、不许按 0 计入合计；
- *  2. 「可腾出」用核心给的 reclaimBytes（它按路径去过重），界面绝不再加一遍；
+ *  2. 「可腾出」用助手给的 reclaimBytes（它按路径去过重），界面绝不再加一遍；
  *  3. 只有 reclaim=trash 的项能勾；report-only / needs-admin 给锁，明写管家不动手。
  */
 const GB2=1024**3;
@@ -237,12 +237,12 @@ async function loadDisk(forceScan){
   if(disk.busy)return;
   disk.busy=true;
   const btn=document.getElementById('cleanRescan');
-  if(btn){btn.disabled=true;btn.textContent=forceScan?'正在扫（本机可能要几分钟）…':'正在问核心…'}
+  if(btn){btn.disabled=true;btn.textContent=forceScan?'正在扫（本机可能要几分钟）…':'正在读取…'}
   try{
     const r=await window.steward.invoke('core:disk',{scan:!!forceScan});
     if(!r||!r.ok){renderDiskError(r&&r.error);return}
     disk.data=r.data;disk.loaded=true;renderDisk(r.data);
-    if(forceScan)toast(ico('search'),'这一趟真扫完了：'+(r.data.entries||[]).length+' 格编目已更新');
+    if(forceScan)toast(ico('search'),'这一趟真扫完了：'+(r.data.entries||[]).length+' 格清理清单已更新');
   }catch(e){renderDiskError(String((e&&e.message)||e))}
   finally{
     disk.busy=false;
@@ -251,19 +251,19 @@ async function loadDisk(forceScan){
 }
 
 function markCleanOffline(){
-  document.getElementById('cleanTag').textContent='浏览器预览 · 没有核心';
-  document.getElementById('cleanSub').textContent='当前是纯网页预览，读不到本机编目。装成应用后再看这一页。';
+  document.getElementById('cleanTag').textContent='浏览器预览 · 本机数据读不到';
+  document.getElementById('cleanSub').textContent='当前是纯网页预览，读不到本机清理清单。装成应用后再看这一页。';
 }
 
 function renderDiskError(msg){
   const tag=document.getElementById('cleanTag');
-  tag.className='badge alarm';tag.textContent='核心答不上来';
+  tag.className='badge alarm';tag.textContent='没有查到';
   document.getElementById('cleanSub').textContent='没读成：'+(msg||'未知原因')+'。这一格空着，不拿假数字填。';
-  document.getElementById('cleanLine').textContent='核心原话：'+(msg||'');
+  document.getElementById('cleanLine').textContent='助手原话：'+(msg||'');
   const list=document.getElementById('cleanList');
   const viz=document.getElementById('stgViz');
   if(viz)viz.style.display='none';
-  list.innerHTML='<div class="clean-item"><div class="ck lock"></div><div><b>没读到编目</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
+  list.innerHTML='<div class="clean-item"><div class="ck lock"></div><div><b>没读到清理清单</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
 }
 
 function renderDisk(d){
@@ -293,7 +293,7 @@ function renderDisk(d){
   tag.textContent=d.hasScan?(d.fromCache?'上一趟实测 · '+d.scanAge:'刚扫完'):'没扫过';
 
   const lineEl=document.getElementById('cleanLine');
-  lineEl.textContent='核心原话：'+(d.line||'（核心没给总结句）');
+  lineEl.textContent='助手原话：'+(d.line||'（没拿到总结句）');
 
   disk.rows=entries.map(e=>{
     const [cls,label]=DISK_RISK[e.reclaim]||['ask','只报数'];
@@ -306,8 +306,9 @@ function renderDisk(d){
   paintDiskRows();
   paintDiskDonut(d);
   syncHomeClean(d);
-  renderWechat(d); /* 存储 · 微信专项子页吃同一份编目 */
+  renderWechat(d); /* 存储 · 微信专项子页吃同一份清理清单 */
   markFresh();
+  paintHomeGrid();
 }
 
 /* 首页那张「可清理」瓦片也吃同一份实测——不能一处真数一处假数 */
@@ -340,14 +341,14 @@ function paintDiskRows(){
       rows:[
         {k:'处置',v:label},{k:'体积',v:size},
         {k:'说明',v:esc(e.why||'')+(e.note?'（'+esc(e.note)+'）':''),wide:1},
-        {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（核心没给路径）',wide:1}
+        {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（没拿到路径）',wide:1}
       ],
       actions:canPick?[{label:'看位置',act:'clean.preview',arg:{title:e.name,paths:e.paths||[]}}]:[]};
     return '<div class="clean-item" data-insp="'+inspAttr(insp)+'">'+ck+
       '<div style="min-width:0"><b><span class="risk '+cls+'">'+label+'</span>'+esc(e.name)+'</b>'+
       '<p>'+esc(e.why||'')+(e.note?'（'+esc(e.note)+'）':'')+'</p></div>'+
       '<span class="sz" style="color:'+(e.measured?'':'var(--faint)')+'">'+size+'</span>'+ops+'</div>';
-  }).join('')||'<div class="clean-item"><div class="ck lock"></div><div><b>编目是空的</b><p>核心这一趟一条都没量到，按「重新扫描」再试。</p></div><span class="sz">读不到</span></div>';
+  }).join('')||'<div class="clean-item"><div class="ck lock"></div><div><b>清理清单是空的</b><p>助手这一趟一条都没量到，按「重新扫描」再试。</p></div><span class="sz">读不到</span></div>';
 
   list.querySelectorAll('.ck[data-key]').forEach(c=>c.addEventListener('click',()=>{
     c.classList.toggle('on');
@@ -356,7 +357,7 @@ function paintDiskRows(){
   list.querySelectorAll('[data-prev]').forEach(b=>b.addEventListener('click',()=>{
     const row=disk.rows.find(r=>r.e.key===b.dataset.prev);if(!row)return;
     const paths=(row.e.paths||[]).map(p=>'<div style="font-size:12px;margin:2px 0">'+esc(p)+'</div>').join('');
-    preview(row.e.name+' · 实际位置',paths||'（核心没给路径）');
+    preview(row.e.name+' · 实际位置',paths||'（没拿到路径）');
   }));
 
   const more=document.getElementById('cleanMore');
@@ -375,13 +376,13 @@ document.getElementById('cleanRescan').addEventListener('click',()=>{
   /* 长任务任务条：du 全量重扫本机实测可达数分钟——进度+已用时+心跳+取消 */
   const btn=document.getElementById('cleanRescan');
   if(btn)btn.textContent='正在扫（看顶部任务条）…';
-  runLongTask('disk','存储重新编目（du 白名单目录）',()=>loadDisk(true),
-    ['du 白名单目录…','编目到 ~/Library/Logs…','比对上次快照…'])
+  runLongTask('disk','存储重新扫描（du 安全清单目录）',()=>loadDisk(true),
+    ['du 安全清单目录…','清理清单到 ~/Library/Logs…','比对上次快照…'])
     .catch(()=>{if(btn&&!disk.busy)btn.textContent='重新扫描';/* 已取消/失败：任务条自己给结论 */});
 });
 
 document.getElementById('cleanGo').addEventListener('click',()=>{
-  if(!disk.loaded){toast(ico('hourglass'),'还在读编目，稍等一下再点');return}
+  if(!disk.loaded){toast(ico('hourglass'),'还在读清理清单，稍等一下再点');return}
   const picked=[...disk.picked].filter(k=>disk.rows.some(r=>r.e.key===k));
   if(!picked.length){toast(ico('check'),'没有勾选任何一项——那就什么都不动');return}
   const bytes=picked.reduce((s,k)=>{const r=disk.rows.find(x=>x.e.key===k);return s+(r?r.e.bytes:0)},0);
@@ -394,16 +395,16 @@ function confirmTrash(keys,bytes){
     '放心：只清理<b>缓存和临时文件</b>，你的文档、照片、聊天记录<b>一概不碰</b>。删掉的东西先进废纸篓，后悔随时找得回。',
     '会清理：'+esc(humanSize(bytes))+'（'+keys.length+' 项）　不会动：文档、照片、聊天记录　反悔：从废纸篓拖回来即可',
     '移到废纸篓',
-    '术语与路径说明（给想看的人）：核心会先扫一遍确认这些仍是「可清」的缓存条目，再逐条移入废纸篓并回读验证；每一条都写入动作台账。废纸篓不会被自动清空。',
+    '术语与路径说明（给想看的人）：助手会先扫一遍确认这些仍是「可清」的缓存条目，再逐条移入废纸篓并核对验证；每一条都写入操作记录。废纸篓不会被自动清空。',
     async()=>{
-      toast(ico('clean'),'正在动手：核心先扫一遍再逐条移…');
+      toast(ico('clean'),'正在动手：助手先扫一遍再逐条移…');
       try{
         const r=await window.steward.invoke('core:trash',keys);
         if(r&&r.ok&&r.data&&r.data.ok){
-          toast(ico('check'),'已移到废纸篓 '+r.data.okCount+' 项 · 台账已记录，可还原');
+          toast(ico('check'),'已移到废纸篓 '+r.data.okCount+' 项 · 已记入操作记录，可还原');
         }else{
           const d=(r&&r.data)||{};
-          toast(ico('warn'),(d.line||(r&&r.error)||'没动成：核心拒绝或没验成').slice(0,120));
+          toast(ico('warn'),(d.line||(r&&r.error)||'没动成：没办成或没验成').slice(0,120));
         }
         await loadDisk(false);
       }catch(e){toast(ico('warn'),'动手失败：'+String((e&&e.message)||e))}
@@ -413,9 +414,9 @@ function confirmTrash(keys,bytes){
 /* ===== 开关（守护类先确认） ===== */
 function toggleAsk(sw,name){
   if(sw.classList.contains('on')){
-    sw.classList.remove('on');toast(ico('check'),'已关闭「'+name+'」，相关系统设置已自动还原，台账已记录');
+    sw.classList.remove('on');toast(ico('check'),'已关闭「'+name+'」，相关系统设置已自动还原，已记入操作记录');
   }else{
-    confirmAct('开启「'+name+'」','会修改一项系统休眠设置，改了什么、原值是多少都记在台账里，关掉开关即自动还原。','toggle','开启');
+    confirmAct('开启「'+name+'」','会修改一项系统休眠设置，改了什么、原值是多少都记在操作记录里，关掉开关即自动还原。','toggle','开启');
   }
 }
 /* 时长档选择：真改下一次「合盖不断网」用的分钟数；已经开着就按新档重下一次 */
@@ -433,8 +434,8 @@ document.querySelectorAll('.durchip').forEach(d=>d.addEventListener('click',asyn
   if(!on){toast(ico('clock'),'时长已选 '+mins+' 分钟；下次打开「合盖不断网」就用这一档');return}
   try{
     const r=await window.steward.invoke('core:lid',{on:true,minutes:mins});
-    if(r&&r.ok){toast(ico('check'),'已按 '+mins+' 分钟这一档重下，核心回读为准');hydrateStats();}
-    else toast(ico('warn'),'没改成：'+String((r&&r.error)||'核心答不上来').slice(0,70));
+    if(r&&r.ok){toast(ico('check'),'已按 '+mins+' 分钟这一档重下，助手核对结果为准');hydrateStats();}
+    else toast(ico('warn'),'没改成：'+String((r&&r.error)||'没有查到').slice(0,70));
   }catch(e){toast(ico('warn'),'没改成：'+String(e&&e.message||e).slice(0,60))}
 }));
 /* 其余开关一律要有自己的 onclick：没有 handler 的开关点了不许「假装开了」 */
@@ -445,7 +446,7 @@ document.querySelectorAll('.sw2:not(.dis)').forEach(s=>{
   }
 });
 
-/* 清理勾选进状态对象：重扫/重画不再丢勾选（勾的是编目 key，不是 DOM） */
+/* 清理勾选进状态对象：重扫/重画不再丢勾选（勾的是清理清单 key，不是 DOM） */
 document.querySelectorAll('.ck:not(.lock)').forEach(c=>c.addEventListener('click',()=>c.classList.toggle('on')));
 
 /* ===== 折叠更多 ===== */
@@ -476,10 +477,10 @@ function preview(title,body){
 
 /* ===== 确认弹窗（风险分级） ===== */
 const FATE={
-  'restart-safe':ico('check')+' 会做：保存数据 → 重启这一个服务 → 给你前后对比。<br>'+ico('ban')+' 不会做：不碰其他程序、不动你的文件。<br>'+ico('undo')+' 出问题：动作台账可逐条还原。',
-  'clean-all':ico('check')+' 会做：只清勾选类别的白名单路径；先进废纸篓（管家不会自动清空废纸篓）。<br>'+ico('ban')+' 不会做：文档、照片、聊天记录、桌面，一概不碰。<br>'+ico('undo')+' 反悔：从废纸篓拖回来即可。',
+  'restart-safe':ico('check')+' 会做：保存数据 → 重启这一个服务 → 给你前后对比。<br>'+ico('ban')+' 不会做：不碰其他程序、不动你的文件。<br>'+ico('undo')+' 出问题：操作记录可逐条还原。',
+  'clean-all':ico('check')+' 会做：只清勾选类别的安全清单路径；先进废纸篓（管家不会自动清空废纸篓）。<br>'+ico('ban')+' 不会做：文档、照片、聊天记录、桌面，一概不碰。<br>'+ico('undo')+' 反悔：从废纸篓拖回来即可。',
   'speedup':ico('check')+' 会做：3 个小调整，全部记录、全部可还原。<br>'+ico('ban')+' 不会做：不结束你正在用的软件。<br>'+ico('chart')+' 做完给前后对比。',
-  'launch':ico('check')+' 会做：停用 2 个自启动项（软件本体不受影响）。<br>'+ico('undo')+' 反悔：台账里一键恢复自启动。',
+  'launch':ico('check')+' 会做：停用 2 个自启动项（软件本体不受影响）。<br>'+ico('undo')+' 反悔：操作记录里一键恢复自启动。',
   'quit-app':ico('check')+' 会做：先请它保存、再退出。<br>'+ico('ban')+' 不会做：不删任何数据；不响应就跳过，绝不硬来。',
   'uninstall':ico('trash')+' 会删：应用 + 它的残留文件（清单先给你看）。<br>'+ico('ban')+' 不会做：不动你用这些软件做出的任何文件。<br>'+ico('undo')+' 找回：应用本体进了废纸篓（管家不自动清空废纸篓）。',
   'del-file':ico('trash')+' 会删：只有这一个文件。<br>'+ico('undo')+' 找回：先放进废纸篓（管家不自动清空废纸篓）。',
@@ -488,11 +489,11 @@ const FATE={
   'toggle':ico('gear')+' 会做：改一项系统设置并记录原值。<br>'+ico('undo')+' 反悔：关掉开关自动还原。',
   'pair':ico('key')+' 只有拿到对方屏幕上的配对码才能连上。<br>'+ico('ban')+' 连错 5 次自动停服；全程可取消。',
   'disc':ico('phone')+' 断开后双方横幅立即消失，会话写入日志。',
-  'mv-home':ico('check')+' 会做：先复制到目标盘 → 逐文件验证 → 指向新位置 → 确认后才删原件。<br>'+ico('ban')+' 不会做：不动聊天记录内容本身；目标盘满了会先停下问你。<br>'+ico('undo')+' 反悔：任何一步失败会自动还原（原件原位不丢）；「一键搬回」这一版还没做，想搬回去得照台账里的搬家记录手工搬。',
+  'mv-home':ico('check')+' 会做：先复制到目标盘 → 逐文件验证 → 指向新位置 → 确认后才删原件。<br>'+ico('ban')+' 不会做：不动聊天记录内容本身；目标盘满了会先停下问你。<br>'+ico('undo')+' 反悔：任何一步失败会自动还原（原件原位不丢）；「一键搬回」这一版还没做，想搬回去得照操作记录里的搬家记录手工搬。',
   'restore':ico('warn')+' 该文件会恢复可运行状态。除非确认是误判，不建议还原。',
   'purge':ico('trash')+' 彻底删除，<b>不可恢复</b>（不进废纸篓）。',
   'upgrade':ico('check')+' 会做：逐个升级，数据全部保留。<br>'+ico('ban')+' 不会做：不改动你的配置和文件。失败的话错误原样给你看，包管理器留不留旧版本由它自己决定。',
-  'install':ico('check')+' 由这台机器的包管理器安装（装的是它源里的货，我们不下安装包、不校签名）。<br>'+ico('scroll')+' 装完记入动作台账；要卸载回「软件商店」的已装清单里点卸载（只卸应用本体，残留另查）。',
+  'install':ico('check')+' 由这台机器的包管理器安装（装的是它源里的货，我们不下安装包、不校签名）。<br>'+ico('scroll')+' 装完记入操作记录；要卸载回「软件商店」的已装清单里点卸载（只卸应用本体，残留另查）。',
   'plugin':ico('check')+' 这是浏览器扩展的只读盘点：能干什么权限都写在每条里。<br>'+ico('ban')+' 管家不代装卸，装卸在浏览器自己的扩展页做。'
 };
 function askConfirm(title,body,okText,danger,onOk){
@@ -516,7 +517,7 @@ function confirmAct(title,body,kind,okText){
   ok.onclick=async()=>{
     closeModal();
     if(kind==='boost'){
-      toast(ico('zap'),'正在让核心判过的残留进程优雅退出…');
+      toast(ico('zap'),'正在让助手判过的残留进程优雅退出…');
       try{
         const r=await window.steward.invoke('core:boost');
         if(r&&r.ok)toast(ico('check'),r.note||'加速完成');
@@ -555,9 +556,9 @@ function hideCtx(){document.getElementById('ctxMenu').style.display='none';}
 })();
 
 /* ===== 拖文件进清理区：这一版没接真删除路径，不放假控件。
- * （编目勾选→废纸篓那条路是通的；单个任意文件的安全删除排在后面版本。） ===== */
+ * （清理清单勾选→废纸篓那条路是通的；单个任意文件的安全删除排在后面版本。） ===== */
 
-/* ===== 体检：真查（核心 check，八条判据各带出处） ===== */
+/* ===== 体检：真查（助手 check，八条判据各带出处） ===== */
 /* P2#2：core:check 启动重复跑收敛——一处单飞缓存（15 秒 TTL），
  * 体检页 / 首页 hydrateHome / 底栏 paintStatusBar 全走这一处，不再各跑各的。 */
 const checkCache={p:null,data:null,at:0};
@@ -565,7 +566,7 @@ const CHECK_TTL=15000;
 function getCheck(force){
   if(!force&&checkCache.data&&Date.now()-checkCache.at<CHECK_TTL)return Promise.resolve(checkCache.data);
   if(checkCache.p)return checkCache.p;
-  if(!window.steward||!window.steward.invoke)return Promise.resolve({ok:false,error:'纯网页预览没有核心'});
+  if(!window.steward||!window.steward.invoke)return Promise.resolve({ok:false,error:'浏览器预览读不到本机数据'});
   checkCache.p=window.steward.invoke('core:check').then(r=>{
     if(r&&r.ok){checkCache.data=r;checkCache.at=Date.now();markFresh();}
     checkCache.p=null;return r;
@@ -579,13 +580,15 @@ async function runCheck(){
   ckBusy=true;
   const bar=document.getElementById('ckbar'),msg=document.getElementById('ckmsg');
   const btn=document.getElementById('ckRun');
+  const bh=document.getElementById('bhScan');
   if(btn)btn.disabled=true;
-  bar.style.width='30%';msg.textContent='正在体检…（核心要实查系统读数，约 2~3 秒）';
+  if(bh)bh.disabled=true;
+  bar.style.width='30%';msg.textContent='正在体检…（本机实查约 2~3 秒）';
   try{
     const r=await getCheck(true);
     bar.style.width='100%';
     if(!r||!r.ok){
-      msg.textContent='没查成：'+((r&&r.error)||'核心答不上来')+'。这一格空着，不拿假结论填。';
+      msg.textContent='没查成：'+((r&&r.error)||'没有查到')+'。这一格空着，不拿假结论填。';
       ringScore(null);
       toast(ico('warn'),'体检没查成，原因写在进度条下面');
       return;
@@ -596,7 +599,7 @@ async function runCheck(){
     toast(ico('pulse'),'体检完成：'+(d.line||''));
   }catch(e){
     msg.textContent='没查成：'+String((e&&e.message)||e);
-  }finally{ckBusy=false;if(btn)btn.disabled=false}
+  }finally{ckBusy=false;if(btn)btn.disabled=false;if(bh)bh.disabled=false}
 }
 
 const CK_ST={
@@ -618,7 +621,7 @@ function renderCheck(d){
     const label=x.status==='ok'?'正常':x.status==='warn'?'要处理':x.status==='alarm'?'要紧':'读不到';
     const fix=x.fix&&x.status!=='ok'?'<div class="what">建议：'+esc(x.fix)+'</div>':'';
     const src=x.source?'<div class="what">出处：'+esc(x.source)+'</div>':'';
-    // 体检的 Fix/Group 全由核心给（没病不给药方，界面只复述）；
+    // 体检的 Fix/Group 全由助手给（没病不给药方，界面只复述）；
     // group→页面路由收敛到 CK_ROUTE 一处映射表；跳转带 data-anchor，落页高亮到行（P1 锚点接线）。
     let op='';
     if(x.status!=='ok'&&x.group&&CK_ROUTE[x.group]){
@@ -629,14 +632,14 @@ function renderCheck(d){
       '<div><b><span class="risk '+(x.status==='ok'?'safe':x.status==='warn'?'ask':x.status==='alarm'?'danger':'mute')+'">'+label+'</span>'+esc(x.title)+'</b>'+
       '<p>'+esc(x.value)+'</p>'+fix+src+'</div>'+op+'</div>';
   }).join('');
-  document.getElementById('ckLine').textContent='核心原话：'+(d.line||'')+'（'+(d.scope||'本机')+'，用时 '+(d.tookMs||0)+' ms）';
-  // 磁盘/内存那两格如果核心判了 warn，hydrateReal 的概览保持不动——两处口径必须都是真的
+  document.getElementById('ckLine').textContent='助手原话：'+(d.line||'')+'（'+(d.scope||'本机')+'，用时 '+(d.tookMs||0)+' ms）';
+  // 磁盘/内存那两格如果助手判了 warn，hydrateReal 的概览保持不动——两处口径必须都是真的
   document.getElementById('ck-progress').querySelector('.desc').textContent='这一趟实测用时 '+(d.tookMs||0)+' ms。';
   ringScore(items);
   renderCheckDetail(items);
-  updateStrip({ok:true,data:d}); // 状态条与 Dock 徽标同步（判词只来自核心）
+  updateStrip({ok:true,data:d}); // 状态条与 Dock 徽标同步（结论只来自实测）
 }
-/* 判据明细 + 修复引导：两张子页吃同一份核心 items；明细表可点行开检查器 */
+/* 判据明细 + 修复引导：两张子页吃同一份助手 items；明细表可点行开检查器 */
 function renderCheckDetail(items){
   const dt=document.getElementById('ckDetail');
   if(dt){
@@ -646,25 +649,25 @@ function renderCheckDetail(items){
         const label=x.status==='ok'?'正常':x.status==='warn'?'要处理':x.status==='alarm'?'要紧':'读不到';
         const tone=x.status==='ok'?'safe':x.status==='warn'?'ask':x.status==='alarm'?'danger':'mute';
         const insp={icon:ico('pulse'),title:x.title,badge:label,tone,
-          rows:[{k:'实测',v:esc(x.value||'—'),wide:1},{k:'判词来源',v:'核心 Go check（界面只复述）'},
+          rows:[{k:'实测',v:esc(x.value||'—'),wide:1},{k:'结论来源',v:'实测引擎 Go check（界面只复述）'},
                 {k:'出处',v:esc(x.source||'—'),wide:1}],
           actions:(x.fix&&x.status!=='ok')?[{label:'看修复引导',act:'checkup.goto',arg:{i:i}}]:[]};
         return '<tr data-insp="'+inspAttr(insp)+'"><td><b>'+esc(x.title)+'</b></td><td>'+esc(x.value||'—')+'</td>'+
           '<td class="mono" style="font-size:10.5px">'+esc(x.source||'—')+'</td>'+
           '<td><span class="risk '+tone+'">'+label+'</span></td></tr>';
       }).join('')+'</tbody></table></div>'+
-      '<div class="trunc">判词来源：<b>核心 Go check</b>，界面只复述、不自行判定 · 共 '+items.length+' 条</div>';
+      '<div class="trunc">结论来源：<b>实测引擎 Go check</b>，界面只复述、不自行判定 · 共 '+items.length+' 条</div>';
   }
   const fx=document.getElementById('ckFix');
   if(fx){
     const rows=items.filter(x=>x.fix&&x.status!=='ok');
     if(!rows.length){
-      fx.innerHTML='<div class="err empty"><div class="eic">'+ico('sun')+'</div><div><b>这一趟没有需要修的</b><p>核心没给任何修复建议——空着是好事，不印假药方。</p></div></div>';
+      fx.innerHTML='<div class="err empty"><div class="eic">'+ico('sun')+'</div><div><b>这一趟没有需要修的</b><p>没拿到任何修复建议——空着是好事，不印假药方。</p></div></div>';
     }else{
       fx.innerHTML=rows.map((x,i)=>{
         const r=(x.group&&CK_ROUTE[x.group])||null;
         const btn=r?'<button class="btn btn-gan btn-sm" onclick="go(\''+r.g+'\',\''+r.t+'\',\'ck'+i+'\')">'+r.n+' →</button>'
-                   :'<span class="badge mute">核心没给去处，按建议自行处理</span>';
+                   :'<span class="badge mute">没拿到去处，按建议自行处理</span>';
         return '<div class="res" data-anchor="fix'+i+'"><div class="st" style="background:var(--warn-soft);color:var(--warn)">'+ico('gear')+'</div>'+
           '<div><b>'+esc(x.title)+'</b><p>'+esc(x.fix)+'</p></div>'+btn+'</div>';
       }).join('');
@@ -672,9 +675,9 @@ function renderCheckDetail(items){
   }
 }
 
-/* ===== 应用管理：装机清单（核心 apps 实扫） ===== */
+/* ===== 应用管理：装机清单（助手 apps 实扫） ===== */
 const apps={data:null,loaded:false,busy:false,filter:'all',expanded:false,running:null,runningErr:'',q:''};
-/* 「在运行」联表：装机清单 × 核心进程表。
+/* 「在运行」联表：装机清单 × 助手进程表。
  * 匹配口径：从运行进程的可执行路径里提「某.app/Contents/…」的包名，
  * 与装机条目的 name / path 末段比（小写）。拿不到进程表就如实说，不装作「都在运行」。 */
 function runningSetFrom(d){
@@ -693,7 +696,7 @@ async function ensureRunning(){
   try{
     const r=await window.steward.invoke('core:procs');
     if(r&&r.ok){apps.running=runningSetFrom(r.data);apps.runningErr='';}
-    else{apps.runningErr=(r&&r.error)||'核心答不上来';}
+    else{apps.runningErr=(r&&r.error)||'没有查到';}
   }catch(e){apps.runningErr=String((e&&e.message)||e)}
   finally{apps.runningBusy=false}
 }
@@ -706,7 +709,7 @@ function isRunning(x){
 async function loadApps(){
   if(apps.busy)return;
   if(!window.steward||!window.steward.invoke){
-    document.getElementById('appsTag').textContent='浏览器预览 · 没有核心';
+    document.getElementById('appsTag').textContent='浏览器预览 · 本机数据读不到';
     return;
   }
   apps.busy=true;
@@ -726,7 +729,7 @@ async function loadApps(){
 }
 function renderAppsError(msg){
   const tag=document.getElementById('appsTag');
-  tag.className='badge alarm';tag.textContent='核心答不上来';
+  tag.className='badge alarm';tag.textContent='没有查到';
   document.getElementById('appsLine').textContent='没扫成：'+(msg||'未知原因')+'。不拿假清单填。';
   document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('warn')+'</div><div><b>没读到装机清单</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
 }
@@ -753,7 +756,7 @@ function paintApps(){
   if(apps.filter==='running'&&!apps.running&&!apps.runningErr){
     /* P1#8「在运行」假空窗修掉：进程表还没回来就明说在联表，绝不显示成空清单 */
     const m=document.getElementById('appsMore');if(m)m.style.display='none';
-    document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('hourglass')+'</div><div><b>正在联进程表…</b><p>「在运行」要拿核心进程表来对；读不到会如实说，不装作「都在运行」，也不装作「都没在」。</p></div><span class="sz">—</span></div>';
+    document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('hourglass')+'</div><div><b>正在联进程表…</b><p>「在运行」要拿助手进程表来对；读不到会如实说，不装作「都在运行」，也不装作「都没在」。</p></div><span class="sz">—</span></div>';
     return;
   }
   if(apps.filter==='running'&&apps.runningErr){
@@ -803,8 +806,8 @@ function paintApps(){
       '移到废纸篓',true,async()=>{
         try{
           const r=await window.steward.invoke('core:appsUninstall',[b.dataset.un]);
-          if(r&&r.ok){toast(ico('check'),'已移到废纸篓（回读验成）· 台账已记录');await loadApps();}
-          else toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
+          if(r&&r.ok){toast(ico('check'),'已移到废纸篓（核对验成）· 已记入操作记录');await loadApps();}
+          else toast(ico('warn'),'没动成：'+((r&&r.error)||'没办成'));
         }catch(e){toast(ico('warn'),'没动成：'+String((e&&e.message)||e))}
       });
   }));
@@ -812,20 +815,21 @@ function paintApps(){
   const rest=rows.length-top;
   if(rest>0){more.style.display='block';more.textContent=apps.expanded?'收起 ▴':'展开其余 '+rest+' 个 ▾'}
   else more.style.display='none';
+  paintHomeGrid();
 }
 document.getElementById('appsMore').addEventListener('click',()=>{apps.expanded=!apps.expanded;paintApps();});
 document.getElementById('appsRescan').addEventListener('click',()=>loadApps());
 
-/* ===== 应用残留：核心 apps residue（按 --bundle-id 查，不给就不查） =====
- * 「编目推出来的位置」与「真存在的残留」必须分开报：只报找到几处是吓唬人。
- * 界面只复述核心回读，敢不敢移到废纸篓以核心的 reclaim 字段为准。 */
+/* ===== 应用残留：助手 apps residue（按 --bundle-id 查，不给就不查） =====
+ * 「清理清单推出来的位置」与「真存在的残留」必须分开报：只报找到几处是吓唬人。
+ * 界面只复述助手核对，敢不敢移到废纸篓以助手的 reclaim 字段为准。 */
 let resBusy=false;
 async function queryResidue(){
   if(resBusy)return;
   const inp=document.getElementById('resBundle');
   const bundle=(inp&&inp.value||'').trim();
   if(!bundle){toast(ico('info'),'先填包名（点上面清单里的「查残留」能自动带进来）');return}
-  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览读不到核心');return}
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'浏览器预览读不到本机数据');return}
   resBusy=true;
   const btn=document.getElementById('resGo');
   if(btn){btn.disabled=true;btn.textContent='在查…'}
@@ -841,11 +845,11 @@ async function queryResidue(){
     const list=d.residue||[],present=list.filter(x=>x.exists);
     if(tag){tag.className='badge ok';tag.textContent=(d.line||'').slice(0,60)}
     if(!list.length){
-      box.innerHTML=rowHtml(ico('check'),'这个包名什么位置都没推出来','核心按这个 bundle-id 没推出任何已知位置——检查包名是不是写对了。','');
+      box.innerHTML=rowHtml(ico('check'),'这个包名什么位置都没推出来','助手按这个 bundle-id 没推出任何已知位置——检查包名是不是写对了。','');
       return;
     }
     if(!present.length){
-      box.innerHTML=rowHtml(ico('check'),'真存在的残留：0 处','核心原话：'+esc(d.line||'编目推出来的位置这台机器上都没有。'),'');
+      box.innerHTML=rowHtml(ico('check'),'真存在的残留：0 处','助手原话：'+esc(d.line||'清理清单推出来的位置这台机器上都没有。'),'');
       return;
     }
     box.innerHTML=list.map(x=>{
@@ -865,7 +869,7 @@ async function queryResidue(){
         +'<div style="min-width:0"><b>'+esc(x.path)+'</b><p>'+why+note+'</p></div>'
         +'<span class="sz" style="color:'+(x.exists&&x.measured?'':'var(--faint)')+'">'+size+'</span>'+st+'</div>';
     }).join('')
-    +'<div class="hint" style="margin-top:8px">核心原话：'+esc(d.line||'')+'</div>';
+    +'<div class="hint" style="margin-top:8px">助手原话：'+esc(d.line||'')+'</div>';
   }catch(e){
     document.getElementById('resList').innerHTML=rowHtml(ico('warn'),'残留读不到',readFailLine(e&&e.message),'');
   }finally{
@@ -875,21 +879,21 @@ async function queryResidue(){
 }
 document.getElementById('resGo').addEventListener('click',queryResidue);
 
-/* ===== 开机加速：真数（核心 boot 审计） ===== */
+/* ===== 开机加速：真数（助手 boot 审计） ===== */
 let bootBusy=false;
 async function showBoot(){
   if(bootBusy)return;
   bootBusy=true;
   try{
     const r=await window.steward.invoke('core:boot');
-    if(!r||!r.ok){toast(ico('warn'),'启动项读不到：'+((r&&r.error)||'核心答不上来'));return}
+    if(!r||!r.ok){toast(ico('warn'),'启动项读不到：'+((r&&r.error)||'没有查到'));return}
     const d=r.data||{};
     const items=(d.items||[]);
     const user=items.filter(x=>x.scope==='user');
     const sys=items.length-user.length;
     const unread=(d.unread||[]).map(u=>'· '+u).join('<br>');
     const rows=user.slice(0,14).map(x=>'· '+esc(x.label||'(没名字)')).join('<br>')+(user.length>14?('<br>… 还有 '+(user.length-14)+' 条'):'');
-    preview('开机常驻审计（核心实扫）',
+    preview('开机常驻审计（助手实扫）',
       '<b>用户域 '+user.length+' 条（能管理的就是这些）：</b><br>'+rows+
       '<br><br><b>系统域 '+sys+' 条</b>：改不动，也不拿它吓人。'+
       (unread?'<br><br><b style="color:var(--warn)">另有几路读不到：</b><br>'+unread:''));
@@ -899,7 +903,7 @@ async function showBoot(){
   finally{bootBusy=false}
 }
 
-/* ===== 合盖保护：真命令（核心 lid）===== */
+/* ===== 合盖保护：真命令（助手 lid）===== */
 async function toggleLid(sw){
   if(!window.steward||!window.steward.invoke){sw.classList.toggle('on');return}
   if(sw.dataset.busy)return;
@@ -910,7 +914,7 @@ async function toggleLid(sw){
   const minutes=/时/.test(chip?chip.textContent:'')?m*60:m;
   if(on){
     askConfirm('开启「合盖不断网」（'+(minutes>=60?(minutes/60)+' 小时':minutes+' 分')+'档）',
-      '会弹一次系统授权；授权后合上盖子任务照跑，到点自动还原。改了什么、原值多少，台账都有。',
+      '会弹一次系统授权；授权后合上盖子任务照跑，到点自动还原。改了什么、原值多少，操作记录都有。',
       '去授权（弹窗后点允许）',false,()=>doLid(sw,true,minutes));
   }else{
     sw.classList.add('busy1');
@@ -930,7 +934,7 @@ async function doLid(sw,on,minutes){
       if(s)syncGuardSwitches(s);
     }else{
       sw.classList.toggle('on',!on);
-      toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
+      toast(ico('warn'),'没动成：'+((r&&r.error)||'没办成'));
     }
   }catch(e){sw.classList.toggle('on',!on);toast(ico('warn'),'没动成：'+String((e&&e.message)||e))}
   finally{delete sw.dataset.busy}
@@ -963,7 +967,7 @@ syncBallSwitch();
 window.steward&&window.steward.on&&window.steward.on('main:nav',p=>{go(p)});
 
 /* ===== 原生壳菜单事件（快捷键全在应用菜单层注册，这里只接动作）=====
- * ⌘K 命令面板 / ⌥⌘I 检查器 / ⌘R 重读 / ⌘1~0 切组 / ⇧⌘E 导出台账 / ⌘/ 快捷键说明 */
+ * ⌘K 命令面板 / ⌥⌘I 检查器 / ⌘R 重读 / ⌘1~0 切组 / ⇧⌘E 导出操作记录 / ⌘/ 快捷键说明 */
 if(window.steward&&window.steward.on){
   window.steward.on('cmdk:open',()=>palOpen());
   window.steward.on('insp:toggle',()=>{
@@ -978,10 +982,10 @@ if(window.steward&&window.steward.on){
     if(!window.steward||!window.steward.invoke)return;
     const r=await getActions(true);
     const recs=((r&&r.ok&&r.data&&r.data.records)||[]).slice().reverse();
-    if(!recs.length){toast(ico('info'),'台账还没有记录，没东西可导出');return}
-    const lines=['昱弘管家 · 动作台账（导出于 '+new Date().toLocaleString()+'）',''];
+    if(!recs.length){toast(ico('info'),'操作记录还没有记录，没东西可导出');return}
+    const lines=['昱弘管家 · 操作记录（导出于 '+new Date().toLocaleString()+'）',''];
     recs.forEach(x=>{lines.push('- '+(x.at||x.ts||'—')+' · '+(x.capability||'动作')+' · '+(x.intent||'')+(x.verified===false?' · 没验成':' · 已记录'))});
-    lines.push('','出处：核心 actions（原值与回滚方式见「运行 · 台账」）');
+    lines.push('','出处：助手 actions（原值与回滚方式见「运行 · 操作记录」）');
     try{
       const er=await window.steward.invoke('ledger:export',{json:lines.join('\n')});
       toast(er&&er.ok?ico('check'):ico('warn'),er&&er.ok?('已导出：'+er.path):('没导出：'+((er&&er.error)||'已取消')));
@@ -1043,6 +1047,10 @@ async function bootUi(){
   // 1) 平台不成立的页面：整页撤掉；组里一页都不剩的连侧栏项一起撤
   document.querySelectorAll('.page[id^="p-"]').forEach(el=>{
     if(!ok.has(el.id.slice(2))) el.remove();
+  });
+  // 首页功能宫格：目标页不存在的格子一起撤（不摆死入口）
+  document.querySelectorAll('#funcGrid .fg').forEach(el=>{
+    if(!document.getElementById('p-'+el.dataset.pg))el.remove();
   });
   GROUPS.forEach(g=>{
     g.pages=g.pages.filter(p=>ok.has(p.pg));
@@ -1236,8 +1244,8 @@ if(window.steward&&window.steward.on)window.steward.on('store:progress',p=>{
   }
 });
 
-/* ===== 速度与守护：接核心 stats / status =====
- * 指标只认核心的实测；取不到就写「读不到」+ 核心的原因，
+/* ===== 速度与守护：接助手 stats / status =====
+ * 指标只认助手的实测；取不到就写「读不到」+ 助手的原因，
  * 绝不拿「CPU 18%」这种看着舒服的假数糊上去。
  */
 let statsBusy=false;
@@ -1275,9 +1283,9 @@ async function hydrateStats(){
       }
     }else{
       if(busy){busy.textContent='读不到';busy.style.color='var(--faint)'}
-      if(busyN)busyN.textContent='核心答不上来：'+((r&&r.error)||'未知');
+      if(busyN)busyN.textContent='没有查到：'+((r&&r.error)||'未知');
       if(hot){hot.textContent='读不到';hot.style.color='var(--faint)'}
-      if(hotN)hotN.textContent='核心答不上来';
+      if(hotN)hotN.textContent='没有查到';
     }
     syncGuardSwitches(st&&st.ok?st.data:null);
     const g=document.getElementById('kTilesGuard'),gN=document.getElementById('kTilesGuardN');
@@ -1290,10 +1298,10 @@ async function hydrateStats(){
         g.style.color='var(--gan)';g.textContent='屏幕常亮中';gN.textContent='只是防锁屏，没改系统设置';
       }else{
         g.style.color='var(--muted)';g.textContent='没在守护';
-        gN.textContent='合盖就正常休眠'+(s.agentLoaded?' · 常驻核心在跑':'');
+        gN.textContent='合盖就正常休眠'+(s.agentLoaded?' · 常驻助手在跑':'');
       }
     }else if(g){
-      g.textContent='读不到';gN.textContent='核心答不上来';
+      g.textContent='读不到';gN.textContent='没有查到';
     }
   }finally{statsBusy=false}
 }
@@ -1303,8 +1311,8 @@ setInterval(()=>{
   if(page&&page.id==='p-keep')hydrateStats();
 },10000);
 
-/* ===== 菜单栏图标：接核心 tray（只读盘点 + 收纳区真隐藏）=====
- * 界面不判任何事：哪格是谁、能不能动、动成没成，全是核心回读的原话。
+/* ===== 菜单栏图标：接助手 tray（只读盘点 + 收纳区真隐藏）=====
+ * 界面不判任何事：哪格是谁、能不能动、动成没成，全是助手核对的原话。
  * 隐藏的真实效果由管家的菜单栏收纳格完成（图标真消失），这里只发指令、复述结果。 */
 const mb={loaded:false,busy:false,data:null};
 function mbEsc(s){return esc(s)}
@@ -1323,7 +1331,7 @@ async function menuScan(force){
 }
 function mbError(msg){
   const t=document.getElementById('mbSummary');
-  if(t)t.innerHTML='<b style="color:var(--alarm)">读不到：</b>'+esc(msg||'核心答不上来');
+  if(t)t.innerHTML='<b style="color:var(--alarm)">读不到：</b>'+esc(msg||'没有查到');
   const rows=document.getElementById('mbRows');
   if(rows)rows.innerHTML='';
 }
@@ -1336,7 +1344,7 @@ function renderMenu(d){
   const ax=document.getElementById('mbAx');
   if(ax)ax.style.display=d.axTrusted?'none':'flex';
   const scope=document.getElementById('mbScope');
-  if(scope){scope.style.display='block';scope.textContent='口径：'+(d.scope||'核心没给口径句');}
+  if(scope){scope.style.display='block';scope.textContent='口径：'+(d.scope||'没拿到口径句');}
   const rows=document.getElementById('mbRows');
   if(!rows)return;
   if(!icons.length){rows.innerHTML='<p class="desc">这一趟菜单栏上一格图标都没读到——上面那句总结写了具体是哪一路没读到，不是「你的菜单栏很空」。</p>';return}
@@ -1373,7 +1381,7 @@ async function menuRun(act,key,btn){
   if(btn){btn.disabled=true}
   try{
     const r=await window.steward.invoke('tray:action',{act,key});
-    const line=r&&r.ok&&r.data&&r.data.line?r.data.line:(r&&r.error?r.error:'核心没给结论');
+    const line=r&&r.ok&&r.data&&r.data.line?r.data.line:(r&&r.error?r.error:'没拿到结论');
     toast(r&&r.ok?ico('check'):ico('warn'),line);
     menuScan(false);
   }catch(e){toast(ico('warn'),String((e&&e.message)||e));if(btn)btn.disabled=false}
@@ -1396,7 +1404,7 @@ if(location.hash)go(location.hash.slice(1));
 
 
 /* ===== 守护开关与真状态对齐 =====
- * 开关画成什么样，以核心 status 的回读为准；「看起来开着、系统里没开」
+ * 开关画成什么样，以助手 status 的核对结果为准；「看起来开着、系统里没开」
  * 是最害人的那种错，这里绝不许出现。*/
 function syncGuardSwitches(s){
   const lidOn=!!(s&&(s.state==='on'||s.sleepDisabled>0));
@@ -1413,7 +1421,7 @@ function syncGuardSwitches(s){
   }
 }
 
-/* 屏幕常亮：真命令（核心 keepawake）。生效没生效只认 status 回读。 */
+/* 屏幕常亮：真命令（助手 keepawake）。生效没生效只认 status 核对。 */
 async function toggleKeepAwake(sw){
   if(!window.steward||!window.steward.invoke){sw.classList.toggle('on');return}
   if(sw.dataset.busy)return;
@@ -1429,14 +1437,14 @@ async function toggleKeepAwake(sw){
         toast(ico('check'),'屏幕常亮已生效'+(s.keepDisplay?'（外接屏幕一起保）':''));
       }else if(on){
         sw.classList.remove('on');
-        toast(ico('warn'),'开关写进去了，但常驻核心没在跑，还没生效——装好常驻后自动生效');
+        toast(ico('warn'),'开关写进去了，但常驻助手没在跑，还没生效——装好常驻后自动生效');
       }else{
         toast(ico('check'),'屏幕常亮已撤，锁屏行为恢复系统默认');
       }
       if(s)syncGuardSwitches(s);
     }else{
       sw.classList.toggle('on',!on);
-      toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
+      toast(ico('warn'),'没动成：'+((r&&r.error)||'没办成'));
     }
   }catch(e){
     sw.classList.toggle('on',!on);
@@ -1445,12 +1453,12 @@ async function toggleKeepAwake(sw){
 }
 
 /* 开机加速那颗卡的实数：进守护页时静默取一次（不弹窗），点卡片才给明细；
- * 用户域常驻清单同步铺到「开机常驻」卡里，停用/启用都是核心动作，
- * 改完由核心自己再扫一遍回读定态——开关的位置落回实测，不落在「我刚发过命令」。 */
+ * 用户域常驻清单同步铺到「开机常驻」卡里，停用/启用都是助手动作，
+ * 改完由助手自己再扫一遍核对实际状态——开关的位置落回实测，不落在「我刚发过命令」。 */
 let bootDone=false;
 async function loadBootReport(){
   const r=await window.steward.invoke('core:boot');
-  if(!r||!r.ok)throw new Error((r&&r.error)||'核心答不上来');
+  if(!r||!r.ok)throw new Error((r&&r.error)||'没有查到');
   return r.data||{};
 }
 function bootStateText(x){
@@ -1487,7 +1495,7 @@ function paintBootList(d){
           :(x.loaded===true?'<button class="btn btn-ghost btn-sm" data-boot-off="'+esc(x.label)+'">停用</button>':''))
         +(x.loaded==null?'<span class="sz" style="font-size:11.5px;color:var(--faint)">在不在跑读不到，按钮先不给</span>':'')
         +'</div>')
-      :('<span class="sz" style="font-size:11.5px;color:var(--faint)">'+esc(x.writable===false?'这条改不动（核心判它不是用户域可写）':'没名字/没路径，动不了')+'</span>');
+      :('<span class="sz" style="font-size:11.5px;color:var(--faint)">'+esc(x.writable===false?'这条改不动（助手判它不是用户域可写）':'没名字/没路径，动不了')+'</span>');
     return rowInsp(rowHtml(ico('rocket'),esc(x.label||'(没名字)')+' '+bootStateText(x),
       esc(x.program||x.path||'')+sched+note,esc(x.kind||''),ops),
       {icon:ico('rocket'),title:x.label||'(没名字)',badge:x.loaded===true?'在跑':x.loaded===false?'没在跑':'在不在跑读不到',
@@ -1501,7 +1509,7 @@ function paintBootList(d){
           {k:'可管理',v:x.writable?'是（用户域）':'否（改不动）'}
         ]}).replace('<div class="approw"','<div class="approw" data-anchor="boot-'+anchor+'"');
   }).join('')
-  +'<div class="hint" style="margin-top:8px">停用＝写取消标记并回读 launchctl；启用＝开回来。两下都记台账，哪一下没成核心都照实说。</div>';
+  +'<div class="hint" style="margin-top:8px">停用＝写取消标记并核对 launchctl；启用＝开回来。两下都记入操作记录，哪一下没成助手都照实说。</div>';
   box.querySelectorAll('[data-boot-off]').forEach(b=>b.addEventListener('click',()=>bootSet(b.dataset.bootOff,false)));
   box.querySelectorAll('[data-boot-on]').forEach(b=>b.addEventListener('click',()=>bootSet(b.dataset.bootOn,true)));
   paintBootResident(d);
@@ -1513,7 +1521,7 @@ function paintBootResident(d){
   const tag=document.getElementById('residentTag');
   if(tag){tag.textContent='共 '+items.length+' 条（用户域可管理，系统域只报数）'}
   if(!items.length){
-    box.innerHTML=rowHtml(ico('check'),'这一趟没扫到常驻项','核心原话见下面那行。','');
+    box.innerHTML=rowHtml(ico('check'),'这一趟没扫到常驻项','助手原话见下面那行。','');
     return;
   }
   const cut=40;
@@ -1535,7 +1543,7 @@ function paintBootResident(d){
       ],actions:(x.scope==='user'&&x.label)?[{label:'去启动项停用/核对',act:'boot.goto',arg:{label:x.label}}]:[]});
   }).join('')
   +(items.length>cut?('<div class="trunc">共 '+items.length+' 条，这里显示前 '+cut+' 条 · 全量清单出处 <span class="mono">launchctl + plist + 登录项 + cron</span></div>'):'')
-  +'<div class="hint" style="margin-top:8px">说不出来历的条目，最实用的处置是到「启动项」把可疑的停用（随时能启回来，全程记台账）。识别「哪条常驻在弹广告」的特征库还没做（能力矩阵 J 组排期），这里不冒充弹窗归因，只给真做得动的那条路。</div>';
+  +'<div class="hint" style="margin-top:8px">说不出来历的条目，最实用的处置是到「启动项」把可疑的停用（随时能启回来，全程留操作记录）。识别「哪条常驻在弹广告」的特征库还没做（能力矩阵 J 组排期），这里不冒充弹窗归因，只给真做得动的那条路。</div>';
   box.querySelectorAll('[data-rjump]').forEach(b=>b.addEventListener('click',()=>goG('procs','agents','boot-'+b.dataset.rjump)));
 }
 async function hydrateBoot(){
@@ -1556,14 +1564,14 @@ async function hydrateBoot(){
     const tag=document.getElementById('bootTag');
     if(tag){tag.className='badge alarm';tag.textContent='读不到'}
     const n=document.getElementById('cmdBootN');
-    if(n)n.textContent='常驻读不到：'+String((e&&e.message)||'核心答不上来').slice(0,40);
+    if(n)n.textContent='常驻读不到：'+String((e&&e.message)||'没有查到').slice(0,40);
   }
 }
 async function bootSet(label,on){
   const name=label||'这一条';
   askConfirm((on?'启用「':'停用「')+name+'」？',
-    on?'核心会把这条常驻开回来，改完自己再扫一遍回读定态；成没成以回读为准，全程记台账。'
-      :'只停用户域的这一条（软件本体不动），停完随时能一键启用；改完核心会再扫一遍回读定态，全程记台账。',
+    on?'助手会把这条常驻开回来，改完自己再扫一遍核对实际状态；成没成以核对结果为准，全程留操作记录。'
+      :'只停用户域的这一条（软件本体不动），停完随时能一键启用；改完助手会再扫一遍核对实际状态，全程留操作记录。',
     on?'启用':'停用',false,async()=>{
       const box=document.getElementById('bootList');
       if(box)box.querySelectorAll('button').forEach(b=>b.disabled=true);
@@ -1573,12 +1581,12 @@ async function bootSet(label,on){
           const d=r.data;
           if(d.ok){
             const now=d.loadedNow;
-            toast(ico('check'),(on?'已启用':'已停用')+'「'+name+'」，核心回读：'+(now===true?'在跑':now===false?'没在跑':'在不在跑读不到'));
+            toast(ico('check'),(on?'已启用':'已停用')+'「'+name+'」，助手核对：'+(now===true?'在跑':now===false?'没在跑':'在不在跑读不到'));
           }else{
-            toast(ico('warn'),'没办成：'+String(d.line||d.error||'核心拒绝').slice(0,110));
+            toast(ico('warn'),'没办成：'+String(d.line||d.error||'没办成').slice(0,110));
           }
         }else{
-          toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,110));
+          toast(ico('warn'),'没办成：'+String((r&&r.error)||'没有查到').slice(0,110));
         }
         // 重新扫一遍：清单与开关位置都按最新实测重画
         const d=await loadBootReport();
@@ -1592,11 +1600,11 @@ async function bootSet(label,on){
 
 /* ============================================================
  * 进程 / 网络 / 硬件 / 存储空间
- * 四页全吃核心真读数：procs / net / hw / disk。
+ * 四页全吃助手真读数：procs / net / hw / disk。
  * 口径同全站：measured=false 一律印「读不到」并带原因，不印 0、不当 0 计入合计。
  * ============================================================ */
 
-function readFailLine(err){return '<b>读不到</b>：'+esc(String(err||'核心答不上来').slice(0,160))}
+function readFailLine(err){return '<b>读不到</b>：'+esc(String(err||'没有查到').slice(0,160))}
 function rowHtml(icon,title,sub,right,ops){
   return '<div class="approw"><div class="apic">'+icon+'</div><div style="min-width:0;flex:1"><b>'+title+'</b><p>'+sub+'</p></div>'
     +(right?'<span class="sz">'+right+'</span>':'')+(ops?'<div class="ops">'+ops+'</div>':'')+'</div>';
@@ -1613,11 +1621,11 @@ async function loadProcs(force){
   try{
     const r=await window.steward.invoke('core:procs');
     if(!r||!r.ok){
-      const why=(r&&r.error)||'核心答不上来';
+      const why=(r&&r.error)||'没有查到';
       ['prcN','prcMem','prcHot'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='读不到';el.style.color='var(--faint)'}});
       document.getElementById('prcNN').textContent='这一趟没读到';document.getElementById('prcMemN').textContent='这一趟没读到';document.getElementById('prcHotN').textContent='这一趟没读到';
       document.getElementById('prcList').innerHTML=rowHtml(ico('warn'),'读不到进程表',readFailLine(why),'');
-      document.getElementById('prcLine').textContent='核心原话：'+String(why).slice(0,200);
+      document.getElementById('prcLine').textContent='助手原话：'+String(why).slice(0,200);
       return;
     }
     prc.data=r.data;prc.loaded=true;paintProcs();
@@ -1646,14 +1654,14 @@ function paintProcs(){
   document.querySelectorAll('#prcBar .fchipbtn').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
   if(f==='apps'){
     document.getElementById('prcTitle').textContent='按应用';
-    document.getElementById('prcDesc').textContent='同一家的主进程和助手进程归成一行；「退出」只发优雅退出请求，系统关键进程由核心白名单拦着。';
+    document.getElementById('prcDesc').textContent='同一家的主进程和助手进程归成一行；「退出」只发优雅退出请求，系统关键进程由助手安全清单拦着。';
     if(!apps.length){box.innerHTML=rowHtml(ico('warn'),'这一趟没读到应用',readFailLine((d.errors||[]).join('；')),'');return}
     const shown=apps.filter(a=>qMatch(prc.q,[a.name]));
     const cut=shown.length-40;
-    if(cut>0)document.getElementById('prcDesc').textContent='同一家的主进程和助手进程归成一行；「退出」只发优雅退出请求，「强制退出」走核心 force（可能丢未保存内容），系统关键进程由核心白名单拦着。清单长，只列前 40 家（还有 '+cut+' 家没列出来）——找特定的用右上搜索框。';
+    if(cut>0)document.getElementById('prcDesc').textContent='同一家的主进程和助手进程归成一行；「退出」只发优雅退出请求，「强制退出」走助手 force（可能丢未保存内容），系统关键进程由助手安全清单拦着。清单长，只列前 40 家（还有 '+cut+' 家没列出来）——找特定的用右上搜索框。';
     box.innerHTML=shown.slice(0,40).map(a=>{
       const canExit=a.primaryPid>0&&!a.critical;
-      // P1#5：优雅/强制两档并排（核心 procs kill --mode grace|force 都在）
+      // P1#5：优雅/强制两档并排（助手 procs kill --mode grace|force 都在）
       const ops=canExit?(' <button class="btn btn-ghost btn-sm" data-kill="'+a.primaryPid+'" data-name="'+esc(a.name)+'">退出</button>'
         +'<button class="btn btn-danger btn-sm" data-force="'+a.primaryPid+'" data-name="'+esc(a.name)+'">强制退出</button>'):'';
       const why=a.critical?'系统关键进程，管家不动':(a.primaryNote||a.guardNote||'判不出该退哪个，按钮就不亮');
@@ -1699,7 +1707,7 @@ function paintProcs(){
     }).join('');
     box.querySelectorAll('[data-recl]').forEach(b=>b.onclick=()=>killProc(+b.dataset.recl,b.dataset.name,'reclaim'));
   }
-  document.getElementById('prcLine').textContent='核心原话：'+(d.countLine||d.pressureNote||'（这一趟没给总结句）');
+  document.getElementById('prcLine').textContent='助手原话：'+(d.countLine||d.pressureNote||'（这一趟没给总结句）');
 }
 async function killProc(pid,name,mode){
   const m=mode==='force'?'force':mode==='reclaim'?'reclaim':'grace';
@@ -1707,14 +1715,14 @@ async function killProc(pid,name,mode){
     :m==='reclaim'?('回收残留「'+name+'」？')
     :('让「'+name+'」退出？');
   const body=m==='force'?'直接杀进程，可能丢失未保存内容。优雅退出是更稳的那一档，两颗按钮都在旁边。'
-    :m==='reclaim'?'应用卸了但进程还在常驻；核心已判它「已登记可回收」，动手只停这一个进程，记台账。'
+    :m==='reclaim'?'应用卸了但进程还在常驻；助手已判它「已登记可回收」，动手只停这一个进程，记入操作记录。'
     :'只发一次优雅退出请求（相当于点它的「退出」）。它不响应就停下、不强制，也不会动别家进程。';
   const okText=m==='force'?'仍要强制退出':m==='reclaim'?'回收':'退出';
   askConfirm(title,body,okText,m==='force',async ()=>{
     try{
       const r=await window.steward.invoke('core:procsKill',{pid:pid,mode:m==='force'?'force':'grace'});
-      if(r&&r.ok){toast(m==='force'?ico('alarm'):ico('check'),(m==='reclaim'?'已请求回收「':'已请求「')+name+'」（'+(m==='force'?'强制':'优雅')+'），结果以核心回读为准');}
-      else{toast(ico('warn'),'没能退出：'+String((r&&r.error)||'核心答不上来').slice(0,80));}
+      if(r&&r.ok){toast(m==='force'?ico('alarm'):ico('check'),(m==='reclaim'?'已请求回收「':'已请求「')+name+'」（'+(m==='force'?'强制':'优雅')+'），结果以助手核对结果为准');}
+      else{toast(ico('warn'),'没能退出：'+String((r&&r.error)||'没有查到').slice(0,80));}
       loadProcs(true);
     }catch(e){toast(ico('warn'),'没能退出：'+String(e&&e.message||e).slice(0,80))}
   });
@@ -1756,7 +1764,7 @@ function paintNet(){
 
   const tag=document.getElementById('netTalkTag');
   const tb=document.getElementById('netTalk');
-  if(!d.talkRan){tag.textContent='这一趟没跑';tb.innerHTML=rowHtml(ico('warn'),'这一路没跑',esc(d.talkNote||'核心没给原因'),'')}
+  if(!d.talkRan){tag.textContent='这一趟没跑';tb.innerHTML=rowHtml(ico('warn'),'这一路没跑',esc(d.talkNote||'没拿到原因'),'')}
   else if(!talk.length){tag.textContent='0 条';tb.innerHTML=rowHtml(ico('check'),'没有进程在走流量','nettop 这一趟没看到有收发字节的进程。','')}
   else{
     tag.textContent=talk.length+' 条';
@@ -1769,11 +1777,12 @@ function paintNet(){
     return rowHtml(ico('plug'),'口 '+l.port+' <span class="badge '+(l.conflict?'warn':'mute')+'">'+esc(l.proto)+'</span>',
       esc(who)+' · 绑在 '+esc(bind),'', '');
   }).join('')||rowHtml('—','没有在听的端口','这一路读到 0 个 TCP 监听口。','');
-  document.getElementById('netDnsLine').textContent='核心原话：'+(dns.line||'（DNS 这一路没给总结句）');
-  document.getElementById('netLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('netDnsLine').textContent='助手原话：'+(dns.line||'（DNS 这一路没给总结句）');
+  document.getElementById('netLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
   renderNetConns(d);
   renderNetDns(d);
   markFresh();
+  paintHomeGrid();
 }
 /* P1#4：91 条连接采到了就渲染 91 条——连接表做成数据表（搜索 + 表头排序 + 截断留数） */
 let connSort={k:null,dir:1};
@@ -1789,11 +1798,11 @@ function renderNetConns(d){
     tag.className='badge '+(conns.length?'ok':'mute');
   }
   if(!d.conns){
-    box.innerHTML=errBox('nodata','连接表这一路没读到','核心没给连接表（其余几路照常显示——单路塌不带走整趟）','');
+    box.innerHTML=errBox('nodata','连接表这一路没读到','没拿到连接表（其余几路照常显示——单路塌不带走整趟）','');
     return;
   }
   if(!conns.length){
-    box.innerHTML=errBox('empty','这一趟没有连接条目','核心原话：'+esc((d.conns&&d.conns.line)||'（没给总结句）'),'');
+    box.innerHTML=errBox('empty','这一趟没有连接条目','助手原话：'+esc((d.conns&&d.conns.line)||'（没给总结句）'),'');
     return;
   }
   const q=String((document.getElementById('connQ')||{}).value||'').trim().toLowerCase();
@@ -1832,7 +1841,7 @@ function renderNetDns(d){
   const box=document.getElementById('netDnsBox');if(!box)return;
   const dns=d.dns||{};
   const parts=[];
-  parts.push('<div class="setrow"><div><b>出口网关</b><p>'+(dns.gateway?esc(dns.gateway):'读不到（'+esc((dns.errors||[]).join('；')||'这一路没给原因')+'）')+'</p></div><span class="risk '+(dns.gateway?'safe':'mute')+'">'+(dns.gateway?'实测':'读不到')+'</span></div>');
+  parts.push('<div class="setrow"><div><b>网关</b><p>'+(dns.gateway?esc(dns.gateway):'读不到（'+esc((dns.errors||[]).join('；')||'这一路没给原因')+'）')+'</p></div><span class="risk '+(dns.gateway?'safe':'mute')+'">'+(dns.gateway?'实测':'读不到')+'</span></div>');
   parts.push('<div class="setrow"><div><b>DNS 服务器</b><p>'+((dns.nameservers&&dns.nameservers.length)?esc(dns.nameservers.join(' / ')):('读不到'+(dns.manualDns===true?'（检测到手改过 DNS）':'')))+'</p></div><span class="risk '+((dns.nameservers&&dns.nameservers.length)?(dns.manualDns?'ask':'safe'):'mute')+'">'+((dns.nameservers&&dns.nameservers.length)?(dns.manualDns?'手动指定':'自动获取'):'读不到')+'</span></div>');
   const px=dns.proxies||[];
   if(px.length){
@@ -1841,7 +1850,7 @@ function renderNetDns(d){
         :(p.server?('配了 '+esc([p.server,p.port].filter(Boolean).join(':'))+' 但当前未启用'):'未启用'))+'</p></div>'+
       '<span class="risk '+(p.enabled?'warn':'safe')+'">'+(p.enabled?'启用':'未启用')+'</span></div>').join(''));
   }else{
-    parts.push('<div class="setrow"><div><b>系统代理</b><p>networksetup 这一路没读到代理配置，或这台机器没配代理——两种情况核心都写了出处，这里不猜。</p></div><span class="risk mute">读不到</span></div>');
+    parts.push('<div class="setrow"><div><b>系统代理</b><p>networksetup 这一路没读到代理配置，或这台机器没配代理——两种情况助手都写了出处，这里不猜。</p></div><span class="risk mute">读不到</span></div>');
   }
   if(dns.errors&&dns.errors.length)parts.push('<div class="err blocked"><div class="eic">'+ico('warn')+'</div><div><b>这一路有一段被掐了</b><p>'+esc(dns.errors.join('；'))+'。其余各格照常显示——单路塌不带走整趟。</p></div></div>');
   box.innerHTML=parts.join('');
@@ -1878,9 +1887,9 @@ function paintHw(){
     if(!v)return;
     if(it&&it.measured){v.textContent=it.value;v.style.color='var(--ink)';n.textContent=(it.label||'')}
     else{v.textContent='读不到';v.style.color='var(--faint)';n.textContent=(it&&it.value)||fb||'这一路没读到'}};
-  setT('hwChip','hwChipN',chip,'核心没给芯片读数');
+  setT('hwChip','hwChipN',chip,'没拿到芯片读数');
   const memShort=mem&&mem.measured?String(mem.value).split('（')[0]:null;
-  setT('hwMem','hwMemN',memShort?Object.assign({},mem,{value:memShort}):mem,'核心没给内存容量');
+  setT('hwMem','hwMemN',memShort?Object.assign({},mem,{value:memShort}):mem,'没拿到内存容量');
   setT('hwBat','hwBatN',bat,'这一趟没读到电池');
   const groups=[['机器身份','system',ico('monitor')],['电池与温度','power',ico('battery')],['盘与 SMART','disks',ico('database')],['唤醒与睡眠','wakes',ico('clock')],['外设','periphs',ico('printer')]];
   const html=groups.map(([name,key,ic])=>{
@@ -1892,7 +1901,7 @@ function paintHw(){
       +'</div>';
   }).join('');
   document.getElementById('hwCards').innerHTML=html;
-  document.getElementById('hwLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('hwLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
 }
 document.getElementById('hwRescan')&&(document.getElementById('hwRescan').onclick=loadHw);
 
@@ -1920,10 +1929,10 @@ function paintStorage(){
   const d=stg.data;if(!d)return;
   const T=document.getElementById('stgTotal'),F=document.getElementById('stgFree'),R=document.getElementById('stgReclaim');
   if(d.volumeMeasured){T.textContent=humanSize(d.volumeTotal);T.style.color='var(--ink)';document.getElementById('stgTotalN').textContent='这台的系统卷'}
-  else{T.textContent='读不到';T.style.color='var(--faint)';document.getElementById('stgTotalN').textContent=d.volumeErr||'核心没读到容量'}
+  else{T.textContent='读不到';T.style.color='var(--faint)';document.getElementById('stgTotalN').textContent=d.volumeErr||'助手没读到容量'}
   if(d.volumeMeasured){F.textContent=humanSize(d.volumeFree);F.style.color='var(--ok)';document.getElementById('stgFreeN').textContent=((d.volumeFree/d.volumeTotal)*100).toFixed(0)+'% 可用'}
   else{F.textContent='读不到';F.style.color='var(--faint)'}
-  // 「敢动手的」合计：没扫过（核心没给数）就印「—」，绝不印 0 B 冒充实测；扫过的 0 是实测结论，照印。
+  // 「敢动手的」合计：没扫过（没拿到数）就印「—」，绝不印 0 B 冒充实测；扫过的 0 是实测结论，照印。
   if(d.reclaimBytes==null){R.textContent='—';R.style.color='var(--faint)'}
   else{R.textContent=humanSize(d.reclaimBytes);R.style.color='var(--ink)'}
   document.getElementById('stgReclaimN').textContent=(d.scannedAtText?('上一趟实扫 '+d.scannedAtText+(d.scanAge?'（'+d.scanAge+'）':'')):'还没扫过');
@@ -1932,7 +1941,7 @@ function paintStorage(){
   document.querySelectorAll('#stgBar .fchipbtn').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
   const box=document.getElementById('stgList'),title=document.getElementById('stgTitle'),desc=document.getElementById('stgDesc');
   if(f==='cat'){
-    title.textContent='空间编目';desc.textContent='按核心的编目摊开：能清的、只报数的、要管理员的各是什么，都写在每行里。';
+    title.textContent='空间清单';desc.textContent='按助手的清理清单摊开：能清的、只报数的、要管理员的各是什么，都写在每行里。';
     const rows=[...((d.entries)||[])].sort((a,b)=>(b.bytes||0)-(a.bytes||0)).slice(0,30);
     box.innerHTML=rows.map(e=>{
       const st=DISK_RISK[e.reclaim]||['mute','只报数'];
@@ -1945,17 +1954,17 @@ function paintStorage(){
           rows:[
             {k:'处置',v:st[1]},{k:'体积',v:e.measured?humanSize(e.bytes):'读不到'},
             {k:'说明',v:esc(note||(e.why||'—')),wide:1},
-            {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（核心没给路径）',wide:1}
+            {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（没拿到路径）',wide:1}
           ]});
-    }).join('')||rowHtml('—','编目是空的','这一趟没有条目。','');
+    }).join('')||rowHtml('—','清理清单是空的','这一趟没有条目。','');
   }else if(f==='large'){
-    title.textContent='大文件';desc.textContent='核心这一趟按体积排的前几名；扫不完会说明，数字偏小不是没东西。';
+    title.textContent='大文件';desc.textContent='助手这一趟按体积排的前几名；扫不完会说明，数字偏小不是没东西。';
     const rows=d.large||[];
     box.innerHTML=rows.map(x=>rowInsp(rowHtml(ico('file'),esc(String(x.path||'').split('/').pop())+' <span class="badge mute">'+esc(String(x.path||'').replace(/^\/Users\/[^/]+/,'~').slice(0,60))+'</span>',
       esc(x.modTime||''),humanSize(x.bytes),''),
       {icon:ico('file'),title:String(x.path||'').split('/').pop(),badge:humanSize(x.bytes),tone:'mute',rows:[
         {k:'完整路径',v:esc(x.path||'—'),wide:1},{k:'修改时间',v:esc(x.modTime||'读不到')},{k:'大小',v:humanSize(x.bytes)}
-      ]})).join('')||rowHtml('—','没有大文件条目','核心这一趟没给。','');
+      ]})).join('')||rowHtml('—','没有大文件条目','助手这一趟没给。','');
     if(d.largeNote)desc.textContent=d.largeNote;
   }else if(f==='snap'){
     title.textContent='本地快照';desc.textContent='只列不删——删快照是 Time Machine 的事，要管理员权限，管家不动手。';
@@ -1964,7 +1973,7 @@ function paintStorage(){
       ||rowHtml('—','没有本地快照','这一趟读到 0 个。','');
     if(d.snapNote)desc.textContent=d.snapNote;
   }else{
-    title.textContent='重复文件';desc.textContent='要把整棵树走一遍，所以只在点这颗页签时才查；查完这一趟的数留着。核心只报候选、不代删（哪份是原件要人判断），查完可以复制成清单去访达处置。';
+    title.textContent='重复文件';desc.textContent='要把整棵树走一遍，所以只在点这颗页签时才查；查完这一趟的数留着。助手只报候选、不代删（哪份是原件要人判断），查完可以复制成清单去访达处置。';
     const rows=d.dupes||[];
     if(!stg.dupRan&&!rows.length){box.innerHTML=rowHtml(ico('search'),'还没查','点「重复文件」页签会现查一遍，可能要一两分钟。','')}
     else box.innerHTML=rows.slice(0,25).map(g=>{
@@ -1975,22 +1984,22 @@ function paintStorage(){
       return rowHtml(ico('copy'),'一组 '+paths.length+' 份 · 可省 '+humanSize(wasted),
         esc(paths.slice(0,2).join(' / ')),humanSize(one.bytes||0),'');
     }).join('')
-      +(rows.length?('<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-gan btn-sm" id="dupeExport">复制全部 '+rows.length+' 组为可操作清单</button><span style="font-size:12px;color:var(--muted)">核心不代删重复文件（哪份是原件要你自己判断）；清单含全路径，可直接在访达里用。</span></div>'):'')
+      +(rows.length?('<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-gan btn-sm" id="dupeExport">复制全部 '+rows.length+' 组为可操作清单</button><span style="font-size:12px;color:var(--muted)">助手不代删重复文件（哪份是原件要你自己判断）；清单含全路径，可直接在访达里用。</span></div>'):'')
       ||rowHtml(ico('check'),'没有重复文件','这一趟查完，没发现同尺寸同内容的。','');
     if(d.dupNote)desc.textContent+=' '+d.dupNote;
   }
   const de=document.getElementById('dupeExport');
   if(de)de.addEventListener('click',()=>copyText(dupeExportText(d.dupes||[])));
-  document.getElementById('stgLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('stgLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
 }
 document.getElementById('stgRescan')&&(document.getElementById('stgRescan').onclick=()=>{
-  runLongTask('disk','存储重新编目（du 白名单目录）',()=>loadStorage(true),
-    ['du 白名单目录…','编目到 ~/Library/Logs…','比对上次快照…']).catch(()=>{});
+  runLongTask('disk','存储重新扫描（du 安全清单目录）',()=>loadStorage(true),
+    ['du 安全清单目录…','清理清单到 ~/Library/Logs…','比对上次快照…']).catch(()=>{});
 });
-/* 重复文件可操作清单：核心只报候选（dup.go：哪份是原件是人的判断，Reclaim 只收编目 trash key），
+/* 重复文件可操作清单：助手只报候选（dup.go：哪份是原件是人的判断，Reclaim 只收清理清单 trash key），
  * 管家绝不替用户决定删哪份——把全部组带全路径导出，供访达处置。 */
 function dupeExportText(groups){
-  const lines=['重复文件清单（核心只报候选，不代删：哪份是原件要你自己判断）',
+  const lines=['重复文件清单（助手只报候选，不代删：哪份是原件要你自己判断）',
     '导出时间：'+new Date().toLocaleString(),''];
   (groups||[]).forEach((g,i)=>{
     const arr=Array.isArray(g)?g:[];
@@ -2003,13 +2012,13 @@ function dupeExportText(groups){
 }
 document.querySelectorAll('#stgBar .fchipbtn').forEach(b=>b.onclick=()=>{stg.filter=b.dataset.f;loadStorage()});
 
-/* ---------- 安全防护（核心 security：只摊开不动手） ---------- */
+/* ---------- 安全防护（助手 security：只摊开不动手） ---------- */
 const sec={data:null,loaded:false,busy:false};
 const SEC_ST={ok:['ok','没问题'],warn:['warn','要看一眼'],alarm:['alarm','要紧'],unread:['mute','读不到']};
 async function loadSecurity(refresh){
   if(!window.steward||!window.steward.invoke)return;
   if(sec.busy)return;
-  /* 子页间切换（无 refresh）直接重画上一趟的实测，不再重复跑核心 */
+  /* 子页间切换（无 refresh）直接重画上一趟的实测，不再重复跑助手 */
   if(!refresh&&sec.loaded&&sec.data){paintSecurity();return}
   sec.busy=true;
   const b1=document.getElementById('secRescan'),b2=document.getElementById('secDeep');
@@ -2027,7 +2036,7 @@ async function loadSecurity(refresh){
     if(b2)b2.disabled=false;
   }
 }
-/* 安全子页分类：界面上只是「分组展示」，判词仍全部来自核心 item。
+/* 安全子页分类：界面上只是「分组展示」，结论仍全部来自助手 item。
  * hosts/浏览器主页 → hijack；btm/启动项/签名 → resident；其余防线 → lines。 */
 function secCat(it){
   const k=String(it.key||'')+' '+String(it.title||'');
@@ -2059,12 +2068,12 @@ function paintSecurity(){
   const show=items.filter(it=>secCat(it)===sub);
   const box=document.getElementById('secList');
   if(!show.length){
-    box.innerHTML=errBox('empty','这一类这一趟没有条目','核心判了 '+items.length+' 格，只是没有落进「'+head[0]+'」这一类——空着是好事，不印假数。','');
+    box.innerHTML=errBox('empty','这一类这一趟没有条目','助手判了 '+items.length+' 格，只是没有落进「'+head[0]+'」这一类——空着是好事，不印假数。','');
   }else{
   box.innerHTML=show.map(it=>{
     const st=SEC_ST[it.status]||['mute',it.status||'未知'];
     const right='<span class="badge '+st[0]+'">'+st[1]+'</span>';
-    /* 常驻账里有毛病的条目带「去启动项核对」：审计与处置连起来（核心 Fix 原话就是"看 B 组那一份启动项"） */
+    /* 常驻账里有毛病的条目带「去启动项核对」：审计与处置连起来（助手 Fix 原话就是"看 B 组那一份启动项"） */
     const jump=(sub==='resident'&&it.status!=='ok'&&it.status!=='unread')
       ?'<button class="btn btn-ghost btn-sm" onclick="go(\'procs\',\'agents\')">去启动项核对 →</button>':'';
     const insp={icon:it.status==='ok'?ico('check'):it.status==='unread'?ico('question'):ico('warn'),title:it.title||it.key,
@@ -2089,12 +2098,13 @@ function paintSecurity(){
     guide.className='res';guide.id='popupGuide';
     guide.innerHTML='<div class="st" style="background:var(--warn-soft);color:var(--warn)">'+ico('bell')+'</div>'+
       '<div><b><span class="risk ask">能力未上线</span>谁在弹窗（弹窗来源归因）</b>'+
-      '<p>识别「哪条常驻在弹广告」的特征库这一版还没做（能力矩阵 J 组排期）。可执行的替代路径：多数营销弹窗来自开机常驻——把下面说不出来历/有毛病的常驻项到「进程 · 启动项」逐条核对，可疑的停用（随时能启回来，全程记台账）；管家不冒充弹窗归因，只给真做得动的那条路。</p></div>'+
+      '<p>识别「哪条常驻在弹广告」的特征库这一版还没做（能力矩阵 J 组排期）。可执行的替代路径：多数营销弹窗来自开机常驻——把下面说不出来历/有毛病的常驻项到「进程 · 启动项」逐条核对，可疑的停用（随时能启回来，全程留操作记录）；管家不冒充弹窗归因，只给真做得动的那条路。</p></div>'+
       '<button class="btn btn-gan btn-sm" onclick="go(\'procs\',\'agents\')">去启动项核对 →</button>';
     box.prepend(guide);
   }
-  document.getElementById('secLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('secLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
   markFresh();
+  paintHomeGrid();
 }
 document.getElementById('secRescan')&&(document.getElementById('secRescan').onclick=()=>loadSecurity(false));
 document.getElementById('secDeep')&&(document.getElementById('secDeep').onclick=()=>{
@@ -2105,8 +2115,8 @@ document.getElementById('secDeep')&&(document.getElementById('secDeep').onclick=
   });
 });
 
-/* ===== 扩展中心：浏览器扩展只读盘点（核心 extensions，毫秒级） =====
- * 判据（全站读写/原生通信）在核心里判好，界面只照抄布尔值 —— 界面不含业务判定。 */
+/* ===== 扩展中心：浏览器扩展只读盘点（助手 extensions，毫秒级） =====
+ * 判据（全站读写/原生通信）在助手里判好，界面只照抄布尔值 —— 界面不含业务判定。 */
 const ext={data:null,loaded:false,busy:false,filter:'all'};
 async function loadExt(){
   if(!window.steward||!window.steward.invoke)return;
@@ -2151,7 +2161,7 @@ function paintExt(){
     const st=b.installed?'<span class="badge ok">已装</span>':'<span class="badge mute">没装</span>';
     const n=b.installed?(b.profiles+' 个 profile · '+b.exts+' 条扩展'):'';
     return '<div class="approw"><div class="apic">'+ico('globe')+'</div><div><b>'+esc(b.browser)+'</b><p>'+esc(b.note||n||'—')+'</p></div>'+st+'</div>';
-  }).join('')||rowHtml('—','这一趟没有浏览器小结','核心没给。','');
+  }).join('')||rowHtml('—','这一趟没有浏览器小结','没拿到。','');
   const box=document.getElementById('extList');
   /* P1#7：按浏览器筛选分组（chips 由实测的 browsers 生成，不编组）＋ 每条带「去浏览器扩展页」 */
   const extBrowsers=[...new Set(items.map(i=>i.browser).filter(Boolean))];
@@ -2203,13 +2213,13 @@ function paintExt(){
       toast(r&&r.ok?ico('puzzle'):ico('warn'),r&&r.ok?('已打开 '+b.dataset.exturl):('没打开：'+((r&&r.error)||'主进程拒绝')));
     }catch(e){toast(ico('warn'),'没打开：'+String(e&&e.message||e).slice(0,80))}
   });
-  document.getElementById('extLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
+  document.getElementById('extLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
 }
 document.getElementById('extRescan')&&(document.getElementById('extRescan').onclick=()=>loadExt());
 
 /* ===== C 盘搬家（Windows 能力；macOS 上这一页整块不出现） =====
- * 勾一家 + 选一块盘 → 逐家调 move run（核心守卫 + 台账 + 失败自动还原）。
- * 界面不自己判「能不能搬」：可搬与否吃核心的 movable 字段。 */
+ * 勾一家 + 选一块盘 → 逐家调 move run（助手守卫 + 操作记录 + 失败自动还原）。
+ * 界面不自己判「能不能搬」：可搬与否吃助手的 movable 字段。 */
 var mv={data:null,loaded:false,busy:false,sel:null,drive:null};
 async function loadMove(){
   if(!window.steward||!window.steward.invoke)return;
@@ -2283,7 +2293,7 @@ function paintMove(){
     +'<span class="cap2">剩 '+x.freeGB+' GB</span></div>'
   ).join('')||rowHtml(ico('question'),'没读到别的盘','只有系统盘一块的机器没地方可搬，这不算故障。','');
   dv.querySelectorAll('[data-drv]').forEach(el=>el.addEventListener('click',()=>{mv.drive=el.dataset.drv;paintMove();}));
-  document.getElementById('mvLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
+  document.getElementById('mvLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
 }
 async function runMoveOne(x){
   const targetRoot=mv.drive+':\\昱弘管家搬家';
@@ -2296,8 +2306,8 @@ async function runMoveOne(x){
   }
   const d=r&&r.data;
   if(d&&d.rolledBack){toast(ico('warn'),'「'+name+'」没搬成，已自动还原（原件原位没丢）：'+String(d.error||'').slice(0,100));}
-  else if(d){toast(ico('warn'),'「'+name+'」没搬成：'+String(d.error||'核心没给原因').slice(0,120));}
-  else{toast(ico('warn'),'「'+name+'」没搬成：'+((r&&r.error)||'核心答不上来'));}
+  else if(d){toast(ico('warn'),'「'+name+'」没搬成：'+String(d.error||'没拿到原因').slice(0,120));}
+  else{toast(ico('warn'),'「'+name+'」没搬成：'+((r&&r.error)||'没有查到'));}
   return false;
 }
 function bindMoveGo(){
@@ -2310,13 +2320,13 @@ function bindMoveGo(){
     const x=cands[0];
     const gb=x.measured?humanSize(x.bytes||0):'体积没量完';
     askConfirm('把「'+x.path.split('\\').pop().split('/').pop()+'」搬到 '+mv.drive+': 盘？',
-      '先完整复制到 '+mv.drive+':\\昱弘管家搬家 → 回读验数 → 原目录留备份 → 原位置建链接（junction）→ 确认后才删备份。任何一步失败自动还原，原件不会丢。'+(x.note?('注意：'+x.note):'')+'（这一项约 '+gb+'）',
+      '先完整复制到 '+mv.drive+':\\昱弘管家搬家 → 核对验数 → 原目录留备份 → 原位置建链接（junction）→ 确认后才删备份。任何一步失败自动还原，原件不会丢。'+(x.note?('注意：'+x.note):'')+'（这一项约 '+gb+'）',
       '开始搬',false,async()=>{
         btn.disabled=true;
         try{
-          /* 长任务任务条：搬家本机口径可到 1 小时级——进度+已用时+心跳+取消（取消会杀核心搬家子进程） */
+          /* 长任务任务条：搬家本机口径可到 1 小时级——进度+已用时+心跳+取消（取消会杀助手搬家子进程） */
           await runLongTask('move','搬家：'+x.path.split('\\').pop().split('/').pop(),()=>runMoveOne(x),
-            ['复制到目标盘…','回读验数…','原位置建链接…']);
+            ['复制到目标盘…','核对验数…','原位置建链接…']);
         }catch(e){toast(ico('warn'),'没搬成：'+String((e&&e.message)||e).slice(0,120));}
         finally{btn.disabled=false;}
         loadMove();
@@ -2327,8 +2337,8 @@ bindMoveGo();
 document.getElementById('mvRescan')&&(document.getElementById('mvRescan').onclick=()=>loadMove());
 
 /* ============================================================
- * 首页真数据 + 系统加速真动作 + 台账
- * 原则同全站：核心读不到的写「读不到」，动作没接真的不许摆按钮。
+ * 首页真数据 + 系统加速真动作 + 操作记录
+ * 原则同全站：助手读不到的写「读不到」，动作没接真的不许摆按钮。
  * ============================================================ */
 var homeBusy=false;
 async function hydrateHome(){
@@ -2376,7 +2386,7 @@ async function hydrateHome(){
         if(bad.length)rows.push('<div id="todoAct" style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">'
           +'<button class="btn btn-ghost btn-sm" id="todoAll">全选</button>'
           +'<button class="btn btn-gan btn-sm" id="todoGo" disabled>处理所选</button>'
-          +'<span style="font-size:11.5px;color:var(--muted)">勾上要处理的事一次执行；启动项这类要逐条挑的，管家只带路不代劳。</span></div>');
+          +'<span style="font-size:11.5px;color:var(--muted)">勾上要处理的事一次执行；启动项这类要需要逐条选择的，管家只由您逐条选择。</span></div>');
         todo.innerHTML=rows.join('');
         if(bad.length){
           const goBtn=document.getElementById('todoGo'),allBtn=document.getElementById('todoAll');
@@ -2402,8 +2412,8 @@ async function hydrateHome(){
       }
     }else{
       if(ckEl){ckEl.textContent='读不到';ckEl.style.color='var(--faint)'}
-      if(ckN)ckN.textContent='核心答不上来';
-      if(todo)todo.innerHTML='<div class="todo"><span class="dot" style="background:var(--faint)"></span><div><b>体检读不到</b><p>'+esc((ck&&ck.error)||'核心没给结果')+'</p></div></div>';
+      if(ckN)ckN.textContent='没有查到';
+      if(todo)todo.innerHTML='<div class="todo"><span class="dot" style="background:var(--faint)"></span><div><b>体检读不到</b><p>'+esc((ck&&ck.error)||'没拿到结果')+'</p></div></div>';
     }
     // 2) 进程瓦片
     const pv=document.getElementById('homeProc'),pn=document.getElementById('homeProcN');
@@ -2413,7 +2423,7 @@ async function hydrateHome(){
       if(pv){pv.textContent=ps.length||'—';pv.style.color='var(--ink)';rollNum(pv,ps.length||'—')}
       if(pn)pn.textContent=top?('最忙 '+top.name+' '+top.cpuPct.toFixed(1)+'%'):'这一趟没有应用读数';
     }else if(pv){pv.textContent='读不到';pv.style.color='var(--faint)';if(pn)pn.textContent='这一趟读不到进程表'}
-    // 3) 顶栏一句 + 小昱一句：只复述核心判词
+    // 3) 顶栏一句 + 小昱一句：只复述助手结论
     const heroTitle=document.getElementById('heroTitle');
     if(heroTitle&&ck&&ck.ok){
       const d=ck.data||{};
@@ -2435,31 +2445,31 @@ async function hydrateHome(){
     if(buddy){
       buddy.innerHTML=ck&&ck.ok
         ? '<b>小昱（你的助手）</b>：'+(need?('这一趟挑出 '+need+' 件要看一眼的事，都摆在上面的待办里。'):'这八条判据里能判的都正常。')+(unread?('还有 '+unread+' 项读不到，我照实写了原因，没把它算成正常。'):'')+'凡是要动手的，我都会先问你。'
-        : '<b>小昱（你的助手）</b>：这一趟体检没读到（'+esc(String((ck&&ck.error)||'核心答不上来').slice(0,60))+'）。读不到我不会编。';
+        : '<b>小昱（你的助手）</b>：这一趟体检没读到（'+esc(String((ck&&ck.error)||'没有查到').slice(0,60))+'）。读不到我不会编。';
     }
     // 4) 最忙瓦片顺手对齐守护页
     if(st&&st.ok&&typeof hydrateStatsFrom==='function')hydrateStatsFrom(st.data);
-    // 5) 管家状态条 + Dock 徽标/窗口标题（与待办同一份核心判词）
+    // 5) 管家状态条 + Dock 徽标/窗口标题（与待办同一份助手结论）
     updateStrip(ck);
   }finally{homeBusy=false}
 }
 
-/* 待办整条处理：勾选多条 → 一次「处理所选」，逐条按各自动作执行并回读。
- * 分诊口径（只做核心真支持的，其余如实带路不代劳）：
- *  · disk（磁盘剩余）→ 清理编目可清项：core:trash（废纸篓、回读、台账）
- *  · residual / mem_pressure / leak_trend / swap → 回收残留进程：core:boost（前后实测差值、台账）
- *  · boot_items（常驻启动项）→ 核心要求逐条挑着停，管家不代劳：带路去启动项
+/* 待办整条处理：勾选多条 → 一次「处理所选」，逐条按各自动作执行并核对。
+ * 分诊口径（只做助手真支持的，其余如实由您逐条选择）：
+ *  · disk（磁盘剩余）→ 清理清单可清项：core:trash（废纸篓、核对、操作记录）
+ *  · residual / mem_pressure / leak_trend / swap → 回收残留进程：core:boost（前后实测差值、操作记录）
+ *  · boot_items（常驻启动项）→ 助手要求逐条选择停用，管家不代劳：打开启动项列表
  *  · thermal / high_load → 只读判据，无自动处置：如实说明
- * 执行前一次总确认；每一类只发一条真命令，结果按核心回执逐类回报；最后回读体检定态。 */
+ * 执行前一次总确认；每一类只发一条真命令，结果按助手回执逐类回报；最后重查体检实际状态。 */
 const TODO_BOOST_KEYS=['residual','mem_pressure','leak_trend','swap'];
 async function todoRunSelected(badItems){
-  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览没有核心，装成应用后再用');return}
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'浏览器预览读不到本机数据，装成应用后再用');return}
   const chosen=(S.todoKeyOf?[...S.todoSel].map(k=>S.todoKeyOf.get(k)).filter(Boolean):[]);
   if(!chosen.length){toast(ico('info'),'先勾上要处理的事');return}
   const wantTrash=chosen.some(i=>i.key==='disk');
   const boostItems=chosen.filter(i=>TODO_BOOST_KEYS.includes(i.key));
   const guides=chosen.filter(i=>i.key==='boot_items'||i.key==='thermal'||i.key==='high_load');
-  // 磁盘类先备好编目：没量过就不报能清多少（不预合计冒充实测）
+  // 磁盘类先备好清理清单：没量过就不报能清多少（不预合计冒充实测）
   let trashKeys=[],trashBytes=0,trashReady=false;
   if(wantTrash){
     if(!disk.loaded&&!disk.busy)await loadDisk(false);
@@ -2470,39 +2480,39 @@ async function todoRunSelected(badItems){
     }
   }
   const parts=[];
-  if(trashReady)parts.push('清理编目可清项 '+trashKeys.length+' 项（'+humanSize(trashBytes)+'，先进废纸篓可反悔，台账逐条记）');
-  else if(wantTrash)parts.push('磁盘这条：编目还没有可清的实测（没扫过或无可清项），这次先不动，去空间地图看原因');
-  if(boostItems.length)parts.push('让核心判过的残留进程优雅退出（'+boostItems.map(i=>i.title).join('、')+'；释放量按前后两次实扫差值，以回读为准）');
-  if(guides.length)parts.push('另有 '+guides.length+' 条管家不自动动手：'+(guides.some(i=>i.key==='boot_items')?'启动项要你逐条挑着停（带路去启动项）；':'')+(guides.some(i=>i.key==='thermal'||i.key==='high_load')?'热告警/高负载是只读判据，没有一键修；':'')+'执行完按钮还在待办里');
+  if(trashReady)parts.push('清理清单可清项 '+trashKeys.length+' 项（'+humanSize(trashBytes)+'，先进废纸篓可反悔，操作记录逐条记）');
+  else if(wantTrash)parts.push('磁盘这条：清理清单还没有可清的实测（没扫过或无可清项），这次先不动，去空间地图看原因');
+  if(boostItems.length)parts.push('让助手判过的残留进程优雅退出（'+boostItems.map(i=>i.title).join('、')+'；释放量按前后两次实扫差值，以核对结果为准）');
+  if(guides.length)parts.push('另有 '+guides.length+' 条管家不自动动手：'+(guides.some(i=>i.key==='boot_items')?'启动项要你逐条选择停用（打开启动项列表）；':'')+(guides.some(i=>i.key==='thermal'||i.key==='high_load')?'热告警/高负载是只读判据，没有一键修；':'')+'执行完按钮还在待办里');
   if(!parts.length){toast(ico('info'),'这几条暂时没有可执行的动作');return}
-  askConfirm('处理所选的 '+chosen.length+' 件？',parts.join('。')+'。做完会回读体检，数字以回读为准。','逐条执行',false,async()=>{
+  askConfirm('处理所选的 '+chosen.length+' 件？',parts.join('。')+'。做完会重查体检，数字以核对结果为准。','逐条执行',false,async()=>{
     const msgs=[];
     try{
       if(trashReady){
         try{
           const r=await window.steward.invoke('core:trash',trashKeys);
-          if(r&&r.ok&&r.data&&r.data.ok)msgs.push('编目清理：已移废纸篓 '+r.data.okCount+' 项（台账已记）');
-          else msgs.push('编目清理没动成：'+String((r&&r.data&&r.data.line)||((r&&r.error)||'核心拒绝')).slice(0,90));
-        }catch(e){msgs.push('编目清理没动成：'+String(e&&e.message||e).slice(0,90))}
+          if(r&&r.ok&&r.data&&r.data.ok)msgs.push('清理清单清理：已移废纸篓 '+r.data.okCount+' 项（操作记录已记）');
+          else msgs.push('清理清单清理没动成：'+String((r&&r.data&&r.data.line)||((r&&r.error)||'没办成')).slice(0,90));
+        }catch(e){msgs.push('清理清单清理没动成：'+String(e&&e.message||e).slice(0,90))}
         loadDisk(false).catch(()=>{});
       }
       if(boostItems.length){
         try{
           const r=await window.steward.invoke('core:boost');
-          msgs.push(r&&r.ok?(r.note||'加速完成'):'加速没办成：'+String((r&&(r.error||r.note))||'核心答不上来').slice(0,90));
+          msgs.push(r&&r.ok?(r.note||'加速完成'):'加速没办成：'+String((r&&(r.error||r.note))||'没有查到').slice(0,90));
         }catch(e){msgs.push('加速没办成：'+String(e&&e.message||e).slice(0,90))}
       }
       const anyOk=msgs.some(m=>/已移废纸篓|优雅退出|加速完成/.test(m));
       toast(anyOk?ico('check'):ico('warn'),msgs.join('；').slice(0,170)||'没有可执行的');
     }finally{
-      // 回读定态：体检重跑一趟，待办按新实测重画（已处理掉的条目会自己消失）
+      // 核对实际状态：体检重跑一趟，待办按新实测重画（已处理掉的条目会自己消失）
       try{await getCheck(true)}catch(_){}
       hydrateHome();
     }
   });
 }
 
-/* 演示模式：真开系统防休眠（与守护页同一个核心动作），再点一次关掉 */
+/* 演示模式：真开系统防休眠（与守护页同一个助手动作），再点一次关掉 */
 async function sceneDemo(){
   const on=document.getElementById('swKeep')&&document.getElementById('swKeep').classList.contains('on');
   const body=on?'这次会把「屏幕常亮」撤掉，系统恢复到正常休眠。':'会调用系统的防休眠断言（caffeinate），屏幕不会熄灭；不改任何系统设置，随时点一下就能关。';
@@ -2510,36 +2520,36 @@ async function sceneDemo(){
     try{
       const r=await window.steward.invoke('core:keepawake',{on:!on});
       if(r&&r.ok){toast(ico('check'),on?'已撤掉屏幕常亮':'屏幕已保持常亮，演示完点同一处关掉');hydrateStats();}
-      else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,60));
+      else toast(ico('warn'),'没办成：'+String((r&&r.error)||'没有查到').slice(0,60));
     }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   });
 }
 
-/* 挂机：真开合盖不断网 4 小时（核心自带到期还原） */
+/* 挂机：真开合盖不断网 4 小时（助手自带到期还原） */
 function sceneHang(){
-  askConfirm('挂机 4 小时？','合上盖子任务照跑，4 小时后自动还原。开的时候会弹一次系统授权，授权后由常驻核心执行。','挂机',false,async()=>{
+  askConfirm('挂机 4 小时？','合上盖子任务照跑，4 小时后自动还原。开的时候会弹一次系统授权，授权后由常驻助手执行。','挂机',false,async()=>{
     try{
       const r=await window.steward.invoke('core:lid',{on:true,minutes:240});
       if(r&&r.ok){toast(ico('check'),'已挂机 4 小时，到点自动还原');hydrateStats();}
-      else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
+      else toast(ico('warn'),'没办成：'+String((r&&r.error)||'没有查到').slice(0,80));
     }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   });
 }
 
-/* 睡前清理：一步直达——把编目里全部「可清」项预勾好带到空间地图（勾选可改，动手前仍走确认弹窗）。
- * 编目没读到就只带路 + 如实说明，不装「已预勾选」。 */
+/* 睡前清理：一步直达——把清理清单里全部「可清」项预勾好带到空间地图（勾选可改，动手前仍走确认弹窗）。
+ * 清理清单没读到就帮您打开页面 + 如实说明，不装「已预勾选」。 */
 async function sceneClean(){
-  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览没有核心，装成应用后再用');return}
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'浏览器预览读不到本机数据，装成应用后再用');return}
   if(!disk.loaded&&!disk.busy)await loadDisk(false);
   if(!disk.loaded||!disk.data||!disk.data.hasScan){
     go('storage','map');
-    toast(ico('info'),'编目还没有实测：先在空间地图按一次「重新扫描」，量完才能预勾——不量就报数是假的');
+    toast(ico('info'),'清理清单还没有实测：先在空间地图按一次「重新扫描」，量完才能预勾——不量就报数是假的');
     return;
   }
   const keys=disk.rows.filter(r=>r.canPick).map(r=>r.e.key);
   if(!keys.length){
     go('storage','map');
-    toast(ico('info'),'这一趟编目里没有可清项，去页里看核心原话');
+    toast(ico('info'),'这一趟清理清单里没有可清项，去页里看助手原话');
     return;
   }
   disk.picked=new Set(keys);
@@ -2548,20 +2558,20 @@ async function sceneClean(){
   toast(ico('clean'),'睡前清理：已预勾选 '+keys.length+' 项可清项（'+humanSize(bytes)+'）——核对后点「清理勾选的」，先进废纸篓');
 }
 
-/* 把给定编目 key 预勾选并落到空间地图（微信专项/检查器跳转共用）。
- * 只勾核心判过 reclaim=trash 且量到的条目；不合法的 key 如实剔除并说明。 */
+/* 把给定清理清单 key 预勾选并落到空间地图（微信专项/检查器跳转共用）。
+ * 只勾助手判过 reclaim=trash 且量到的条目；不合法的 key 如实剔除并说明。 */
 function cleanPickGo(keys){
-  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览没有核心');return}
-  if(!disk.loaded){toast(ico('info'),'编目还没读到，稍等一下再点');return}
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'浏览器预览读不到本机数据');return}
+  if(!disk.loaded){toast(ico('info'),'清理清单还没读到，稍等一下再点');return}
   const valid=(keys||[]).filter(k=>disk.rows.some(r=>r.e.key===k&&r.canPick));
-  if(!valid.length){toast(ico('warn'),'这几条核心判定不可清（只报数或没量到），不预勾');return}
+  if(!valid.length){toast(ico('warn'),'这几条助手判定不可清（只报数或没量到），不预勾');return}
   disk.picked=new Set(valid);
   go('storage','map');
   const bytes=valid.reduce((s,k)=>{const r=disk.rows.find(x=>x.e.key===k);return s+(r?r.e.bytes:0)},0);
   toast(ico('clean'),'已预勾选 '+valid.length+' 条（'+humanSize(bytes)+'）——到「清理勾选的」一键执行，先进废纸篓');
 }
 
-/* 台账：核心 actions 真记录 */
+/* 操作记录：助手 actions 真记录 */
 var logBusy=false;
 async function loadKeepLog(){
   if(!window.steward||!window.steward.invoke||logBusy)return;
@@ -2570,7 +2580,7 @@ async function loadKeepLog(){
     const r=await window.steward.invoke('core:actions');
     const box=document.getElementById('keepLog'),tag=document.getElementById('keepLogTag');
     if(!box)return;
-    if(!r||!r.ok){box.innerHTML=rowHtml(ico('warn'),'读不到台账',readFailLine(r&&r.error),'');if(tag)tag.textContent='读不到';return}
+    if(!r||!r.ok){box.innerHTML=rowHtml(ico('warn'),'读不到操作记录',readFailLine(r&&r.error),'');if(tag)tag.textContent='读不到';return}
     const recs=((r.data&&r.data.records)||[]).slice().reverse();
     if(tag)tag.textContent=recs.length?('共 '+recs.length+' 笔'):'还没有记录';
     if(!recs.length){box.innerHTML=rowHtml(ico('scroll'),'还没有动作记录','这台机器上管家还没动过系统项。',''); return}
@@ -2618,16 +2628,16 @@ async function toggleAgent(sw){
   sw.dataset.busy='1';
   try{
     const r=await window.steward.invoke('core:agent',{on:on});
-    if(r&&r.ok){sw.classList.toggle('on',on);toast(ico('check'),on?'已装成登录即起的常驻核心':'已卸载常驻核心，登录不会再起')}
-    else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
+    if(r&&r.ok){sw.classList.toggle('on',on);toast(ico('check'),on?'已装成登录即起的常驻助手':'已卸载常驻助手，登录不会再起')}
+    else toast(ico('warn'),'没办成：'+String((r&&r.error)||'没有查到').slice(0,80));
   }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   finally{delete sw.dataset.busy}
 }
 function askAxFromSettings(){menuAllowAx()}
 
-/* ---------- 远程助手（局域网服务；逻辑全在核心，页面只复述 remote status --json 的回读） ---------- */
+/* ---------- 远程助手（局域网服务；逻辑全在助手，页面只复述 remote status --json 的核对） ---------- */
 var rmBusy=false;
-var rmWasRunning=null; // 上一轮回读的服务状态：用于抓「连错 5 次自动停服后开关还挂着 on」的假状态
+var rmWasRunning=null; // 上一轮核对的服务状态：用于抓「连错 5 次自动停服后开关还挂着 on」的假状态
 function rmUrl(r){
   if(r&&r.url)return r.url+'/';
   const st=(r&&r.state)||{};
@@ -2641,13 +2651,13 @@ async function remoteInit(){
     r=await window.steward.invoke('remote:state');
     const sw=document.getElementById('rmSw'),box=document.getElementById('rmBox');
     if(sw)sw.classList.toggle('on',!!(r&&r.running));
-    // 开关画什么样以核心回读为准：上一轮还在跑、这一轮没了（连错 5 次自动停服/进程退了），当场说明，不留假开关
-    if(rmWasRunning===true&&r&&!r.running)toast(ico('warn'),'远程服务已经停了'+(r&&r.reason?('（核心原话：'+r.reason+'）'):'（连错 5 次配对码会自动停服）')+'，开关按实际状态收回，手机要再连得重新打开');
+    // 开关画什么样以助手核对结果为准：上一轮还在跑、这一轮没了（连错 5 次自动停服/进程退了），当场说明，不留假开关
+    if(rmWasRunning===true&&r&&!r.running)toast(ico('warn'),'远程服务已经停了'+(r&&r.reason?('（助手原话：'+r.reason+'）'):'（连错 5 次配对码会自动停服）')+'，开关按实际状态收回，手机要再连得重新打开');
     rmWasRunning=!!(r&&r.running);
     if(!r||(r.ok===false)){
-      if(box)box.innerHTML=errBox('nodata','远程服务状态读不到',(r&&r.reason)?('核心答不上来：'+esc(r.reason)+'。开关没动，下一轮轮询再试。'):'主进程答不上来。开关没动，下一轮轮询再试。','');
+      if(box)box.innerHTML=errBox('nodata','远程服务状态读不到',(r&&r.reason)?('没有查到：'+esc(r.reason)+'。开关没动，下一轮轮询再试。'):'主进程答不上来。开关没动，下一轮轮询再试。','');
     }else if(!r.running){
-      if(box)box.innerHTML='<div class="hint">现在是关着的'+(r.reason?('（核心原话：'+esc(r.reason)+'）'):'')+'。打开上面的开关，这里就会显示手机该输的地址和配对码。</div>';
+      if(box)box.innerHTML='<div class="hint">现在是关着的'+(r.reason?('（助手原话：'+esc(r.reason)+'）'):'')+'。打开上面的开关，这里就会显示手机该输的地址和配对码。</div>';
     }else{
       const st=r.state||{};
       const addrs=(r.addrs&&r.addrs.length)?r.addrs:[];
@@ -2659,7 +2669,7 @@ async function remoteInit(){
         +'<div class="hint" style="margin-top:8px">'
         +((addrs.length>1)?('别的网卡地址：'+addrs.slice(1,4).map(esc).join('、')+'（端口同上） · '):'')
         +(st.pid?('服务 pid '+st.pid+' · '):'')+'开于 '+esc(String(st.startedAt||'').slice(5,16).replace('T',' ')||'读不到')
-        +'</div><div class="hint">已配对会话的清单核心 remote status 里没有这一格，这里不编；手机上的每个动作都落核心台账，在下面「审计」子页可查。</div></div>';
+        +'</div><div class="hint">已配对会话的清单助手 remote status 里没有这一格，这里不编；手机上的每个动作都落助手操作记录，在下面「审计」子页可查。</div></div>';
       if(box)box.innerHTML=html;
     }
   }catch(e){
@@ -2669,13 +2679,13 @@ async function remoteInit(){
   }finally{rmBusy=false}
   paintRmDev(r);
 }
-/* 远程 · 设备卡：只按核心 remote status --json 回读画（在不在跑、监听哪、开多久）；
- * 已配对会话清单核心状态里没有，这里不编——连没连上以手机页为准，动作记录看「审计」子页。 */
+/* 远程 · 设备卡：只按助手 remote status --json 核对画（在不在跑、监听哪、开多久）；
+ * 已配对会话清单助手状态里没有，这里不编——连没连上以手机页为准，动作记录看「审计」子页。 */
 function paintRmDev(r){
   const box=document.getElementById('rmDev');if(!box)return;
   const tag=document.getElementById('rmDevTag');
   if(!r||(r.ok===false)){
-    box.innerHTML=errBox('nodata','远程服务状态读不到',(r&&r.reason)?esc(r.reason):'核心答不上来，开关状态以「配对」子页的回读为准。','');
+    box.innerHTML=errBox('nodata','远程服务状态读不到',(r&&r.reason)?esc(r.reason):'没有查到，开关状态以「配对」子页的核对结果为准。','');
     if(tag){tag.textContent='读不到';tag.className='badge alarm'}
     return;
   }
@@ -2687,10 +2697,11 @@ function paintRmDev(r){
   const st=r.state||{};
   if(tag){tag.textContent='在跑 · pid '+(st.pid||'?');tag.className='badge ok'}
   box.innerHTML='<div class="setrow"><div><b>服务在跑</b><p>监听 '+esc(rmUrl(r))+' · 开于 '+esc(String(st.startedAt||'').slice(5,16).replace('T',' ')||'读不到')+'</p></div><span class="badge ok">在跑</span></div>'
-    +'<div class="setrow"><div><b>已配对会话</b><p>核心 remote status 里没有会话清单这一格——连了几台这里不编；手机连上后做的每个动作都落台账，「审计」子页可查。</p></div><span class="risk mute">不编</span></div>'
-    +'<div class="trunc">3 秒轮询核心回读 · 口径来自 steward remote status --json（docs/design/remote-IPC-契约.md）</div>';
+    +'<div class="setrow"><div><b>已配对会话</b><p>助手 remote status 里没有会话清单这一格——连了几台这里不编；手机连上后做的每个动作都落操作记录，「审计」子页可查。</p></div><span class="risk mute">不编</span></div>'
+    +'<div class="trunc">3 秒轮询助手核对 · 口径来自 steward remote status --json（docs/design/remote-IPC-契约.md）</div>';
+  paintHomeGrid();
 }
-/* 状态轮询：远程页开着时每 3 秒回读一次，服务被停（连错 5 次）开关不装作还开着 */
+/* 状态轮询：远程页开着时每 3 秒核对一次，服务被停（连错 5 次）开关不装作还开着 */
 setInterval(()=>{
   if(document.hidden)return;
   const pg=document.getElementById('p-remote');
@@ -2703,9 +2714,9 @@ async function toggleRemote(sw){
     sw.dataset.busy='1';
     try{
       const r=await window.steward.invoke(on?'remote:start':'remote:stop');
-      // 判词只来自核心回读：start/stop 都回 §1.2 的状态 JSON，成没成以 running 是否到位为准
-      if(r&&r.running===on){sw.classList.toggle('on',on);toast(ico('check'),on?'核心把局域网服务起好了，手机按上面的地址连':'已关掉，所有手机立刻断开');}
-      else toast(ico('warn'),'没办成：'+String((r&&r.reason)||'核心答不上来').slice(0,80));
+      // 结论只来自实测核对：start/stop 都回 §1.2 的状态 JSON，成没成以 running 是否到位为准
+      if(r&&r.running===on){sw.classList.toggle('on',on);toast(ico('check'),on?'助手把局域网服务起好了，手机按上面的地址连':'已关掉，所有手机立刻断开');}
+      else toast(ico('warn'),'没办成：'+String((r&&r.reason)||'没有查到').slice(0,80));
     }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
     finally{delete sw.dataset.busy;remoteInit()}
   };
@@ -2728,9 +2739,9 @@ document.getElementById('rmFix')&&(document.getElementById('rmFix').onclick=asyn
 });
 
 /* ============================================================
- * 桌面与窗口（核心 windows：只读一趟，只看不动）
- * 判定全部在核心算好（Finding 的 status/value/fix），界面只复述；
- * 读不到的写「读不到」并带核心的原因（缺屏幕录制权限就是这么报的）。
+ * 桌面与窗口（助手 windows：只读一趟，只看不动）
+ * 判定全部在助手算好（Finding 的 status/value/fix），界面只复述；
+ * 读不到的写「读不到」并带助手的原因（缺屏幕录制权限就是这么报的）。
  * ============================================================ */
 var winSt={data:null,loaded:false,busy:false};
 async function loadWindows(){
@@ -2745,7 +2756,7 @@ async function loadWindows(){
       document.getElementById('winList').innerHTML=rowHtml(ico('warn'),'读不到窗口盘点',readFailLine(r&&r.error),'');
       ['winOff','winGhost','winDisp'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='读不到';el.style.color='var(--faint)'}});
       document.getElementById('winTag').className='badge alarm';
-      document.getElementById('winTag').textContent='核心答不上来';
+      document.getElementById('winTag').textContent='没有查到';
       return;
     }
     winSt.data=r.data;winSt.loaded=true;paintWindows();
@@ -2774,7 +2785,7 @@ function paintWindows(){
     else{dv.textContent='读不到';dv.style.color='var(--faint)'}
   }
   document.getElementById('winDispN').textContent=d.displayKnown
-    ?(d.displays||[]).map(x=>x.name).join('；')||'核心没给屏的名字'
+    ?(d.displays||[]).map(x=>x.name).join('；')||'没拿到屏的名字'
     :'显示器清单这一路没读到（无头跑或远程会话会这样）';
 
   const tag=document.getElementById('winTag');
@@ -2788,7 +2799,7 @@ function paintWindows(){
       +'<p>'+esc(x.value||'')+'</p>'
       +(x.fix?'<div class="what">怎么说：'+esc(x.fix)+'</div>':'')
       +'<div class="what">出处：'+esc(x.source||'—')+'</div></div></div>';
-  }).join('')||rowHtml('—','这一趟没有条目','核心没给判据。','');
+  }).join('')||rowHtml('—','这一趟没有条目','没拿到判据。','');
 
   const appsRows=d.apps||[];
   document.getElementById('winAppTag').textContent=appsRows.length?('窗最多的在前 · 共 '+appsRows.length+' 家'):'这一趟没读到分组';
@@ -2824,15 +2835,16 @@ function paintWindows(){
   if(dl){
     if(d.displayKnown&&(d.displays||[]).length){
       dl.innerHTML=(d.displays||[]).map(x=>'<div class="setrow"><div><b>'+esc(x.name||'(没名字)')+'</b><p>'+
-        esc((x.main?'主屏 · ':'')+((x.bounds&&x.bounds.w&&x.bounds.h)?(x.bounds.w+' × '+x.bounds.h):'尺寸这一路核心没给字段，这里不猜'))+'</p></div>'+
+        esc((x.main?'主屏 · ':'')+((x.bounds&&x.bounds.w&&x.bounds.h)?(x.bounds.w+' × '+x.bounds.h):'尺寸这一路没拿到字段，这里不猜'))+'</p></div>'+
         '<span class="risk '+(x.main?'safe':'mute')+'">'+(x.main?'主屏':'显示器')+'</span></div>').join('')
         +'<div class="hint">出处 <span class="mono">CGDisplay bounds</span>。屏外窗多半是副屏拔掉后遗落的——把窗拖回主屏即可。</div>';
     }else{
-      dl.innerHTML=errBox('nodata','显示器清单读不到','核心没读到显示器列表（无头跑或远程会话会这样）'+(d.displayErr?('：'+esc(d.displayErr)):''),'');
+      dl.innerHTML=errBox('nodata','显示器清单读不到','助手没读到显示器列表（无头跑或远程会话会这样）'+(d.displayErr?('：'+esc(d.displayErr)):''),'');
     }
   }
-  document.getElementById('winLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
+  document.getElementById('winLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
   markFresh();
+  paintHomeGrid();
 }
 document.getElementById('winRescan')&&(document.getElementById('winRescan').onclick=()=>loadWindows());
 
@@ -2861,8 +2873,73 @@ document.getElementById('winRescan')&&(document.getElementById('winRescan').oncl
   }catch(_){}
 })();
 
+/* ============================================================
+ * 360 式管家首页（2026-12-05）：大圆钮「一键体检」+ 状态环 +
+ * 功能宫格（每格一行真实数据摘要，读不到如实写）+ 底部工具 dock。
+ * 结论与数字只来自实测；不新增 IPC，dock 徽标沿用已有 badges:update 通道。
+ * ============================================================ */
+var RM_LAST=null; /* 远程服务上一轮核对（底栏轮询缓存，宫格摘要复用） */
+function updateHero(ck){
+  const line=document.getElementById('bhLine'),sub=document.getElementById('bhSub'),ring=document.getElementById('bhRing');
+  if(!line||!ring)return;
+  if(!ck||!ck.ok){
+    ring.className='bh-ring mute';
+    line.textContent='体检没读到';
+    sub.textContent=String((ck&&ck.error)||'没有查到').slice(0,60)+'——读不到不等于没问题，可以再试一次。';
+    return;
+  }
+  const items=(ck.data&&ck.data.items)||[];
+  const bad=items.filter(i=>i.status==='warn'||i.status==='alarm');
+  const unread=items.filter(i=>i.status==='unread').length;
+  if(bad.length){
+    ring.className='bh-ring warn';
+    line.textContent='发现 '+bad.length+' 件要处理的事';
+    sub.textContent=bad.slice(0,2).map(i=>i.title).join('、')+(bad.length>2?' 等':'')+'。点大圆钮重新体检，或在下面待办里勾选处理。';
+  }else{
+    ring.className='bh-ring ok';
+    line.textContent='这台电脑状态不错';
+    sub.textContent='能判的 '+items.filter(i=>i.status==='ok').length+' 项都正常'+(unread?('，另有 '+unread+' 项没读到'):'')+'。';
+  }
+}
+function dockBoost(){
+  confirmAct('内存加速','释放残留程序占用的内存，立刻松快。不动您正在用的软件。','boost','开始加速');
+}
+/* 宫格摘要：只复述各页状态对象已有的实测；没读过就写「还没读过」，绝不印 0 */
+function paintHomeGrid(){
+  const set=(id,t)=>{const el=document.getElementById(id);if(el)el.textContent=t};
+  const cd=checkCache.data&&checkCache.data.ok?checkCache.data.data:null;
+  if(cd){const items=cd.items||[];
+    const bad=items.filter(i=>i.status==='warn'||i.status==='alarm').length;
+    set('fgCheckup',bad?(bad+' 件要处理'):'都正常');}
+  set('fgClean',(disk.loaded&&disk.data&&disk.data.hasScan)?('可清理约 '+gbText(disk.data.reclaimBytes)+' GB'):'还没扫过');
+  set('fgApps',(apps.loaded&&apps.data)?('已装 '+((apps.data.apps)||[]).length+' 个'):'还没扫过');
+  set('fgNet',(netSt.loaded&&netSt.data&&netSt.data.conns)?(((netSt.data.conns.rows)||[]).length+' 条连接'):'还没读过');
+  if(sec.loaded&&sec.data){
+    const w=(sec.data.items||[]).filter(i=>i.status==='warn'||i.status==='alarm').length;
+    set('fgGuard',w?('发现 '+w+' 处要看一眼'):'五道防线都正常');
+  }else set('fgGuard','还没盘过');
+  if(winSt.loaded&&winSt.data){
+    const off=winSt.data.offscreen;
+    set('fgWin',off==null?'读不到':(off>0?(off+' 扇屏外窗'):'窗口都正常'));
+  }else set('fgWin','还没读过');
+  set('fgRemote',RM_LAST===true?'手机可以连':RM_LAST===false?'没开':'还没读');
+  if(mv.loaded&&mv.data){
+    const n=(mv.data.candidates||[]).filter(x=>x.movable==='可以'&&x.measured).length;
+    set('fgMove',n?('可搬 '+n+' 项'):'没有可搬的大头');
+  }else set('fgMove','还没盘过');
+}
+/* 大圆钮 / 一键加速 / dock 的接线（动作全部走既有确认流与真实 IPC） */
+(function(){
+  const s=document.getElementById('bhScan');
+  if(s)s.addEventListener('click',()=>runCheck());
+  const b=document.getElementById('bhBoost');
+  if(b)b.addEventListener('click',dockBoost);
+  const d=document.getElementById('dockBoost');
+  if(d)d.addEventListener('click',dockBoost);
+})();
+
 /* ---------- 底栏：只写真读数（连了几台手机 / 几件要看一眼） ---------- */
-/* ===== 管家状态条（原生壳 §4）：判词只来自核心体检；条数与 Dock 徽标、窗口标题同步。
+/* ===== 管家状态条（原生壳 §4）：结论只来自实测体检；条数与 Dock 徽标、窗口标题同步。
  *  · 有事=金点+一句话+「去处理」（跳第一个待处理项的模块子页，同一条动线）
  *  · 没事=绿点+「都看着呢 · 上次体检 …」
  *  · 读不到=灰空心点+原因+「重试」，绝不印 0、绝不折算正常 */
@@ -2874,10 +2951,12 @@ function syncBadge(n){
 }
 function updateStrip(ck){
   const dot=document.getElementById('stripDot'),txt=document.getElementById('stripText'),go=document.getElementById('stripGo');
+  updateHero(ck); /* 首页大圆钮与状态环吃同一份助手体检结果 */
+  paintHomeGrid();
   if(!dot||!txt)return;
   if(!ck||!ck.ok){
     dot.className='dot mute';
-    txt.textContent='体检没读到（'+String((ck&&ck.error)||'核心答不上来').slice(0,60)+'）——读不到不是没问题';
+    txt.textContent='体检没读到（'+String((ck&&ck.error)||'没有查到').slice(0,60)+'）——读不到不是没问题';
     if(go){go.style.display='';go.textContent='重试';go.onclick=()=>{if(typeof runCheck==='function')runCheck()}}
     syncBadge(0);
     return;
@@ -2906,6 +2985,7 @@ async function paintStatusBar(){
   const dev=document.getElementById('sbDevice'),todo=document.getElementById('sbTodo');
   try{
     const r=await window.steward.invoke('remote:state');
+    RM_LAST=!!(r&&r.running);
     if(dev){
       if(r&&r.running){dev.innerHTML='<span class="mini-dot" style="background:var(--ok)"></span>远程助手开着（连错 5 次码会自动停）';}
       else{dev.innerHTML='<span class="mini-dot" style="background:var(--faint)"></span>远程没开';}
@@ -2918,7 +2998,7 @@ async function paintStatusBar(){
         const items=(c.data&&c.data.items)||[];
         const n=items.filter(i=>i.status==='warn'||i.status==='alarm').length;
         todo.innerHTML='<span class="mini-dot" style="background:var(--'+(n?'warn':'ok')+')"></span>'+n+' 件待办';
-        /* 采样池：每轮体检回读的真实「要处理」计数进点列（供今日瓦片 sparkline） */
+        /* 记录池：每轮体检核对的真实「要处理」计数进点列（供今日瓦片 sparkline） */
         SAMP.ck.push({t:Date.now(),v:n});if(SAMP.ck.length>SAMP.MAX)SAMP.ck.shift();
         paintHomeSparks();
       }else{todo.innerHTML='<span class="mini-dot" style="background:var(--faint)"></span>体检读不到'}
@@ -3013,8 +3093,8 @@ const INSPECTOR_ACTS={
       '移到废纸篓',true,async()=>{
         try{
           const r=await window.steward.invoke('core:appsUninstall',[a.path]);
-          if(r&&r.ok){toast(ico('check'),'已移到废纸篓（回读验成）· 台账已记录');loadApps();}
-          else toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
+          if(r&&r.ok){toast(ico('check'),'已移到废纸篓（核对验成）· 已记入操作记录');loadApps();}
+          else toast(ico('warn'),'没动成：'+((r&&r.error)||'没办成'));
         }catch(e){toast(ico('warn'),'没动成：'+String(e&&e.message||e))}
       });
   },
@@ -3033,7 +3113,7 @@ const INSPECTOR_ACTS={
   'store.upgrade':(a)=>{hideInspector();storeUpgrade(a.name,a.kind);},
   'clean.preview':(a)=>{
     const paths=(a.paths||[]).map(p=>'<div style="font-size:12px;margin:2px 0">'+esc(p)+'</div>').join('');
-    preview(a.title+' · 实际位置',paths||'（核心没给路径）');
+    preview(a.title+' · 实际位置',paths||'（没拿到路径）');
   }
 };
 
@@ -3058,13 +3138,13 @@ const RESCAN={
 };
 function rescanCurrent(){
   const f=RESCAN[S.group]||RESCAN.today;
-  if(f){f();toast(ico('refresh'),'正在重读这一组（数字以核心下一趟回读为准）…');}
+  if(f){f();toast(ico('refresh'),'正在重读这一组（数字以助手下一趟核对结果为准）…');}
 }
 
 /* ============================================================
- * M2 组件层：统一错误态 / 新鲜度 / 台账前置条 / 长任务任务条 /
+ * M2 组件层：统一错误态 / 新鲜度 / 操作记录前置条 / 长任务任务条 /
  * 长辈档弹窗 / 微信专项 / 远程审计与设备卡 / unitVal 数值排序。
- * 铁律不变：判词只来自核心 JSON；读不到写读不到，不印 0。
+ * 铁律不变：结论只来自实测 JSON；读不到写读不到，不印 0。
  * ============================================================ */
 /* 三口径统一错误态：nodata 读不到（缺什么+去哪补）/ blocked 被掐（单路塌不带走整趟）/ empty 空（不印 0） */
 function errBox(kind,title,text,actHtml){
@@ -3079,7 +3159,7 @@ function unitVal(v){
   const u={b:1,kb:1024,mb:1024*1024,gb:1024**3,tb:1024**4}[m[2].toLowerCase()];
   return parseFloat(m[1].replace(/,/g,''))*u;
 }
-/* 新鲜度：任何一路核心回读成功就 markFresh；底栏走秒标注，>30 分钟转琥珀 */
+/* 新鲜度：任何一路助手核对成功就 markFresh；底栏走秒标注，>30 分钟转琥珀 */
 const FRESH={at:0};
 function markFresh(){FRESH.at=Date.now();tickFresh();}
 function tickFresh(){
@@ -3093,7 +3173,7 @@ function tickFresh(){
   el.className='fresh'+(t>1800?' stale':'');
 }
 setInterval(()=>{if(!document.hidden)tickFresh()},1000);
-/* 台账前置条：今日 / 远程·审计 / 运行·台账三处共用同一份核心 actions */
+/* 操作记录前置条：今日 / 远程·审计 / 运行·操作记录三处共用同一份助手 actions */
 let ledgerBusy=false,ledgerCache=null,ledgerAt=0;
 async function getActions(force){
   if(!force&&ledgerCache&&Date.now()-ledgerAt<15000)return ledgerCache;
@@ -3118,7 +3198,7 @@ function renderLedger(recs,box,tag,limit){
     return '<div class="lrow"><span class="lt">'+esc(when||'—')+'</span>'+
       '<span class="lw">'+esc(x.capability||'动作')+' · '+esc((x.intent||'').slice(0,110))+'</span>'+
       '<span class="lsrc">'+esc(x.capability||'')+'</span>'+
-      '<span class="lundo">'+(x.verified===false?ico('warn')+' 没验成':ico('undo')+' 台账可查')+'</span></div>';
+      '<span class="lundo">'+(x.verified===false?ico('warn')+' 没验成':ico('undo')+' 操作记录可查')+'</span></div>';
   }).join('')+'</div>';
 }
 async function loadHomeLedger(){
@@ -3133,11 +3213,11 @@ async function loadRmAudit(){
   const recs=((r&&r.ok&&r.data&&r.data.records)||[]).slice().reverse();
   renderLedger(recs,document.getElementById('rmAudit'),document.getElementById('rmAuditTag'),12);
   const box=document.getElementById('rmAudit');
-  if(box&&recs.length)box.innerHTML+='<div class="hint" style="margin-top:8px">远程动作与本地动作混编在同一条核心台账里；远程来源的标注以核心记录字段为准，核心没标远程来源的这里不替它标。</div>';
+  if(box&&recs.length)box.innerHTML+='<div class="hint" style="margin-top:8px">远程动作与本地动作混编在同一条助手操作记录里；远程来源的标注以助手记录字段为准，助手没标远程来源的这里不替它标。</div>';
 }
-/* 长任务任务条：进度条走不定态动画（核心不给逐条进度，界面绝不编造百分比）+
- * 已用时走秒 + 心跳文案 + 取消（真杀那一类核心子进程，取消＝没动任何数据不记台账） */
-const HB_POOL=['还在数，核心在跑…','在按白名单逐条核对…','快了，正在回读验证…','还在跑，没卡住…'];
+/* 长任务任务条：进度条走不实际状态动画（助手不给逐条进度，界面绝不编造百分比）+
+ * 已用时走秒 + 心跳文案 + 取消（真杀那一类助手子进程，取消＝没动任何数据不记入操作记录） */
+const HB_POOL=['还在数，助手在跑…','在按安全清单逐条核对…','快了，正在核对验证…','还在跑，没卡住…'];
 let task=null;
 function runLongTask(kind,name,fn,hb){
   if(task)return Promise.reject(new Error('已有一个长任务在跑'));
@@ -3160,7 +3240,7 @@ function runLongTask(kind,name,fn,hb){
   };
   document.getElementById('tbCancel').onclick=async()=>{
     try{await window.steward.invoke('core:cancel',kind)}catch(_){/* 杀不掉也让 promise 自己收场 */}
-    finish('已取消——没动任何数据，台账不会记未发生的动作',ico('ban'));
+    finish('已取消——没动任何数据，操作记录不会记未发生的动作',ico('ban'));
   };
   return Promise.resolve().then(fn).then(r=>{
     finish(null);return r;
@@ -3192,12 +3272,12 @@ function confirmElder(title,line,fateHtml,okText,detail,onOk){
   ok.onclick=()=>{box.classList.remove('elder');closeModal();if(onOk)onOk();};
   openModalFx();
 }
-/* 微信/QQ 专项：只从核心编目里按路径归出相关条目，编目里没有就明说没有，绝不编数 */
+/* 微信/QQ 专项：只从助手清理清单里按路径归出相关条目，清理清单里没有就明说没有，绝不编数 */
 function wechatHits(d){
   const RE=/wechat|weixin|微信|\/QQ\/|tencent.*QQ|com\.tencent\.xinWeChat/i;
   return (d.entries||[]).filter(e=>RE.test(String(e.name||''))||((e.paths||[]).some(p=>RE.test(String(p)))));
 }
-/* 首页「微信 / QQ 清理」场景卡：编目量到了才出现（没量到不占版面、不印 0），点开直达专项子页 */
+/* 首页「微信 / QQ 清理」场景卡：清单量到了才出现（没量到不占版面、不印 0），点开直达专项子页 */
 function syncHomeWechat(d){
   const card=document.getElementById('sceneWechat');
   if(!card)return;
@@ -3206,7 +3286,7 @@ function syncHomeWechat(d){
   const bytes=hits.reduce((s,e)=>s+(e.measured?e.bytes:0),0);
   card.style.display='';
   const n=document.getElementById('sceneWechatN');
-  if(n)n.textContent='编目量到 '+hits.length+' 条微信/QQ 条目'+(bytes>0?(' · 共 '+humanSize(bytes)):('（部分读不到体积）'))+'，点开专项逐条看。';
+  if(n)n.textContent='清单量到 '+hits.length+' 条微信/QQ 条目'+(bytes>0?(' · 共 '+humanSize(bytes)):('（部分读不到体积）'))+'，点开专项逐条看。';
 }
 function renderWechat(d){
   const box=document.getElementById('wxList');if(!box)return;
@@ -3215,15 +3295,15 @@ function renderWechat(d){
   const hits=wechatHits(d);
   const tag=document.getElementById('wxTag');
   if(tag){
-    tag.textContent=d.hasScan?(hits.length?(hits.length+' 条相关编目'):'编目里没有微信/QQ 相关条目'):'还没扫过编目';
+    tag.textContent=d.hasScan?(hits.length?(hits.length+' 条相关清理清单'):'清理清单里没有微信/QQ 相关条目'):'还没扫过清理清单';
     tag.className='badge '+(d.hasScan?(hits.length?'ok':'mute'):'warn');
   }
   if(!d.hasScan){
-    box.innerHTML=errBox('nodata','编目还没扫','先到「空间地图」按一次「重新扫描」，核心量完这里才有数——没量过就报数是假的。','<button class="btn btn-gan btn-sm" onclick="go(\'storage\',\'map\')">去空间地图</button>');
+    box.innerHTML=errBox('nodata','清理清单还没扫','先到「空间地图」按一次「重新扫描」，助手量完这里才有数——没量过就报数是假的。','<button class="btn btn-gan btn-sm" onclick="go(\'storage\',\'map\')">去空间地图</button>');
     return;
   }
   if(!hits.length){
-    box.innerHTML=errBox('empty','编目里没有微信 / QQ 相关条目','这一趟的编目里没有落在微信/QQ 目录下的条目——空着是好事，不印 0。','');
+    box.innerHTML=errBox('empty','清理清单里没有微信 / QQ 相关条目','这一趟的清理清单里没有落在微信/QQ 目录下的条目——空着是好事，不印 0。','');
     return;
   }
   const trashKeys=hits.filter(e=>e.reclaim==='trash'&&e.measured&&e.bytes>0).map(e=>e.key);
@@ -3238,21 +3318,21 @@ function renderWechat(d){
       {icon:ico('message'),title:e.name,badge:risk[1],tone:risk[0]==='safe'?'ok':risk[0]==='danger'?'alarm':'mute',
         rows:[{k:'处置',v:risk[1]},{k:'体积',v:e.measured?humanSize(e.bytes):'读不到'},
           {k:'说明',v:esc(e.why||'—'),wide:1},
-          {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（核心没给路径）',wide:1}],
+          {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（没拿到路径）',wide:1}],
         actions:canGo?[{label:'勾选这条去清理',act:'clean.goto',arg:{keys:[e.key]}}]:[]});
   }).join('')
-  +(trashKeys.length?('<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="btn btn-xi" id="wxGoClean">把能清的 '+trashKeys.length+' 条预勾选并去清理</button><span style="font-size:12px;color:var(--muted)">只勾核心判过「可清」的条目；聊天记录数据库不在任何清理范围，动手前仍会确认。</span></div>'):'')
-  +'<div class="trunc">出处 <span class="mono">du（白名单编目，按路径归出微信/QQ 相关条）</span> · 共 '+hits.length+' 条 · 聊天记录数据库不在任何清理范围内</div>';
+  +(trashKeys.length?('<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="btn btn-xi" id="wxGoClean">把能清的 '+trashKeys.length+' 条预勾选并去清理</button><span style="font-size:12px;color:var(--muted)">只勾助手判过「可清」的条目；聊天记录数据库不在任何清理范围，动手前仍会确认。</span></div>'):'')
+  +'<div class="trunc">出处 <span class="mono">du（安全清单扫描，按路径归出微信/QQ 相关条）</span> · 共 '+hits.length+' 条 · 聊天记录数据库不在任何清理范围内</div>';
   box.querySelectorAll('[data-wxpick]').forEach(b=>b.addEventListener('click',()=>cleanPickGo([b.dataset.wxpick])));
   const goBtn=document.getElementById('wxGoClean');
   if(goBtn)goBtn.addEventListener('click',()=>cleanPickGo(trashKeys));
 }
 
 /* ============================================================
- * v2.0 界面高级化：图标助手 / 可视化 / 数字滚动 / 采样池 /
+ * v2.0 界面高级化：图标助手 / 可视化 / 数字滚动 / 记录池 /
  * ⌘K 命令面板 / 行右键菜单 / 出处复制反馈。
  * 铁律不变：图与线只吃逐次实测的真实读数；点不够或读不到就不画，
- * 绝不拿插值或假数据撑图面。出处一律标注「每 15s 一采的界面采样」。
+ * 绝不拿插值或假数据撑图面。出处一律标注「每 15s 一采的界面记录」。
  * ============================================================ */
 
 /* —— 图标助手：ico(name) → 内联 sprite 引用（stroke 1.6 / currentColor） —— */
@@ -3325,7 +3405,7 @@ function spark2SVG(a,b,o){
     +(db?'<path d="'+db+'" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>':'')
     +dot(A,'var(--xi)')+dot(B,'var(--muted)')+'</svg>';
 }
-/* 环形图：真实编目条目占比；value<=0 不进图 */
+/* 环形图：真实清理清单条目占比；value<=0 不进图 */
 function donutSVG(items,o){
   o=o||{};
   const segs=(items||[]).filter(x=>x.value>0);
@@ -3342,7 +3422,7 @@ function donutSVG(items,o){
   }).join('');
   return '<svg viewBox="0 0 '+S+' '+S+'" style="width:'+(2*R+16)+'px;height:'+(2*R+16)+'px">'+arc+'</svg>';
 }
-/* 存储环形图：core:disk 编目实测条目，unmeasured 不计入并如实旁注 */
+/* 存储环形图：core:disk 清理清单实测条目，unmeasured 不计入并如实旁注 */
 function paintDiskDonut(d){
   const box=document.getElementById('stgViz');if(!box)return;
   const entries=(d.entries||[]).filter(e=>e.measured&&e.bytes>0).sort((a,b)=>b.bytes-a.bytes);
@@ -3359,7 +3439,7 @@ function paintDiskDonut(d){
   const unmeasured=all-entries.length;
   box.style.display='block';
   box.innerHTML='<div class="vizwrap"><div class="viz" style="flex:0 0 auto">'+svg+'</div><div class="donut-legend">'+legend+
-    '<div class="vnote">编目实测 '+entries.length+' 条'+(unmeasured>0?(' · 另有 '+unmeasured+' 条读不到，不进图'):'')+' · 出处：核心 du 白名单编目</div></div></div>';
+    '<div class="vnote">清理清单实测 '+entries.length+' 条'+(unmeasured>0?(' · 另有 '+unmeasured+' 条读不到，不进图'):'')+' · 出处：助手 du 安全清单扫描</div></div></div>';
 }
 /* 体检环形分卡：大环=能判条目的正常占比（rAF 扫入动画），外圈每条判据一盏灯 */
 function ringScore(items){
@@ -3373,7 +3453,7 @@ function ringScore(items){
   const C=42,R=30,SW=9;
   const col=pct>=80?'var(--ok)':pct>=50?'var(--warn)':'var(--alarm)';
   const lamps=(items||[]).map(x=>'<div class="lamp"><i class="'+(x.status||'unread')+'"></i><span>'+esc(x.title||'')+'</span></div>').join('');
-  const note='能判的 '+judged+' 条里 '+c.ok+' 条正常'+(c.warn?(' · '+c.warn+' 条要处理'):'')+(c.alarm?(' · '+c.alarm+' 条要紧'):'')+(c.unread?(' · '+c.unread+' 条读不到'):'')+' · 判词只来自核心';
+  const note='能判的 '+judged+' 条里 '+c.ok+' 条正常'+(c.warn?(' · '+c.warn+' 条要处理'):'')+(c.alarm?(' · '+c.alarm+' 条要紧'):'')+(c.unread?(' · '+c.unread+' 条读不到'):'')+' · 结论只来自实测';
   const draw=p=>{
     const dash=(pct*p);
     box.innerHTML='<div class="ringwrap"><svg viewBox="0 0 '+2*C+' '+2*C+'" style="width:84px;height:84px;flex:0 0 84px">'
@@ -3388,7 +3468,7 @@ function ringScore(items){
   const step=t=>{const k=Math.min(1,(t-t0)/600);draw(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};
   requestAnimationFrame(step);
 }
-/* 网络实时折线：core:stats 的 rxPerSec/txPerSec（核心差值量的真实速率）逐点连线 */
+/* 网络实时折线：core:stats 的 rxPerSec/txPerSec（助手差值量的真实速率）逐点连线 */
 function paintNetFlowLine(){
   const box=document.getElementById('netFlowLine');if(!box)return;
   const rx=SAMP.rx,tx=SAMP.tx;
@@ -3404,10 +3484,10 @@ function paintNetFlowLine(){
     +(path(tx)?'<path d="'+path(tx)+'" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/>':'')
     +(path(rx)?'<path d="'+path(rx)+'" fill="none" stroke="var(--xi)" stroke-width="2" stroke-linejoin="round"/>':'')
     +'</svg><div class="lnote"><b style="color:var(--xi)">下行 '+last(rx)+'</b><b style="color:var(--muted)">上行 '+last(tx)+'</b>'
-    +'<span>核心差值量速率 · 界面每 15s 一采 · '+Math.max(rx.length,tx.length)+' 点 · 只画采到的</span></div>';
+    +'<span>助手差值量速率 · 界面每 15s 一采 · '+Math.max(rx.length,tx.length)+' 点 · 只画采到的</span></div>';
 }
 
-/* —— 采样池：界面每 15 秒问一次核心，攒「逐次实测」点列（会话内，不落盘） —— */
+/* —— 记录池：界面每 15 秒问一次助手，攒「逐次实测」点列（会话内，不落盘） —— */
 const SAMP={cpu:[],mem:[],disk:[],proc:[],ck:[],rx:[],tx:[],MAX:120};
 let sampBusy=false;
 async function sampTick(){
@@ -3507,7 +3587,7 @@ document.getElementById('palBtn').addEventListener('click',palOpen);
 /* —— 右键菜单：任意带检查器数据的行 = 检查器同款动作 + 查看详情 ——
  * 原生壳（2026-12-05）：应用内一律弹主进程的原生菜单（Menu.popup，ipc ctx:open），
  * 主进程只弹菜单不执行动作——选中序号还给渲染层，仍由 INSPECTOR_ACTS 走原有确认流
- * （危险动作的三步确认 Sheet 一点不少）。没有核心的网页预览回落自绘菜单。 */
+ * （危险动作的三步确认 Sheet 一点不少）。没有本机助手的网页预览回落自绘菜单。 */
 function showCtxItems(x,y,items){
   if(window.steward&&window.steward.invoke){
     window.steward.invoke('ctx:open',{items:items.map(it=>({label:it.label})),x:x,y:y})
