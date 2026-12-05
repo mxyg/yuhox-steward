@@ -92,6 +92,8 @@
     <aside class="nav" id="nav">
       <div class="tl-row">
         <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+      </div>
+      <div class="brand-row">
         <span class="brand"><b>昱弘管家</b><small>设备管理助手</small></span>
       </div>
       <div class="nav-scroll">
@@ -149,14 +151,14 @@
           </div>
         </div>
         <div class="func-grid" id="funcGrid">
-          <div class="fg" data-pg="clean" onclick="go('storage','map')"><span class="fg-ic fg-teal"><svg class="isvg"><use href="#i-clean"/></svg></span><b>清理瘦身</b><p id="fgClean">还没扫过</p></div>
-          <div class="fg" data-pg="apps" onclick="go('apps','installed')"><span class="fg-ic fg-blue"><svg class="isvg"><use href="#i-box"/></svg></span><b>软件管理</b><p id="fgApps">还没扫过</p></div>
-          <div class="fg" data-pg="net" onclick="go('net','flow')"><span class="fg-ic fg-cyan"><svg class="isvg"><use href="#i-globe"/></svg></span><b>网络</b><p id="fgNet">还没读过</p></div>
-          <div class="fg" data-pg="guard" onclick="go('guard','lines')"><span class="fg-ic fg-green"><svg class="isvg"><use href="#i-shield"/></svg></span><b>安全防护</b><p id="fgGuard">还没盘过</p></div>
-          <div class="fg" data-pg="windows" onclick="go('desktop','win')"><span class="fg-ic fg-purple"><svg class="isvg"><use href="#i-window"/></svg></span><b>桌面与窗口</b><p id="fgWin">还没读过</p></div>
-          <div class="fg" data-pg="remote" onclick="go('remote','pair')"><span class="fg-ic fg-orange"><svg class="isvg"><use href="#i-phone"/></svg></span><b>远程助手</b><p id="fgRemote">还没读</p></div>
-          <div class="fg" data-pg="checkup" onclick="go('checkup','result')"><span class="fg-ic fg-gold"><svg class="isvg"><use href="#i-pulse"/></svg></span><b>系统体检</b><p id="fgCheckup">还没体检</p></div>
-          <div class="fg" data-pg="move" onclick="go('storage','move')"><span class="fg-ic fg-red"><svg class="isvg"><use href="#i-truck"/></svg></span><b>C 盘搬家</b><p id="fgMove">还没盘过</p></div>
+          <div class="fg" data-pg="clean" onclick="go('storage','map')"><span class="fg-ic"><svg class="isvg"><use href="#i-clean"/></svg></span><b>清理瘦身</b><p id="fgClean">还没扫过</p></div>
+          <div class="fg" data-pg="apps" onclick="go('apps','installed')"><span class="fg-ic"><svg class="isvg"><use href="#i-box"/></svg></span><b>软件管理</b><p id="fgApps">还没扫过</p></div>
+          <div class="fg" data-pg="net" onclick="go('net','flow')"><span class="fg-ic"><svg class="isvg"><use href="#i-globe"/></svg></span><b>网络</b><p id="fgNet">还没读过</p></div>
+          <div class="fg" data-pg="guard" onclick="go('guard','lines')"><span class="fg-ic"><svg class="isvg"><use href="#i-shield"/></svg></span><b>安全防护</b><p id="fgGuard">还没盘过</p></div>
+          <div class="fg" data-pg="windows" onclick="go('desktop','win')"><span class="fg-ic"><svg class="isvg"><use href="#i-window"/></svg></span><b>桌面与窗口</b><p id="fgWin">还没读过</p></div>
+          <div class="fg" data-pg="remote" onclick="go('remote','pair')"><span class="fg-ic"><svg class="isvg"><use href="#i-phone"/></svg></span><b>远程助手</b><p id="fgRemote">还没读</p></div>
+          <div class="fg" data-pg="checkup" onclick="go('checkup','result')"><span class="fg-ic"><svg class="isvg"><use href="#i-pulse"/></svg></span><b>系统体检</b><p id="fgCheckup">还没体检</p></div>
+          <div class="fg" data-pg="move" onclick="go('storage','move')"><span class="fg-ic"><svg class="isvg"><use href="#i-truck"/></svg></span><b>C 盘搬家</b><p id="fgMove">还没盘过</p></div>
         </div>
         <div class="card">
           <h3>本机实况</h3>
@@ -174,7 +176,7 @@
             <div class="scene" onclick="sceneDemo()"><div class="sic"><svg class="isvg"><use href="#i-monitor"/></svg></div><b>要演示了</b><p>屏幕不熄灭（真开系统防休眠），演示完点一下关掉。</p></div>
             <div class="scene" onclick="sceneHang()"><div class="sic"><svg class="isvg"><use href="#i-moon"/></svg></div><b>挂机下载 / 跑任务</b><p>合盖不断网 4 小时，到点自动还原。</p></div>
             <div class="scene" onclick="sceneClean()"><div class="sic"><svg class="isvg"><use href="#i-clean"/></svg></div><b>睡前清理</b><p>点一下就把可清项预勾好，带到空间地图核对，动手前都会先问你。</p></div>
-            <div class="scene" id="sceneWechat" style="display:none" onclick="go('storage','wechat')"><div class="sic" style="color:var(--ok)"><svg class="isvg"><use href="#i-message"/></svg></div><b>微信 / QQ 清理</b><p id="sceneWechatN">清单量到微信/QQ 条目后这里给直达入口。</p></div>
+            <div class="scene" id="sceneWechat" style="display:none" onclick="go('storage','wechat')"><div class="sic"><svg class="isvg"><use href="#i-message"/></svg></div><b>微信 / QQ 清理</b><p id="sceneWechatN">清单量到微信/QQ 条目后这里给直达入口。</p></div>
           </div>
         </div>
         <div class="card">

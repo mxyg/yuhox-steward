@@ -38,12 +38,10 @@ const TB_META={
   remote:['远程','同一 WiFi 下的手机助手；不上云不穿透'],
   settings:['设置','常用设置与权限中心']
 };
-/* ===== 管家风格铺满（2026-12-05 第二批）=====
- * 模块主色制：每页页头强调与主按钮吃本模块主色（与首页宫格 fg-* 同族，
- * 用户从宫格点进哪页，哪页就是那个颜色）；主按钮全部接既有真动作（零新 IPC）；
+/* ===== 管家风格铺满（2026-12-05 第二批；品牌资产修复版）=====
+ * 页头主按钮与强调色统一曦金（品牌唯一强调），不再按模块换色；
+ * 主按钮全部接既有真动作（零新 IPC）；
  * 页头一句摘要只复述已画出的实测，没读到写「还没读到」。 */
-const ACC={today:'gold',run:'gold',procs:'indigo',storage:'teal',apps:'blue',net:'cyan',
-  checkup:'gold',desktop:'purple',hw:'slate',guard:'green',remote:'orange',settings:'neutral'};
 const TB_MAIN={
   run:['zap','一键加速',()=>dockBoost()],
   procs:['zap','一键加速',()=>dockBoost()],
@@ -156,9 +154,7 @@ function goG(groupId,tabId,anchor){
   document.querySelectorAll('.nitem').forEach(e=>e.classList.toggle('on',e.dataset.g===g.id));
   renderTabs();
   applySub(def.sub);
-  /* 模块主色切换：C 盘搬家 tab 用红（宫格同族），其余按组吃模块色 */
-  const mainEl=document.querySelector('.main');
-  if(mainEl)mainEl.dataset.acc=(g.id==='storage'&&def.id==='move')?'red':(ACC[g.id]||'gold');
+  /* 品牌资产修复：强调色统一曦金（CSS 令牌 --acc 已指向 --xi），不再按模块切 data-acc */
   paintTbMain(g.id);
   paintTbStatus();
   const mt=TB_META[g.id];

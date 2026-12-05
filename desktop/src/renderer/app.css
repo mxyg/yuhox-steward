@@ -101,12 +101,18 @@ svg.isvg{width:16px;height:16px;flex:0 0 auto;display:block;
 .nav-scroll{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:0}
 .nav-scroll::-webkit-scrollbar{width:7px}
 .nav-scroll::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
-/* 红绿灯行：40px 拖拽区（原生 hiddenInset 红绿灯浮在这上面） */
-.tl-row{height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;
+/* 红绿灯行：52px 独立空区（原生 hiddenInset 系统红绿灯浮在这上面；
+   侧栏在此区域内不画任何品牌元素，让系统钮独立浮在泛光侧栏上）。
+   自绘示意点只在浏览器预览（非 mac 壳）出现，应用内由 body.mac 隐藏。 */
+.tl-row{height:52px;flex:none;display:flex;align-items:center;gap:8px;padding:0 16px;
   -webkit-app-region:drag}
 .tl{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 1px rgba(0,0,0,.35)}
 .tl.r{background:#FF5F57}.tl.y{background:#FEBC2E}.tl.g{background:#28C840}
-.brand{display:flex;align-items:baseline;gap:7px;color:var(--ink);margin-left:2px}
+body.mac .tl{display:none}
+/* 品牌行：红绿灯空区之下另起一行（CleanMyMac 式），与系统钮不再同行相邻 */
+.brand-row{flex:none;display:flex;align-items:baseline;padding:2px 16px 10px;
+  -webkit-app-region:drag}
+.brand{display:flex;align-items:baseline;gap:7px;color:var(--ink)}
 .brand b{font-size:13px;letter-spacing:.2px;font-weight:600}
 .brand small{font-size:10.5px;color:var(--faint);font-weight:400}
 .side-foot{flex:none;padding:8px 14px;font-size:10.5px;color:var(--faint);
@@ -689,7 +695,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .bh-word{min-width:230px;max-width:330px}
 .bh-line{font-size:21px;font-weight:800;letter-spacing:.3px;color:var(--ink);line-height:1.35}
 .bh-sub{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.6}
-/* 功能宫格：彩色立体图标 + 名称 + 一行真实摘要 */
+/* 功能宫格：品牌曦金渐变图标（与首页大圆钮同一资产语言）+ 名称 + 一行真实摘要 */
 .func-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 .fg{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);
   padding:12px 12px 10px;cursor:pointer;text-align:center;
@@ -699,17 +705,10 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .fg p{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fg-ic{width:44px;height:44px;border-radius:12px;display:inline-flex;
-  align-items:center;justify-content:center;color:#fff;
-  box-shadow:inset 0 2px 3px rgba(255,255,255,.42),inset 0 -4px 8px rgba(0,0,0,.18),0 4px 10px rgba(0,0,0,.12)}
+  align-items:center;justify-content:center;color:#241703;
+  background:linear-gradient(150deg,var(--xi-bright),var(--xi-deep));
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.42),inset 0 -4px 8px rgba(0,0,0,.18),0 4px 10px var(--glow)}
 .fg-ic svg.isvg{width:22px;height:22px;stroke-width:1.8}
-.fg-teal{background:linear-gradient(150deg,#3DBFA0,#1E8E60)}
-.fg-blue{background:linear-gradient(150deg,#5B9Bf0,#2D6FE0)}
-.fg-cyan{background:linear-gradient(150deg,#45B1E0,#2278B5)}
-.fg-green{background:linear-gradient(150deg,#54C06A,#2E9443)}
-.fg-purple{background:linear-gradient(150deg,#9B7BE8,#6D4FC7)}
-.fg-orange{background:linear-gradient(150deg,#F0A15B,#D97E2E)}
-.fg-gold{background:linear-gradient(150deg,var(--xi-bright),var(--xi-deep))}
-.fg-red{background:linear-gradient(150deg,#E97B6E,#C25B4E)}
 /* 底部工具 dock（像 360 底栏，全窗常驻） */
 .dock{flex:0 0 44px;display:flex;align-items:center;gap:2px;padding:0 10px;
   border-top:1px solid var(--line);background:var(--card)}
@@ -724,28 +723,19 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 @media (max-width:860px){.func-grid{grid-template-columns:repeat(2,1fr)}}
 
 /* ============================================================
-   管家风格铺满（2026-12-05 第二批）：除首页外的全部页面 + 侧栏
-   1) 模块主色制：每页页头强调与主按钮吃本模块主色（与首页宫格 fg-* 同族）
+   管家风格铺满（2026-12-05 第二批；2026-12-05 品牌资产修复改版）
+   1) 品牌色唯一强调：页头左缘条/页名/主按钮统一曦金渐变——
+      「模块主色制」彩虹版撤下（老板判词：图标怎么都变了，不是昱弘资产）；
+      彩色只保留给状态语义（正常绿/要紧琥珀/异常红/读不到灰）。
    2) 卡片质感统一：多层阴影 + 内描边 + hover 抬升（与首页同款）
-   3) 侧栏：图标模块色 + 选中态模块色左缘条
    铁律不变：主按钮全部接既有真动作（零新 IPC）；数字仍只来自实测。
    ============================================================ */
 :root{--card-instroke:inset 0 1px 0 rgba(255,255,255,.55)}
 @media (prefers-color-scheme: dark){
   :root{--card-instroke:inset 0 1px 0 rgba(255,255,255,.05)}
 }
-/* —— 模块主色令牌（默认曦金=首页；其余逐页与宫格同族）—— */
-.main{--acc:#C9882A;--acc-b:#D9A441;--acc-soft:rgba(201,136,42,.12);--acc-glow:rgba(201,136,42,.25)}
-.main[data-acc="indigo"]{--acc:#4C63C9;--acc-b:#8296E8;--acc-soft:rgba(76,99,201,.13);--acc-glow:rgba(76,99,201,.28)}
-.main[data-acc="teal"]{--acc:#1E8E60;--acc-b:#3DBFA0;--acc-soft:rgba(30,142,96,.13);--acc-glow:rgba(30,142,96,.25)}
-.main[data-acc="red"]{--acc:#C25B4E;--acc-b:#E97B6E;--acc-soft:rgba(194,91,78,.13);--acc-glow:rgba(194,91,78,.25)}
-.main[data-acc="blue"]{--acc:#2D6FE0;--acc-b:#5B9BF0;--acc-soft:rgba(45,111,224,.13);--acc-glow:rgba(45,111,224,.25)}
-.main[data-acc="cyan"]{--acc:#2278B5;--acc-b:#45B1E0;--acc-soft:rgba(34,120,181,.13);--acc-glow:rgba(34,120,181,.25)}
-.main[data-acc="purple"]{--acc:#6D4FC7;--acc-b:#9B7BE8;--acc-soft:rgba(109,79,199,.13);--acc-glow:rgba(109,79,199,.26)}
-.main[data-acc="slate"]{--acc:#55688A;--acc-b:#7C93BC;--acc-soft:rgba(85,104,138,.14);--acc-glow:rgba(85,104,138,.25)}
-.main[data-acc="green"]{--acc:#2E9443;--acc-b:#54C06A;--acc-soft:rgba(46,148,67,.13);--acc-glow:rgba(46,148,67,.24)}
-.main[data-acc="orange"]{--acc:#D97E2E;--acc-b:#F0A15B;--acc-soft:rgba(217,126,46,.13);--acc-glow:rgba(217,126,46,.26)}
-.main[data-acc="neutral"]{--acc:#5A6270;--acc-b:#8A93A3;--acc-soft:rgba(110,116,128,.13);--acc-glow:rgba(110,116,128,.22)}
+/* —— 品牌强调令牌（全部指向曦金，模块不再各有其色）—— */
+.main{--acc:var(--xi);--acc-b:var(--xi-bright);--acc-soft:var(--sel);--acc-glow:var(--glow)}
 
 /* —— 卡片质感统一（首页同款：多层阴影 + 内描边 + hover 抬升）—— */
 .card,.tile,.scene,.cmd,.todo{
@@ -757,12 +747,12 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
   box-shadow:0 2px 4px rgba(0,0,0,.06),0 14px 32px rgba(0,0,0,.12),var(--card-instroke)}
 @media (prefers-reduced-motion: reduce){.card:hover,.tile:hover,.scene:hover,.cmd:hover,.todo:hover{transform:none}}
 
-/* —— 页头强调：页名吃模块色 + 左缘色条 —— */
+/* —— 页头强调：页名吃品牌曦金 + 左缘曦金色条 —— */
 .tb-title{padding-left:12px;position:relative}
 .tb-title::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3px;border-radius:2px;
   background:linear-gradient(180deg,var(--acc-b),var(--acc));box-shadow:0 0 6px var(--acc-glow)}
 .tb-title b{color:var(--acc-b)}
-/* 模块主按钮（首页大圆钮的同族语言，工具条级大按钮） */
+/* 页头主按钮（品牌主按钮：统一曦金渐变，不再每页一个颜色） */
 .tb-main{font-family:inherit;font-size:12.5px;font-weight:800;color:#fff;border:none;cursor:pointer;
   padding:6px 16px;border-radius:8px;display:inline-flex;align-items:center;gap:7px;
   letter-spacing:.5px;-webkit-app-region:no-drag;
@@ -785,33 +775,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .morebtn:hover{color:var(--acc-b)}
 .strip .go{color:var(--acc-b)}
 
-/* —— 侧栏：图标模块色（与首页宫格同族）+ 选中态模块色左缘条 —— */
+/* —— 侧栏：品牌形制——普通态石墨描边、选中态曦金实底（图标资产=同一套 ico() 描边矢量，
+   颜色不随模块变）；彩色只留给状态语义点 */
 .nitem::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;
   border-radius:0 3px 3px 0;background:transparent;transition:background .15s var(--ease)}
-.nitem{--gacc:var(--xi);--gacc-soft:var(--sel);--gacc-ic:var(--xi)}
-.nitem .ic{color:var(--gacc-ic)}
-.nitem.on{background:var(--gacc-soft);color:var(--gacc)}
-.nitem.on::before{background:var(--gacc)}
-.nitem[data-g="run"]{--gacc:#B47B20;--gacc-soft:rgba(201,136,42,.10);--gacc-ic:#C9882A}
-.nitem[data-g="procs"]{--gacc:#4C63C9;--gacc-soft:rgba(76,99,201,.12);--gacc-ic:#4C63C9}
-.nitem[data-g="storage"]{--gacc:#1E8E60;--gacc-soft:rgba(30,142,96,.12);--gacc-ic:#1E8E60}
-.nitem[data-g="apps"]{--gacc:#2D6FE0;--gacc-soft:rgba(45,111,224,.12);--gacc-ic:#2D6FE0}
-.nitem[data-g="net"]{--gacc:#2278B5;--gacc-soft:rgba(34,120,181,.12);--gacc-ic:#2278B5}
-.nitem[data-g="checkup"]{--gacc:#C9882A;--gacc-soft:var(--sel);--gacc-ic:#C9882A}
-.nitem[data-g="desktop"]{--gacc:#6D4FC7;--gacc-soft:rgba(109,79,199,.12);--gacc-ic:#6D4FC7}
-.nitem[data-g="hw"]{--gacc:#55688A;--gacc-soft:rgba(85,104,138,.14);--gacc-ic:#55688A}
-.nitem[data-g="guard"]{--gacc:#2E9443;--gacc-soft:rgba(46,148,67,.12);--gacc-ic:#2E9443}
-.nitem[data-g="remote"]{--gacc:#D97E2E;--gacc-soft:rgba(217,126,46,.13);--gacc-ic:#D97E2E}
-.nitem[data-g="settings"]{--gacc:#6E6E73;--gacc-soft:rgba(110,110,115,.12);--gacc-ic:#6E6E73}
-@media (prefers-color-scheme: dark){
-  .nitem[data-g="run"],.nitem[data-g="checkup"]{--gacc:#D9A441;--gacc-ic:#D9A441}
-  .nitem[data-g="procs"]{--gacc:#8296E8;--gacc-ic:#8296E8}
-  .nitem[data-g="storage"]{--gacc:#3DBFA0;--gacc-ic:#3DBFA0}
-  .nitem[data-g="apps"]{--gacc:#5B9BF0;--gacc-ic:#5B9BF0}
-  .nitem[data-g="net"]{--gacc:#45B1E0;--gacc-ic:#45B1E0}
-  .nitem[data-g="desktop"]{--gacc:#9B7BE8;--gacc-ic:#9B7BE8}
-  .nitem[data-g="hw"]{--gacc:#7C93BC;--gacc-ic:#7C93BC}
-  .nitem[data-g="guard"]{--gacc:#54C06A;--gacc-ic:#54C06A}
-  .nitem[data-g="remote"]{--gacc:#F0A15B;--gacc-ic:#F0A15B}
-  .nitem[data-g="settings"]{--gacc:#9BA1AC;--gacc-ic:#9BA1AC}
-}
+.nitem .ic{color:var(--muted)}
+.nitem.on{background:var(--sel);color:var(--xi)}
+.nitem.on .ic{color:var(--xi)}
+.nitem.on::before{background:var(--xi)}
