@@ -23,6 +23,21 @@ const PAGE_HOME={home:['today','all'],keep:['run','state'],procs:['procs','activ
   hw:['hw','all'],guard:['guard','lines'],remote:['remote','pair'],settings:['settings','boot']};
 const S={group:'today',tab:{}};
 GROUPS.forEach(g=>{S.tab[g.id]=g.pages[0].id;});
+/* 原生工具条的页名与副题（每页一句，说明「这一页回答什么问题」） */
+const TB_META={
+  today:['今日','这台机器现在怎么样、有哪几件事要你处理'],
+  run:['运行','让它别睡、跑完自己停；每一步回执都照实写在台账里'],
+  procs:['进程','谁在吃资源、谁偷偷常驻、谁该退'],
+  storage:['存储','空间被谁吃了、哪些能安全收回'],
+  apps:['应用','装了什么、卸得干不干净、谁在运行'],
+  net:['网络','谁连进来了、谁在往外走'],
+  checkup:['体检','只按一个键，剩下的我来；判词只来自核心'],
+  desktop:['桌面','窗口、显示器与菜单栏图标'],
+  hw:['硬件','这台机器的配置与健康'],
+  guard:['安全','五道防线与常驻账；只摊开不动手'],
+  remote:['远程','同一 WiFi 下的手机助手；不上云不穿透'],
+  settings:['设置','常用设置与权限中心']
+};
 /* P2#1：业务判定收敛——体检 group→页面路由、CPU/内存阈值，渲染层只留这一处映射表 */
 const CK_ROUTE={B:{g:'procs',t:'agents',n:'去进程 · 启动项'},C:{g:'storage',t:'map',n:'去存储 · 空间地图'}};
 const THRESH={cpuQuiet:30,cpuBusy:70,memEasy:60,memTight:85};
@@ -84,6 +99,9 @@ function goG(groupId,tabId,anchor){
   document.querySelectorAll('.nitem').forEach(e=>e.classList.toggle('on',e.dataset.g===g.id));
   renderTabs();
   applySub(def.sub);
+  const mt=TB_META[g.id];
+  if(mt){const tn=document.getElementById('tbName'),ts=document.getElementById('tbSub');
+    if(tn)tn.textContent=mt[0];if(ts)ts.textContent=mt[1];}
   try{history.replaceState(null,'','#g/'+g.id+'/'+def.id)}catch(_){location.hash='g/'+g.id+'/'+def.id}
   const hook=TAB_HOOKS[g.id+':'+def.id];
   if(hook){try{hook()}catch(_){/* 状态对象还没初始化：各自有自己的入口 */}}
@@ -132,9 +150,6 @@ function flashAnchor(anchor){
 /* 桌面端适配：macOS 用原生红绿灯，标题栏给左侧让位 */
 document.body.classList.add(window.steward&&window.steward.platform==='darwin'?'mac':'other');
 document.addEventListener('keydown',e=>{
-  if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){
-    e.preventDefault();palOpen();return; // ⌘K 命令面板
-  }
   if(pal.open){
     if(e.key==='ArrowDown'){e.preventDefault();pal.cur=Math.min(pal.items.length-1,pal.cur+1);palPaint();return}
     if(e.key==='ArrowUp'){e.preventDefault();pal.cur=Math.max(0,pal.cur-1);palPaint();return}
@@ -519,7 +534,7 @@ function confirmDanger(title,body,kind,okText){confirmAct(title,body,kind,okText
 function closeModal(){document.getElementById('modalOv').style.display='none';}
 document.getElementById('modalOv').addEventListener('click',e=>{if(e.target.id==='modalOv')closeModal()});
 
-/* ===== 右键菜单：统一走文末 showCtxItems（v2.0）===== */
+/* ===== 右键菜单：统一走文末 showCtxItems（原生壳：应用内弹原生 Menu.popup，见 v3 区）===== */
 function hideCtx(){document.getElementById('ctxMenu').style.display='none';}
 
 /* ===== 拖拽：首页瓦片排序 ===== */
@@ -619,6 +634,7 @@ function renderCheck(d){
   document.getElementById('ck-progress').querySelector('.desc').textContent='这一趟实测用时 '+(d.tookMs||0)+' ms。';
   ringScore(items);
   renderCheckDetail(items);
+  updateStrip({ok:true,data:d}); // 状态条与 Dock 徽标同步（判词只来自核心）
 }
 /* 判据明细 + 修复引导：两张子页吃同一份核心 items；明细表可点行开检查器 */
 function renderCheckDetail(items){
@@ -946,6 +962,50 @@ async function toggleBall(sw){
 syncBallSwitch();
 window.steward&&window.steward.on&&window.steward.on('main:nav',p=>{go(p)});
 
+/* ===== 原生壳菜单事件（快捷键全在应用菜单层注册，这里只接动作）=====
+ * ⌘K 命令面板 / ⌥⌘I 检查器 / ⌘R 重读 / ⌘1~0 切组 / ⇧⌘E 导出台账 / ⌘/ 快捷键说明 */
+if(window.steward&&window.steward.on){
+  window.steward.on('cmdk:open',()=>palOpen());
+  window.steward.on('insp:toggle',()=>{
+    const ins=document.getElementById('inspector');
+    if(ins&&ins.classList.contains('open')){hideInspector();return}
+    const row=document.querySelector('.page.on [data-insp]');
+    if(row)row.click();
+  });
+  window.steward.on('rescan:current',()=>{if(typeof rescanCurrent==='function')rescanCurrent()});
+  window.steward.on('nav:goto',idx=>{const g=GROUPS[Number(idx)];if(g)goG(g.id)});
+  window.steward.on('ledger:export',async()=>{
+    if(!window.steward||!window.steward.invoke)return;
+    const r=await getActions(true);
+    const recs=((r&&r.ok&&r.data&&r.data.records)||[]).slice().reverse();
+    if(!recs.length){toast(ico('info'),'台账还没有记录，没东西可导出');return}
+    const lines=['昱弘管家 · 动作台账（导出于 '+new Date().toLocaleString()+'）',''];
+    recs.forEach(x=>{lines.push('- '+(x.at||x.ts||'—')+' · '+(x.capability||'动作')+' · '+(x.intent||'')+(x.verified===false?' · 没验成':' · 已记录'))});
+    lines.push('','出处：核心 actions（原值与回滚方式见「运行 · 台账」）');
+    try{
+      const er=await window.steward.invoke('ledger:export',{json:lines.join('\n')});
+      toast(er&&er.ok?ico('check'):ico('warn'),er&&er.ok?('已导出：'+er.path):('没导出：'+((er&&er.error)||'已取消')));
+    }catch(e){toast(ico('warn'),'没导出：'+String(e&&e.message||e).slice(0,80))}
+  });
+  window.steward.on('help:shortcuts',()=>toast(ico('kbd'),'⌘K 命令面板 · ⌘R 重读本页 · ⌘1~0 切模块 · ⌥⌘I 检查器 · ↑↓ 选行 · ⏎ 详情 · Esc 关闭'));
+}
+
+/* ===== 外观三档（跟随系统/深/浅）：走 nativeTheme.themeSource，
+ * 渲染层 prefers-color-scheme 与窗口底色同源联动，不另算一遍 ===== */
+(function(){
+  const seg=document.getElementById('themeSeg');if(!seg)return;
+  const paint=cur=>seg.querySelectorAll('.durchip').forEach(b=>b.classList.toggle('on',(b.dataset.th||'system')===cur));
+  seg.querySelectorAll('.durchip').forEach(b=>b.addEventListener('click',async()=>{
+    const m=b.dataset.th||'system';
+    if(!window.steward||!window.steward.invoke){paint(m);return}
+    try{const r=await window.steward.invoke('theme:set',m);paint(r&&r.theme||m);}
+    catch(_){paint(m)}
+  }));
+  if(window.steward&&window.steward.invoke){
+    window.steward.invoke('theme:get').then(t=>paint(t&&t.theme||'system')).catch(()=>{});
+  }
+})();
+
 /* ===== 按平台收口界面（唯一口径来自主进程 ui:modules） =====
  * 三条规矩：
  *  1. 平台不成立的模块整块撤掉（侧栏、页面、快捷键一起），苹果没有 C 盘就不摆 C 盘搬家；
@@ -1018,11 +1078,11 @@ async function bootUi(){
       page.appendChild(card);
     }
     if(m.status==='demo'&&!page.querySelector('.demo-banner')){
+      /* 状态条语汇（原生壳 §3）：琥珀点+一句话，不再整条横幅 */
       const b=document.createElement('div');
       b.className='demo-banner';
-      b.style.cssText='margin:2px 0 14px;padding:9px 13px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12px;line-height:1.5';
-      b.textContent='演示内容：这一页部分数字与名单还是示例（标「本机实测」的才是真的），真功能还在接入。别把示例当真账。';
-      const head=page.querySelector('.pg-head');
+      b.textContent='示例数据演示中：标「本机实测」的才是真账，其余当示例看。';
+      const head=page.querySelector('.pg-acts');
       (head?head.after(b):page.prepend(b));
     }
   }
@@ -1460,18 +1520,23 @@ function paintBootResident(d){
   const rows=items.slice(0,cut);
   box.innerHTML=rows.map(x=>{
     const st=x.loaded===true?['ok','在跑']:x.loaded===false?['mute','没在跑']:['ask','在不在跑读不到'];
+    /* 处置引导跳转：用户域条目带「去启动项」直达（锚点=该条 label，落页高亮那一行）——
+     * 审计与处置连起来，不再只摊开。系统域改不动，不给假按钮。 */
+    const jump=x.scope==='user'&&x.label
+      ?'<button class="btn btn-ghost btn-sm" data-rjump="'+esc(x.label)+'">去启动项 →</button>':'';
     return rowInsp(rowHtml(x.scope==='user'?ico('rocket'):ico('shield'),esc(x.label||'(没名字)')+' <span class="badge '+st[0]+'">'+st[1]+'</span>',
-      esc((x.scope==='user'?'用户域':'系统域')+' · '+(x.kind||'')+(x.program?(' · '+x.program):'')),esc(x.scope||''),''),
+      esc((x.scope==='user'?'用户域':'系统域')+' · '+(x.kind||'')+(x.program?(' · '+x.program):'')),esc(x.scope||''),jump),
       {icon:x.scope==='user'?ico('rocket'):ico('shield'),title:x.label||'(没名字)',badge:x.scope==='user'?'用户域（可在启动项停用）':'系统域（只报数）',
         tone:x.scope==='user'?'ok':'mute',rows:[
         {k:'域',v:x.scope==='user'?'用户域':'系统域'},
         {k:'种类',v:esc(x.kind||'—')},
         {k:'程序',v:esc(x.program||x.path||'—'),wide:1},
         {k:'说明',v:esc(x.note||'—'),wide:1}
-      ]});
+      ],actions:(x.scope==='user'&&x.label)?[{label:'去启动项停用/核对',act:'boot.goto',arg:{label:x.label}}]:[]});
   }).join('')
   +(items.length>cut?('<div class="trunc">共 '+items.length+' 条，这里显示前 '+cut+' 条 · 全量清单出处 <span class="mono">launchctl + plist + 登录项 + cron</span></div>'):'')
-  +'<div class="hint" style="margin-top:8px">能停能启的在「启动项」子页——两边是同一份核心数据，这里只摊开。</div>';
+  +'<div class="hint" style="margin-top:8px">说不出来历的条目，最实用的处置是到「启动项」把可疑的停用（随时能启回来，全程记台账）。识别「哪条常驻在弹广告」的特征库还没做（能力矩阵 J 组排期），这里不冒充弹窗归因，只给真做得动的那条路。</div>';
+  box.querySelectorAll('[data-rjump]').forEach(b=>b.addEventListener('click',()=>goG('procs','agents','boot-'+b.dataset.rjump)));
 }
 async function hydrateBoot(){
   if(bootDone||!window.steward||!window.steward.invoke)return;
@@ -1899,7 +1964,7 @@ function paintStorage(){
       ||rowHtml('—','没有本地快照','这一趟读到 0 个。','');
     if(d.snapNote)desc.textContent=d.snapNote;
   }else{
-    title.textContent='重复文件';desc.textContent='要把整棵树走一遍，所以只在点这颗页签时才查；查完这一趟的数留着。';
+    title.textContent='重复文件';desc.textContent='要把整棵树走一遍，所以只在点这颗页签时才查；查完这一趟的数留着。核心只报候选、不代删（哪份是原件要人判断），查完可以复制成清单去访达处置。';
     const rows=d.dupes||[];
     if(!stg.dupRan&&!rows.length){box.innerHTML=rowHtml(ico('search'),'还没查','点「重复文件」页签会现查一遍，可能要一两分钟。','')}
     else box.innerHTML=rows.slice(0,25).map(g=>{
@@ -1909,15 +1974,33 @@ function paintStorage(){
       const wasted=(one.bytes||0)*Math.max(0,paths.length-1);
       return rowHtml(ico('copy'),'一组 '+paths.length+' 份 · 可省 '+humanSize(wasted),
         esc(paths.slice(0,2).join(' / ')),humanSize(one.bytes||0),'');
-    }).join('')||rowHtml(ico('check'),'没有重复文件','这一趟查完，没发现同尺寸同内容的。','');
-    if(d.dupNote)desc.textContent=d.dupNote;
+    }).join('')
+      +(rows.length?('<div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-gan btn-sm" id="dupeExport">复制全部 '+rows.length+' 组为可操作清单</button><span style="font-size:12px;color:var(--muted)">核心不代删重复文件（哪份是原件要你自己判断）；清单含全路径，可直接在访达里用。</span></div>'):'')
+      ||rowHtml(ico('check'),'没有重复文件','这一趟查完，没发现同尺寸同内容的。','');
+    if(d.dupNote)desc.textContent+=' '+d.dupNote;
   }
+  const de=document.getElementById('dupeExport');
+  if(de)de.addEventListener('click',()=>copyText(dupeExportText(d.dupes||[])));
   document.getElementById('stgLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
 }
 document.getElementById('stgRescan')&&(document.getElementById('stgRescan').onclick=()=>{
   runLongTask('disk','存储重新编目（du 白名单目录）',()=>loadStorage(true),
     ['du 白名单目录…','编目到 ~/Library/Logs…','比对上次快照…']).catch(()=>{});
 });
+/* 重复文件可操作清单：核心只报候选（dup.go：哪份是原件是人的判断，Reclaim 只收编目 trash key），
+ * 管家绝不替用户决定删哪份——把全部组带全路径导出，供访达处置。 */
+function dupeExportText(groups){
+  const lines=['重复文件清单（核心只报候选，不代删：哪份是原件要你自己判断）',
+    '导出时间：'+new Date().toLocaleString(),''];
+  (groups||[]).forEach((g,i)=>{
+    const arr=Array.isArray(g)?g:[];
+    const one=arr[0]||{};
+    lines.push('【组 '+(i+1)+'】'+arr.length+' 份 · 单份 '+humanSize(one.bytes||0)+' · 可省 '+humanSize((one.bytes||0)*Math.max(0,arr.length-1)));
+    arr.forEach(x=>{if(x&&x.path)lines.push('  - '+x.path)});
+  });
+  lines.push('','处置建议：核对后把不要的那几份拖进废纸篓（可反悔）；拿不准哪份是原件的，宁可不删。');
+  return lines.join('\n');
+}
 document.querySelectorAll('#stgBar .fchipbtn').forEach(b=>b.onclick=()=>{stg.filter=b.dataset.f;loadStorage()});
 
 /* ---------- 安全防护（核心 security：只摊开不动手） ---------- */
@@ -1981,6 +2064,9 @@ function paintSecurity(){
   box.innerHTML=show.map(it=>{
     const st=SEC_ST[it.status]||['mute',it.status||'未知'];
     const right='<span class="badge '+st[0]+'">'+st[1]+'</span>';
+    /* 常驻账里有毛病的条目带「去启动项核对」：审计与处置连起来（核心 Fix 原话就是"看 B 组那一份启动项"） */
+    const jump=(sub==='resident'&&it.status!=='ok'&&it.status!=='unread')
+      ?'<button class="btn btn-ghost btn-sm" onclick="go(\'procs\',\'agents\')">去启动项核对 →</button>':'';
     const insp={icon:it.status==='ok'?ico('check'):it.status==='unread'?ico('question'):ico('warn'),title:it.title||it.key,
       badge:st[1],tone:st[0]==='ok'?'ok':st[0]==='warn'?'warn':st[0]==='alarm'?'alarm':'mute',
       rows:[
@@ -1991,8 +2077,21 @@ function paintSecurity(){
     return '<div class="approw" data-insp="'+inspAttr(insp)+'" style="align-items:flex-start"><div class="apic">'+(it.status==='ok'?ico('check'):it.status==='unread'?ico('question'):ico('warn'))+'</div>'
       +'<div style="min-width:0;flex:1"><b>'+esc(it.title||it.key)+'</b><p>'+esc(it.value||'')+'</p>'
       +'<p style="color:var(--faint);font-size:11px;margin-top:3px">出处：'+esc(it.source||'—')+'</p></div>'
-      +'<div style="margin-left:auto;flex:0 0 auto">'+right+'</div></div>';
+      +'<div style="margin-left:auto;flex:0 0 auto;display:flex;gap:8px;align-items:center">'+jump+right+'</div></div>';
   }).join('');
+  }
+  /* 弹窗归因最小条目：识别能力未做（能力矩阵 J 组），但给可执行的替代路径，
+   * 不留任务级空白——画像三第一问从「无解」变「有处可去」。 */
+  if(sub==='resident'){
+    const g=document.getElementById('popupGuide');
+    if(g)g.remove();
+    const guide=document.createElement('div');
+    guide.className='res';guide.id='popupGuide';
+    guide.innerHTML='<div class="st" style="background:var(--warn-soft);color:var(--warn)">'+ico('bell')+'</div>'+
+      '<div><b><span class="risk ask">能力未上线</span>谁在弹窗（弹窗来源归因）</b>'+
+      '<p>识别「哪条常驻在弹广告」的特征库这一版还没做（能力矩阵 J 组排期）。可执行的替代路径：多数营销弹窗来自开机常驻——把下面说不出来历/有毛病的常驻项到「进程 · 启动项」逐条核对，可疑的停用（随时能启回来，全程记台账）；管家不冒充弹窗归因，只给真做得动的那条路。</p></div>'+
+      '<button class="btn btn-gan btn-sm" onclick="go(\'procs\',\'agents\')">去启动项核对 →</button>';
+    box.prepend(guide);
   }
   document.getElementById('secLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
   markFresh();
@@ -2258,11 +2357,14 @@ async function hydrateHome(){
       if(ckN)ckN.textContent=need?('另有 '+unread+' 项读不到'):('其余 '+(total-unread)+' 项正常'+(unread?(' · '+unread+' 项读不到'):''));
       if(todo){
         const rows=[];
+        S.todoSel=new Set();S.todoKeyOf=new Map();
         for(const i of bad){
           const idx=items.indexOf(i);
           const risk=i.status==='alarm'?'alarm':'warn';
           const r=(i.group&&CK_ROUTE[i.group])||{g:'checkup',t:'result',n:'看明细'};
-          rows.push('<div class="todo"><span class="dot" style="background:var(--'+risk+')"></span><div><b><span class="risk ask">要看一眼</span>'+esc(i.title)+'</b>'
+          const key=i.key||('ck'+idx);
+          S.todoKeyOf.set(key,i);
+          rows.push('<div class="todo"><span class="ck" data-tdk="'+esc(key)+'" title="勾上这条一起处理"></span><span class="dot" style="background:var(--'+risk+')"></span><div><b><span class="risk ask">要看一眼</span>'+esc(i.title)+'</b>'
             +'<p>'+esc(i.value||'')+'</p></div><button class="btn btn-ghost btn-sm" onclick="go(\''+r.g+'\',\''+r.t+'\',\'ck'+idx+'\')">'+r.n+' →</button></div>');
         }
         for(const i of items.filter(i=>i.status==='unread').slice(0,2)){
@@ -2271,7 +2373,32 @@ async function hydrateHome(){
             +'<p>'+esc(i.value||'这项这一趟没读到，不等于没问题。')+'</p></div><button class="btn btn-ghost btn-sm" onclick="go(\'checkup\',\'result\',\'ck'+idx+'\')">看原话</button></div>');
         }
         if(!rows.length)rows.push('<div class="todo"><span class="dot" style="background:var(--ok)"></span><div><b>这一趟没挑出要动手的事</b><p>八条判据里能判的都正常；读不到的几条在体检页写了原因。</p></div><button class="btn btn-ghost btn-sm" onclick="go(\'checkup\')">看体检</button></div>');
+        if(bad.length)rows.push('<div id="todoAct" style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">'
+          +'<button class="btn btn-ghost btn-sm" id="todoAll">全选</button>'
+          +'<button class="btn btn-gan btn-sm" id="todoGo" disabled>处理所选</button>'
+          +'<span style="font-size:11.5px;color:var(--muted)">勾上要处理的事一次执行；启动项这类要逐条挑的，管家只带路不代劳。</span></div>');
         todo.innerHTML=rows.join('');
+        if(bad.length){
+          const goBtn=document.getElementById('todoGo'),allBtn=document.getElementById('todoAll');
+          const syncGo=()=>{
+            if(!goBtn)return;
+            const n=S.todoSel.size;
+            goBtn.disabled=!n;
+            goBtn.textContent=n?('处理所选（'+n+'）'):'处理所选';
+          };
+          todo.querySelectorAll('[data-tdk]').forEach(c=>c.addEventListener('click',()=>{
+            c.classList.toggle('on');
+            if(c.classList.contains('on'))S.todoSel.add(c.dataset.tdk);else S.todoSel.delete(c.dataset.tdk);
+            syncGo();
+          }));
+          if(allBtn)allBtn.addEventListener('click',()=>{
+            const cks=[...todo.querySelectorAll('[data-tdk]')];
+            const on=cks.some(c=>!c.classList.contains('on'));
+            cks.forEach(c=>{c.classList.toggle('on',on);if(on)S.todoSel.add(c.dataset.tdk);else S.todoSel.delete(c.dataset.tdk)});
+            syncGo();
+          });
+          if(goBtn)goBtn.addEventListener('click',()=>todoRunSelected(bad));
+        }
       }
     }else{
       if(ckEl){ckEl.textContent='读不到';ckEl.style.color='var(--faint)'}
@@ -2312,7 +2439,67 @@ async function hydrateHome(){
     }
     // 4) 最忙瓦片顺手对齐守护页
     if(st&&st.ok&&typeof hydrateStatsFrom==='function')hydrateStatsFrom(st.data);
+    // 5) 管家状态条 + Dock 徽标/窗口标题（与待办同一份核心判词）
+    updateStrip(ck);
   }finally{homeBusy=false}
+}
+
+/* 待办整条处理：勾选多条 → 一次「处理所选」，逐条按各自动作执行并回读。
+ * 分诊口径（只做核心真支持的，其余如实带路不代劳）：
+ *  · disk（磁盘剩余）→ 清理编目可清项：core:trash（废纸篓、回读、台账）
+ *  · residual / mem_pressure / leak_trend / swap → 回收残留进程：core:boost（前后实测差值、台账）
+ *  · boot_items（常驻启动项）→ 核心要求逐条挑着停，管家不代劳：带路去启动项
+ *  · thermal / high_load → 只读判据，无自动处置：如实说明
+ * 执行前一次总确认；每一类只发一条真命令，结果按核心回执逐类回报；最后回读体检定态。 */
+const TODO_BOOST_KEYS=['residual','mem_pressure','leak_trend','swap'];
+async function todoRunSelected(badItems){
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览没有核心，装成应用后再用');return}
+  const chosen=(S.todoKeyOf?[...S.todoSel].map(k=>S.todoKeyOf.get(k)).filter(Boolean):[]);
+  if(!chosen.length){toast(ico('info'),'先勾上要处理的事');return}
+  const wantTrash=chosen.some(i=>i.key==='disk');
+  const boostItems=chosen.filter(i=>TODO_BOOST_KEYS.includes(i.key));
+  const guides=chosen.filter(i=>i.key==='boot_items'||i.key==='thermal'||i.key==='high_load');
+  // 磁盘类先备好编目：没量过就不报能清多少（不预合计冒充实测）
+  let trashKeys=[],trashBytes=0,trashReady=false;
+  if(wantTrash){
+    if(!disk.loaded&&!disk.busy)await loadDisk(false);
+    if(disk.loaded&&disk.data&&disk.data.hasScan){
+      trashKeys=disk.rows.filter(r=>r.canPick).map(r=>r.e.key);
+      trashBytes=trashKeys.reduce((s,k)=>{const r=disk.rows.find(x=>x.e.key===k);return s+(r?r.e.bytes:0)},0);
+      trashReady=trashKeys.length>0;
+    }
+  }
+  const parts=[];
+  if(trashReady)parts.push('清理编目可清项 '+trashKeys.length+' 项（'+humanSize(trashBytes)+'，先进废纸篓可反悔，台账逐条记）');
+  else if(wantTrash)parts.push('磁盘这条：编目还没有可清的实测（没扫过或无可清项），这次先不动，去空间地图看原因');
+  if(boostItems.length)parts.push('让核心判过的残留进程优雅退出（'+boostItems.map(i=>i.title).join('、')+'；释放量按前后两次实扫差值，以回读为准）');
+  if(guides.length)parts.push('另有 '+guides.length+' 条管家不自动动手：'+(guides.some(i=>i.key==='boot_items')?'启动项要你逐条挑着停（带路去启动项）；':'')+(guides.some(i=>i.key==='thermal'||i.key==='high_load')?'热告警/高负载是只读判据，没有一键修；':'')+'执行完按钮还在待办里');
+  if(!parts.length){toast(ico('info'),'这几条暂时没有可执行的动作');return}
+  askConfirm('处理所选的 '+chosen.length+' 件？',parts.join('。')+'。做完会回读体检，数字以回读为准。','逐条执行',false,async()=>{
+    const msgs=[];
+    try{
+      if(trashReady){
+        try{
+          const r=await window.steward.invoke('core:trash',trashKeys);
+          if(r&&r.ok&&r.data&&r.data.ok)msgs.push('编目清理：已移废纸篓 '+r.data.okCount+' 项（台账已记）');
+          else msgs.push('编目清理没动成：'+String((r&&r.data&&r.data.line)||((r&&r.error)||'核心拒绝')).slice(0,90));
+        }catch(e){msgs.push('编目清理没动成：'+String(e&&e.message||e).slice(0,90))}
+        loadDisk(false).catch(()=>{});
+      }
+      if(boostItems.length){
+        try{
+          const r=await window.steward.invoke('core:boost');
+          msgs.push(r&&r.ok?(r.note||'加速完成'):'加速没办成：'+String((r&&(r.error||r.note))||'核心答不上来').slice(0,90));
+        }catch(e){msgs.push('加速没办成：'+String(e&&e.message||e).slice(0,90))}
+      }
+      const anyOk=msgs.some(m=>/已移废纸篓|优雅退出|加速完成/.test(m));
+      toast(anyOk?ico('check'):ico('warn'),msgs.join('；').slice(0,170)||'没有可执行的');
+    }finally{
+      // 回读定态：体检重跑一趟，待办按新实测重画（已处理掉的条目会自己消失）
+      try{await getCheck(true)}catch(_){}
+      hydrateHome();
+    }
+  });
 }
 
 /* 演示模式：真开系统防休眠（与守护页同一个核心动作），再点一次关掉 */
@@ -2337,6 +2524,41 @@ function sceneHang(){
       else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
     }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   });
+}
+
+/* 睡前清理：一步直达——把编目里全部「可清」项预勾好带到空间地图（勾选可改，动手前仍走确认弹窗）。
+ * 编目没读到就只带路 + 如实说明，不装「已预勾选」。 */
+async function sceneClean(){
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览没有核心，装成应用后再用');return}
+  if(!disk.loaded&&!disk.busy)await loadDisk(false);
+  if(!disk.loaded||!disk.data||!disk.data.hasScan){
+    go('storage','map');
+    toast(ico('info'),'编目还没有实测：先在空间地图按一次「重新扫描」，量完才能预勾——不量就报数是假的');
+    return;
+  }
+  const keys=disk.rows.filter(r=>r.canPick).map(r=>r.e.key);
+  if(!keys.length){
+    go('storage','map');
+    toast(ico('info'),'这一趟编目里没有可清项，去页里看核心原话');
+    return;
+  }
+  disk.picked=new Set(keys);
+  go('storage','map');
+  const bytes=keys.reduce((s,k)=>{const r=disk.rows.find(x=>x.e.key===k);return s+(r?r.e.bytes:0)},0);
+  toast(ico('clean'),'睡前清理：已预勾选 '+keys.length+' 项可清项（'+humanSize(bytes)+'）——核对后点「清理勾选的」，先进废纸篓');
+}
+
+/* 把给定编目 key 预勾选并落到空间地图（微信专项/检查器跳转共用）。
+ * 只勾核心判过 reclaim=trash 且量到的条目；不合法的 key 如实剔除并说明。 */
+function cleanPickGo(keys){
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览没有核心');return}
+  if(!disk.loaded){toast(ico('info'),'编目还没读到，稍等一下再点');return}
+  const valid=(keys||[]).filter(k=>disk.rows.some(r=>r.e.key===k&&r.canPick));
+  if(!valid.length){toast(ico('warn'),'这几条核心判定不可清（只报数或没量到），不预勾');return}
+  disk.picked=new Set(valid);
+  go('storage','map');
+  const bytes=valid.reduce((s,k)=>{const r=disk.rows.find(x=>x.e.key===k);return s+(r?r.e.bytes:0)},0);
+  toast(ico('clean'),'已预勾选 '+valid.length+' 条（'+humanSize(bytes)+'）——到「清理勾选的」一键执行，先进废纸篓');
 }
 
 /* 台账：核心 actions 真记录 */
@@ -2367,6 +2589,12 @@ async function agentInit(){
   if(!window.steward||!window.steward.invoke||agentBusy)return;
   agentBusy=true;
   try{
+    const about=document.getElementById('aboutVer');
+    if(about&&about.textContent.indexOf('版本 —')>=0){
+      try{const inf=await window.steward.invoke('sys:info');
+        if(inf&&inf.appVersion)about.textContent='版本 '+inf.appVersion+' · 辽宁昱弘智能科技有限公司';
+      }catch(_){}
+    }
     const r=await window.steward.invoke('core:status').catch(()=>({ok:false}));
     const sw=document.getElementById('agentSw');
     if(sw&&r&&r.ok){
@@ -2634,6 +2862,45 @@ document.getElementById('winRescan')&&(document.getElementById('winRescan').oncl
 })();
 
 /* ---------- 底栏：只写真读数（连了几台手机 / 几件要看一眼） ---------- */
+/* ===== 管家状态条（原生壳 §4）：判词只来自核心体检；条数与 Dock 徽标、窗口标题同步。
+ *  · 有事=金点+一句话+「去处理」（跳第一个待处理项的模块子页，同一条动线）
+ *  · 没事=绿点+「都看着呢 · 上次体检 …」
+ *  · 读不到=灰空心点+原因+「重试」，绝不印 0、绝不折算正常 */
+function syncBadge(n){
+  try{if(window.steward&&window.steward.invoke){
+    const r=window.steward.invoke('badges:update',{count:n});
+    if(r&&r.catch)r.catch(()=>{});
+  }}catch(_){}
+}
+function updateStrip(ck){
+  const dot=document.getElementById('stripDot'),txt=document.getElementById('stripText'),go=document.getElementById('stripGo');
+  if(!dot||!txt)return;
+  if(!ck||!ck.ok){
+    dot.className='dot mute';
+    txt.textContent='体检没读到（'+String((ck&&ck.error)||'核心答不上来').slice(0,60)+'）——读不到不是没问题';
+    if(go){go.style.display='';go.textContent='重试';go.onclick=()=>{if(typeof runCheck==='function')runCheck()}}
+    syncBadge(0);
+    return;
+  }
+  const d=ck.data||{},items=d.items||[];
+  const bad=items.filter(i=>i.status==='warn'||i.status==='alarm');
+  const at=String(d.generatedAt||'').slice(5,16).replace('T',' ');
+  if(bad.length){
+    dot.className='dot warn';
+    txt.textContent=bad.length+' 件事要你处理：'+bad.slice(0,2).map(i=>i.title).join('、')+(bad.length>2?' 等':'');
+    if(go){
+      go.style.display='';go.textContent='去处理';
+      const first=bad[0];
+      const r=(first.group&&CK_ROUTE[first.group])||{g:'checkup',t:'result'};
+      go.onclick=()=>goG(r.g,r.t);
+    }
+  }else{
+    dot.className='dot ok';
+    txt.textContent='都看着呢'+(at?(' · 上次体检 '+at):'');
+    if(go)go.style.display='none';
+  }
+  syncBadge(bad.length);
+}
 async function paintStatusBar(){
   if(!window.steward||!window.steward.invoke)return;
   const dev=document.getElementById('sbDevice'),todo=document.getElementById('sbTodo');
@@ -2656,6 +2923,7 @@ async function paintStatusBar(){
         paintHomeSparks();
       }else{todo.innerHTML='<span class="mini-dot" style="background:var(--faint)"></span>体检读不到'}
     }
+    updateStrip(c);
   }catch(_){}
 }
 paintStatusBar();setInterval(paintStatusBar,60000);
@@ -2758,7 +3026,8 @@ const INSPECTOR_ACTS={
       toast(r&&r.ok?ico('puzzle'):ico('warn'),r&&r.ok?('已打开 '+a.url):('没打开：'+((r&&r.error)||'主进程拒绝')));
     }catch(e){toast(ico('warn'),'没打开：'+String(e&&e.message||e).slice(0,80))}})();},
   'checkup.goto':(a)=>{hideInspector();go('checkup','fix','fix'+a.i);},
-  'clean.goto':(a)=>{hideInspector();go('storage','map');},
+  'boot.goto':(a)=>{hideInspector();goG('procs','agents','boot-'+String(a.label||''));},
+  'clean.goto':(a)=>{hideInspector();if(a&&Array.isArray(a.keys)&&a.keys.length){cleanPickGo(a.keys);}else{go('storage','map');}},
   'store.install':(a)=>{hideInspector();storeInstall(a.name,a.kind);},
   'store.uninstall':(a)=>{hideInspector();storeUninstall(a.name,a.kind);},
   'store.upgrade':(a)=>{hideInspector();storeUpgrade(a.name,a.kind);},
@@ -2873,7 +3142,7 @@ let task=null;
 function runLongTask(kind,name,fn,hb){
   if(task)return Promise.reject(new Error('已有一个长任务在跑'));
   const bar=document.getElementById('taskbar');
-  document.getElementById('tbName').textContent=name;
+  document.getElementById('tbName2').textContent=name;
   document.getElementById('tbHb').textContent=(hb&&hb[0]||HB_POOL[0]);
   document.getElementById('tbTime').textContent='已用时 0s';
   bar.classList.add('on');
@@ -2924,11 +3193,26 @@ function confirmElder(title,line,fateHtml,okText,detail,onOk){
   openModalFx();
 }
 /* 微信/QQ 专项：只从核心编目里按路径归出相关条目，编目里没有就明说没有，绝不编数 */
+function wechatHits(d){
+  const RE=/wechat|weixin|微信|\/QQ\/|tencent.*QQ|com\.tencent\.xinWeChat/i;
+  return (d.entries||[]).filter(e=>RE.test(String(e.name||''))||((e.paths||[]).some(p=>RE.test(String(p)))));
+}
+/* 首页「微信 / QQ 清理」场景卡：编目量到了才出现（没量到不占版面、不印 0），点开直达专项子页 */
+function syncHomeWechat(d){
+  const card=document.getElementById('sceneWechat');
+  if(!card)return;
+  const hits=(d&&d.hasScan)?wechatHits(d):[];
+  if(!hits.length){card.style.display='none';return}
+  const bytes=hits.reduce((s,e)=>s+(e.measured?e.bytes:0),0);
+  card.style.display='';
+  const n=document.getElementById('sceneWechatN');
+  if(n)n.textContent='编目量到 '+hits.length+' 条微信/QQ 条目'+(bytes>0?(' · 共 '+humanSize(bytes)):('（部分读不到体积）'))+'，点开专项逐条看。';
+}
 function renderWechat(d){
   const box=document.getElementById('wxList');if(!box)return;
   if(!d){return}
-  const RE=/wechat|weixin|微信|\/QQ\/|tencent.*QQ|com\.tencent\.xinWeChat/i;
-  const hits=(d.entries||[]).filter(e=>RE.test(String(e.name||''))||((e.paths||[]).some(p=>RE.test(String(p)))));
+  syncHomeWechat(d);
+  const hits=wechatHits(d);
   const tag=document.getElementById('wxTag');
   if(tag){
     tag.textContent=d.hasScan?(hits.length?(hits.length+' 条相关编目'):'编目里没有微信/QQ 相关条目'):'还没扫过编目';
@@ -2942,19 +3226,26 @@ function renderWechat(d){
     box.innerHTML=errBox('empty','编目里没有微信 / QQ 相关条目','这一趟的编目里没有落在微信/QQ 目录下的条目——空着是好事，不印 0。','');
     return;
   }
+  const trashKeys=hits.filter(e=>e.reclaim==='trash'&&e.measured&&e.bytes>0).map(e=>e.key);
   box.innerHTML=hits.map(e=>{
     const risk=DISK_RISK[e.reclaim]||['mute','只报数'];
+    const canGo=e.reclaim==='trash'&&e.measured&&e.bytes>0;
     return rowInsp('<div class="approw"><div class="apic">'+ico('message')+'</div><div style="min-width:0"><b>'+esc(e.name)+'</b>'+
       '<p>'+esc(e.why||'')+(e.note?('（'+esc(e.note)+'）'):'')+'</p></div>'+
       '<span class="sz" style="color:'+(e.measured?'':'var(--faint)')+'">'+(e.measured?humanSize(e.bytes):'读不到')+'</span>'+
+      (canGo?'<div class="ops"><button class="btn btn-gan btn-sm" data-wxpick="'+esc(e.key)+'">勾选这条去清理</button></div>':'')+
       '<span class="risk '+risk[0]+'">'+risk[1]+'</span></div>',
       {icon:ico('message'),title:e.name,badge:risk[1],tone:risk[0]==='safe'?'ok':risk[0]==='danger'?'alarm':'mute',
         rows:[{k:'处置',v:risk[1]},{k:'体积',v:e.measured?humanSize(e.bytes):'读不到'},
           {k:'说明',v:esc(e.why||'—'),wide:1},
           {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（核心没给路径）',wide:1}],
-        actions:e.reclaim==='trash'&&e.measured?[{label:'到空间地图去勾选清理',act:'clean.goto',arg:{}}]:[]});
+        actions:canGo?[{label:'勾选这条去清理',act:'clean.goto',arg:{keys:[e.key]}}]:[]});
   }).join('')
+  +(trashKeys.length?('<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="btn btn-xi" id="wxGoClean">把能清的 '+trashKeys.length+' 条预勾选并去清理</button><span style="font-size:12px;color:var(--muted)">只勾核心判过「可清」的条目；聊天记录数据库不在任何清理范围，动手前仍会确认。</span></div>'):'')
   +'<div class="trunc">出处 <span class="mono">du（白名单编目，按路径归出微信/QQ 相关条）</span> · 共 '+hits.length+' 条 · 聊天记录数据库不在任何清理范围内</div>';
+  box.querySelectorAll('[data-wxpick]').forEach(b=>b.addEventListener('click',()=>cleanPickGo([b.dataset.wxpick])));
+  const goBtn=document.getElementById('wxGoClean');
+  if(goBtn)goBtn.addEventListener('click',()=>cleanPickGo(trashKeys));
 }
 
 /* ============================================================
@@ -3213,8 +3504,21 @@ document.getElementById('palList').addEventListener('click',e=>{
 document.getElementById('palOv').addEventListener('click',e=>{if(e.target.id==='palOv')palClose()});
 document.getElementById('palBtn').addEventListener('click',palOpen);
 
-/* —— 右键菜单：任意带检查器数据的行 = 检查器同款动作 + 查看详情 —— */
+/* —— 右键菜单：任意带检查器数据的行 = 检查器同款动作 + 查看详情 ——
+ * 原生壳（2026-12-05）：应用内一律弹主进程的原生菜单（Menu.popup，ipc ctx:open），
+ * 主进程只弹菜单不执行动作——选中序号还给渲染层，仍由 INSPECTOR_ACTS 走原有确认流
+ * （危险动作的三步确认 Sheet 一点不少）。没有核心的网页预览回落自绘菜单。 */
 function showCtxItems(x,y,items){
+  if(window.steward&&window.steward.invoke){
+    window.steward.invoke('ctx:open',{items:items.map(it=>({label:it.label})),x:x,y:y})
+      .then(r=>{
+        if(r&&typeof r.picked==='number'&&r.picked>=0){
+          const it=items[r.picked];
+          if(it&&it.run)try{it.run()}catch(_){/* 动作自己兜错 */}
+        }
+      }).catch(()=>{});
+    return;
+  }
   const c=document.getElementById('ctxMenu');
   c.innerHTML=items.map((it,i)=>'<div data-ci="'+i+'">'+(it.ic?ico(it.ic):'')+esc(it.label)+'</div>').join('')
     +'<div class="sep"></div><div data-ci="-1">'+ico('close')+'取消</div>';

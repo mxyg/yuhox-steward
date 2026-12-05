@@ -7,7 +7,7 @@
  *   主进程只负责起进程、把 JSON 递过去。口径只允许有一处（核心），
  *   界面另算一遍迟早会跟核心说出两个数。
  */
-const { app, BrowserWindow, ipcMain, shell, screen, Menu } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, screen, Menu, nativeTheme, dialog } = require('electron');
 const { execFile, spawn } = require('child_process');
 const os = require('os');
 const fs = require('fs');
@@ -110,6 +110,167 @@ async function diskFallback() {
 }
 
 app.setName('昱弘管家');
+
+/* ============================================================
+ * 原生壳（2026-12-05 重设计 §1/§2/§4）：
+ *  · 深浅主题三档（跟随系统/深/浅）走 nativeTheme.themeSource——
+ *    它同时驱动渲染层 prefers-color-scheme 与这里 shouldUseDarkColors，
+ *    界面令牌与窗口底色永远同源，不另算一遍。
+ *  · Dock 徽标 = 待办数；窗口标题带状态（判词只来自核心，渲染层只转发计数）。
+ *  · 右键菜单 = Menu.buildFromTemplate + popup（原生菜单，动作由渲染层检查器
+ *    同源注册表执行——主进程只弹菜单不执行动作，三步确认仍走渲染层 Sheet）。
+ *  ============================================================ */
+function syncWindowBg() {
+  const w = mainWindow();
+  if (!w || w.isDestroyed()) return;
+  if (process.platform === 'darwin') return; // vibrancy 窗不吃纯色底：材质由系统给，正文由 CSS 令牌上色
+  try { w.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#1D1F23' : '#F5F5F7'); } catch (_) {}
+}
+nativeTheme.on('updated', syncWindowBg);
+
+ipcMain.handle('theme:get', () => ({ ok: true, theme: nativeTheme.themeSource, dark: nativeTheme.shouldUseDarkColors }));
+ipcMain.handle('theme:set', (_e, mode) => {
+  const m = ['system', 'dark', 'light'].includes(mode) ? mode : 'system';
+  nativeTheme.themeSource = m;
+  syncWindowBg();
+  return { ok: true, theme: m, dark: nativeTheme.shouldUseDarkColors };
+});
+
+/* Dock 徽标 = 待办数（0 清空）；窗口标题带状态。 */
+ipcMain.handle('badges:update', (_e, p) => {
+  const n = Math.max(0, Math.min(99, Number(p && p.count) || 0));
+  try { app.setBadgeCount(n > 0 ? n : 0); } catch (_) {}
+  const w = mainWindow();
+  if (w && !w.isDestroyed()) w.setTitle(n > 0 ? '昱弘管家 — ' + n + ' 件待处理' : '昱弘管家');
+  return { ok: true, count: n };
+});
+
+/* 渲染层行右键 → 原生 popup。items 只带 label（危险项的三步确认在渲染层动作里，
+ * 主进程不执行任何动作，选完把序号还给渲染层，由 INSPECTOR_ACTS 走原有确认流）。 */
+ipcMain.handle('ctx:open', (_e, p) => new Promise((resolve) => {
+  const items = Array.isArray(p && p.items) ? p.items.slice(0, 12) : [];
+  if (!items.length) return resolve({ picked: -1 });
+  let settled = false;
+  const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+  const tpl = items.map((it, i) => ({
+    label: String((it && it.label) || '').slice(0, 40) || '动作',
+    click: () => done({ picked: i })
+  }));
+  tpl.push({ type: 'separator' }, { label: '取消', click: () => done({ picked: -1 }) });
+  const menu = Menu.buildFromTemplate(tpl);
+  const w = mainWindow();
+  try {
+    menu.popup({
+      window: w || undefined,
+      x: Math.round((p && p.x) || 0),
+      y: Math.round((p && p.y) || 0),
+      callback: () => setTimeout(() => done({ picked: -1 }), 0)
+    });
+  } catch (_) { done({ picked: -1 }); }
+}));
+
+/* 导出台账：渲染层把核心 actions 文本递来，主进程只管落盘（用户挑路径，不偷写）。 */
+ipcMain.handle('ledger:export', async (_e, p) => {
+  try {
+    const json = typeof (p && p.json) === 'string' ? p.json : '';
+    if (!json.trim()) return { ok: false, error: '没有台账数据可导出' };
+    const r = await dialog.showSaveDialog(mainWindow(), {
+      title: '导出动作台账',
+      defaultPath: '昱弘管家台账-' + new Date().toISOString().slice(0, 10) + '.txt',
+      filters: [{ name: '文本', extensions: ['txt'] }]
+    });
+    if (r.canceled || !r.filePath) return { ok: false, error: '已取消' };
+    fs.writeFileSync(r.filePath, json, 'utf8');
+    return { ok: true, path: r.filePath };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+
+/* 应用菜单：全中文、快捷键全在菜单层（渲染层不再自挂 ⌘K 抢菜单）。 */
+function sendMain(ch, payload) {
+  const w = mainWindow();
+  if (w && !w.isDestroyed()) w.webContents.send(ch, payload);
+}
+function buildAppMenu() {
+  const isMac = process.platform === 'darwin';
+  const tpl = [];
+  if (isMac) {
+    tpl.push({
+      label: '昱弘管家',
+      submenu: [
+        { role: 'about', label: '关于昱弘管家' },
+        { type: 'separator' },
+        { role: 'services', label: '服务' },
+        { type: 'separator' },
+        { role: 'hide', label: '隐藏昱弘管家' },
+        { role: 'hideOthers', label: '隐藏其他' },
+        { role: 'unhide', label: '全部显示' },
+        { type: 'separator' },
+        { role: 'quit', label: '退出昱弘管家' }
+      ]
+    });
+  }
+  tpl.push(
+    {
+      label: '文件',
+      submenu: [
+        { label: '重新扫描', accelerator: 'CmdOrCtrl+R', click: () => sendMain('rescan:current') },
+        { label: '导出台账…', accelerator: 'Shift+CmdOrCtrl+E', click: () => sendMain('ledger:export') },
+        { type: 'separator' },
+        { role: isMac ? 'close' : 'quit', label: isMac ? '关闭窗口' : '退出' }
+      ]
+    },
+    {
+      label: '编辑',
+      submenu: [
+        { role: 'undo', label: '撤销' }, { role: 'redo', label: '重做' },
+        { type: 'separator' },
+        { role: 'cut', label: '剪切' }, { role: 'copy', label: '拷贝' },
+        { role: 'paste', label: '粘贴' }, { role: 'selectAll', label: '全选' }
+      ]
+    },
+    {
+      label: '视图',
+      submenu: [
+        { label: '命令面板…', accelerator: 'CmdOrCtrl+K', click: () => sendMain('cmdk:open') },
+        { label: '显示 / 隐藏检查器', accelerator: 'Alt+CmdOrCtrl+I', click: () => sendMain('insp:toggle') },
+        { type: 'separator' },
+        { role: 'reload', label: '重新加载' },
+        { type: 'separator' },
+        { label: '以深色显示', click: () => { nativeTheme.themeSource = 'dark'; syncWindowBg(); } },
+        { label: '以浅色显示', click: () => { nativeTheme.themeSource = 'light'; syncWindowBg(); } },
+        { label: '跟随系统', click: () => { nativeTheme.themeSource = 'system'; syncWindowBg(); } },
+        { type: 'separator' },
+        { role: 'togglefullscreen', label: '全屏' }
+      ]
+    },
+    {
+      label: '窗口',
+      submenu: [
+        { role: 'minimize', label: '最小化' },
+        { role: 'zoom', label: '缩放' },
+        { type: 'separator' },
+        { role: 'front', label: '前置全部窗口' }
+      ]
+    },
+    {
+      label: '帮助',
+      submenu: [
+        { label: '快捷键说明', accelerator: 'CmdOrCtrl+/', click: () => sendMain('help:shortcuts') },
+        { label: '产品手册', click: () => shell.openExternal('https://github.com/mxyg/yuhox-steward') }
+      ]
+    }
+  );
+  // ⌘1~⌘9 / ⌘0 切模块：菜单层注册，动作与页面内键盘快捷键同一入口
+  const nav = { label: '前往', submenu: [] };
+  for (let i = 1; i <= 9; i++) {
+    nav.submenu.push({ label: '第 ' + i + ' 组', accelerator: 'CmdOrCtrl+' + i, click: () => sendMain('nav:goto', i - 1) });
+  }
+  nav.submenu.push({ label: '第 10 组', accelerator: 'CmdOrCtrl+0', click: () => sendMain('nav:goto', 9) });
+  tpl.splice(isMac ? 2 : 1, 0, nav);
+  Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
 
 /* ============================================================
  * 界面模块口径表（唯一真源）
@@ -787,21 +948,27 @@ function argOf(name) {
 function createWindow() {
   // 尺寸跟屏幕走：侧栏项目多，小窗会把底下几项裁掉点不到。取可用高度的九成、上限 920。
   const wa = (screen.getPrimaryDisplay().workAreaSize) || { width: 1300, height: 840 };
-  const winW = Math.max(980, Math.min(1360, wa.width - 160));
-  const winH = Math.max(640, Math.min(920, wa.height - 70));
+  const winW = Math.max(1120, Math.min(1360, wa.width - 160));
+  const winH = Math.max(720, Math.min(920, wa.height - 70));
   const win = new BrowserWindow({
     width: winW,
     height: winH,
-    minWidth: 980,
-    minHeight: 640,
+    minWidth: 1120,
+    minHeight: 720,
     show: false,
-    backgroundColor: '#F2F5FA',
+    // 原生壳（2026-12-05 重设计）：macOS 侧栏吃系统泛光材质（vibrancy:'sidebar'），
+    // 窗口不再写死一个背景色——正文由 CSS 令牌上色（跟随系统深浅即时切换），
+    // 侧栏容器透明，泛光从底下透出来，这就是「软件不是网页」的分界线。
+    // Win/Linux 没有 vibrancy：给一个跟主题令牌同源的底色，避免透明。
+    ...(process.platform === 'darwin'
+      ? { vibrancy: 'sidebar', visualEffectState: 'active' }
+      : { backgroundColor: nativeTheme.shouldUseDarkColors ? '#1D1F23' : '#F5F5F7' }),
     title: '昱弘管家',
     icon: BRAND_ICON, // Win/Linux 的任务栏与窗口图标；mac 由 app.dock.setIcon 负责
     // macOS：首击即生效，避免刚打开第一次按标题栏只激活窗口
     acceptFirstMouse: true,
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    trafficLightPosition: { x: 16, y: 16 },
+    trafficLightPosition: { x: 16, y: 14 }, // 对齐侧栏首行光学中线
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1253,6 +1420,10 @@ ipcMain.handle('action:demo', (_e, payload) => {
 });
 
 app.whenReady().then(() => {
+  // 自检/截图辅助：--theme=dark|light|system 指定外观（nativeTheme 同源驱动界面令牌）
+  const themeArg = argOf('theme');
+  if (['dark', 'light', 'system'].includes(themeArg)) nativeTheme.themeSource = themeArg;
+  buildAppMenu(); // 原生中文应用菜单（快捷键全在菜单层）
   // 品牌：Dock/任务栏图标用正牌资产（mac 走 app.dock，Win/Linux 走窗参 icon）
   if (process.platform === 'darwin' && app.dock) app.dock.setIcon(BRAND_ICON);
   // 开发自检：FB_DOCK_TEST=1 时跑贴边全流程，不碰真实 userData。

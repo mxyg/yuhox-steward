@@ -7,8 +7,10 @@ const ALLOWED = ['sys:info', 'sys:stat', 'core:disk', 'core:stats', 'core:status
   'core:procs', 'core:procsKill', 'core:net', 'core:hw', 'core:security', 'core:windows', 'core:boost', 'core:actions', 'core:agent', 'core:extensions', 'core:move', 'core:moveRun', 'core:appsResidue', 'core:bootToggle', 'core:cancel', 'shell:open', 'remote:state', 'remote:start', 'remote:stop',
   'tray:status', 'tray:action', 'tray:allowax',
   'store:status', 'store:installed', 'store:search', 'store:install', 'store:uninstall', 'store:upgrade', 'store:outdated', 'store:task',
-  'float:state', 'float:toggle', 'float:hover', 'float:move', 'float:stats', 'float:boost', 'float:go', 'float:menu'];
-const ON = ['main:nav', 'main:float-do', 'float:dock', 'store:progress'];
+  'float:state', 'float:toggle', 'float:hover', 'float:move', 'float:stats', 'float:boost', 'float:go', 'float:menu',
+  'ctx:open', 'badges:update', 'theme:get', 'theme:set', 'ledger:export'];
+const ON = ['main:nav', 'main:float-do', 'float:dock', 'store:progress',
+  'cmdk:open', 'insp:toggle', 'rescan:current', 'nav:goto', 'ledger:export', 'help:shortcuts'];
 
 contextBridge.exposeInMainWorld('steward', {
   platform: process.platform,

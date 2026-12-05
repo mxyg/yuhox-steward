@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>昱弘管家 · 原生壳重设计原型（示例数据）</title>
+<!--
+  高保真静态原型 · 配套 docs/design/2026-12-05-原生壳重设计-spec.md
+  演示「网页感→软件感」的目标壳：泛光侧栏延伸到窗顶 + 原生工具条 + 检查器三段式。
+  本文件纯静态、所有数字为夹具并明标「示例」；未落地的功能零控件（只有一行说明）。
+  落地时：右键菜单换 Electron Menu.popup（原生），⌘K 挂在应用菜单层，主题吃 nativeTheme。
+-->
+<style>
+:root{
+  --gold:#D9A441; --gold-deep:#C9882A;
+  --ok:#3D9E6B; --warn:#E8A33D; --bad:#C25B4E; --mute:#8A93A3;
+  --radius:8px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html[data-theme="dark"]{
+  --bg-content:#1D1F23; --bg-group:#26282E; --bg-hover:rgba(255,255,255,.045);
+  --bg-selected:rgba(217,164,65,.12);
+  --side-tint:rgba(24,26,30,.42);
+  --text:#E7EAEE; --text-2:#9BA1AC; --text-3:#6C7280;
+  --line:rgba(255,255,255,.08); --line-strong:rgba(255,255,255,.14);
+  --seg-track:rgba(0,0,0,.30); --seg-thumb:#3A3D44; --seg-thumb-text:#E7EAEE;
+  --strip-bg:rgba(0,0,0,.18);
+  --menu-bg:#2C2E33; --input-bg:rgba(0,0,0,.28);
+  --shadow-win:0 24px 70px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.09);
+}
+html[data-theme="light"]{
+  --bg-content:#F5F5F7; --bg-group:#FFFFFF; --bg-hover:rgba(0,0,0,.045);
+  --bg-selected:rgba(201,136,42,.10);
+  --side-tint:rgba(250,250,252,.45);
+  --text:#1D1D1F; --text-2:#6E6E73; --text-3:#9A9AA0;
+  --line:rgba(0,0,0,.09); --line-strong:rgba(0,0,0,.16);
+  --seg-track:rgba(0,0,0,.06); --seg-thumb:#FFFFFF; --seg-thumb-text:#1D1D1F;
+  --strip-bg:rgba(0,0,0,.035);
+  --menu-bg:#FFFFFF; --input-bg:rgba(0,0,0,.05);
+  --shadow-win:0 24px 70px rgba(0,0,0,.28),0 0 0 1px rgba(0,0,0,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font);font-size:13px;color:var(--text);
+  /* 假桌面壁纸：只为让侧栏泛光看得见；真机上是 macOS 桌面 */
+  background:linear-gradient(135deg,#3C5A78 0%,#6B7FA0 34%,#B08D5E 68%,#4E6E58 100%);
+  background-attachment:fixed;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:28px 20px;gap:12px;
+  -webkit-user-select:none;user-select:none;
+}
+.num{font-variant-numeric:tabular-nums}
+svg.ic{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ===== 假窗框（hiddenInset 效果示意） ===== */
+.win{
+  width:min(1180px,100%);height:min(758px,calc(100vh - 120px));min-height:560px;
+  border-radius:10px;overflow:hidden;display:flex;
+  box-shadow:var(--shadow-win);background:transparent;
+}
+
+/* ===== 侧栏：透明、吃系统泛光、延伸到窗顶，红绿灯嵌进来 ===== */
+.sidebar{
+  width:216px;flex:none;display:flex;flex-direction:column;
+  background:var(--side-tint);
+  -webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);
+}
+html[data-theme="dark"] .sidebar{box-shadow:inset 0 -1px 0 rgba(255,255,255,.04)}
+.tl-row{
+  height:40px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;
+  -webkit-app-region:drag; /* 落地后：标题栏拖拽区 */
+}
+.tl{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:inset 0 0 1px rgba(0,0,0,.35)}
+.tl.close{background:#FF5F57}.tl.min{background:#FEBC2E}.tl.zoom{background:#28C840}
+.brand{display:flex;align-items:baseline;gap:7px;padding:6px 14px 12px}
+.brand b{font-size:13px;letter-spacing:.2px}
+.brand span{font-size:10.5px;color:var(--text-3);font-family:ui-monospace,Menlo,monospace}
+.nav{flex:1;overflow-y:auto;padding:0 8px 8px}
+.nav .grp{font-size:11px;color:var(--text-3);padding:12px 8px 4px}
+.nav .it{
+  height:28px;display:flex;align-items:center;gap:8px;padding:0 8px;border-radius:6px;
+  color:var(--text);cursor:pointer;font-size:13px;transition:background .12s ease;
+}
+.nav .it:hover{background:var(--bg-hover)}
+.nav .it.on{background:var(--bg-selected);color:var(--gold)}
+html[data-theme="light"] .nav .it.on{color:var(--gold-deep)}
+.nav .it svg.ic{color:var(--text-2)}
+.nav .it.on svg.ic{color:var(--gold)}
+html[data-theme="light"] .nav .it.on svg.ic{color:var(--gold-deep)}
+.nav .it .bdg{
+  margin-left:auto;font-size:11px;color:var(--text-2);font-variant-numeric:tabular-nums;
+  background:var(--seg-track);border-radius:8px;padding:0 6px;line-height:16px;
+}
+.side-foot{flex:none;padding:8px 14px;font-size:10.5px;color:var(--text-3);
+  font-family:ui-monospace,Menlo,monospace;border-top:1px solid var(--line)}
+
+/* ===== 内容区：不透明 ===== */
+.content{flex:1;display:flex;flex-direction:column;background:var(--bg-content);min-width:0}
+
+/* 管家状态条：常驻 28px，有事=金点+一句话+去处理；没事=收敛一句 */
+.strip{
+  height:28px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px;
+  background:var(--strip-bg);border-bottom:1px solid var(--line);font-size:12px;color:var(--text-2);
+}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.dot.mute{background:transparent;border:1.5px solid var(--mute)}
+.strip .go{margin-left:auto;color:var(--gold);cursor:pointer;background:none;border:none;font:inherit;font-size:12px;padding:2px 4px;border-radius:4px}
+html[data-theme="light"] .strip .go{color:var(--gold-deep)}
+.strip .go:hover{background:var(--bg-hover)}
+
+/* 原生工具条：页名+副题 ｜ 分段标签 ｜ 动作组 */
+.toolbar{height:48px;flex:none;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--line)}
+.tb-title{display:flex;flex-direction:column;justify-content:center;min-width:150px}
+.tb-title b{font-size:15px;font-weight:600;line-height:1.2}
+.tb-title span{font-size:11.5px;color:var(--text-3);line-height:1.3;white-space:nowrap}
+.seg{display:flex;background:var(--seg-track);border-radius:7px;padding:2px;gap:2px}
+.seg button{
+  border:none;background:transparent;color:var(--text-2);font:inherit;font-size:12px;
+  padding:3px 12px;border-radius:5px;cursor:pointer;transition:all .12s ease;
+}
+.seg button.on{background:var(--seg-thumb);color:var(--seg-thumb-text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.tb-acts{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn{
+  font:inherit;font-size:12px;padding:4px 12px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--line-strong);background:var(--bg-group);color:var(--text);
+  transition:filter .12s ease;
+}
+.btn:hover{filter:brightness(1.12)}
+.btn.primary{background:var(--gold);border-color:transparent;color:#1D1F23;font-weight:600}
+html[data-theme="light"] .btn.primary{background:var(--gold-deep);color:#fff}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn.ghost:hover{background:var(--bg-hover);filter:none}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+
+/* 页面 */
+.page{flex:1;display:none;overflow-y:auto;padding:14px 16px}
+.page.on{display:block;animation:fadeIn .12s ease}
+@keyframes fadeIn{from{opacity:.4}to{opacity:1}}
+.grpbox{background:var(--bg-group);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.grpbox>.hd{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.grpbox>.hd b{font-size:12.5px;font-weight:600}
+.grpbox>.hd .cnt{font-size:11px;color:var(--text-3)}
+.grpbox>.hd .r{margin-left:auto;font-size:11px;color:var(--text-3)}
+.grpbox>.ft{padding:6px 14px;font-size:11px;color:var(--text-3);border-top:1px solid var(--line)}
+
+/* 原生列表行（待办/实况）：点+文字+tabular 数字 */
+.rows{padding:0}
+.row{display:flex;align-items:center;gap:9px;padding:0 14px;height:30px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.row .t{font-size:12.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .v{font-size:12.5px;color:var(--text-2);font-variant-numeric:tabular-nums;flex:none}
+.row .src{font-size:11px;color:var(--text-3);flex:none}
+.row .linkbtn{flex:none;font:inherit;font-size:12px;color:var(--gold);background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:4px}
+html[data-theme="light"] .row .linkbtn{color:var(--gold-deep)}
+.row .linkbtn:hover{background:var(--bg-hover)}
+
+/* 紧凑数据表 */
+table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+.dt th{
+  text-align:left;font-size:11px;font-weight:500;color:var(--text-3);
+  padding:5px 14px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.dt td{padding:0 14px;height:26px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dt tr:last-child td{border-bottom:none}
+.dt tbody tr{cursor:default}
+.dt tbody tr:hover{background:var(--bg-hover)}
+.dt tbody tr.sel{background:var(--bg-selected)}
+.dt tbody tr.sel td:first-child{box-shadow:inset 2px 0 0 var(--gold)}
+.dt td.num,.dt th.num{text-align:right;font-variant-numeric:tabular-nums}
+.dt .mut{color:var(--text-3);font-size:11px}
+
+/* 检查器 */
+.body-split{flex:1;display:flex;min-height:0}
+.page-wrap{flex:1;display:flex;flex-direction:column;min-width:0}
+.inspector{
+  width:280px;flex:none;border-left:1px solid var(--line);background:var(--bg-group);
+  display:none;flex-direction:column;overflow-y:auto;
+}
+.inspector.on{display:flex}
+.inspector .ihd{padding:12px 14px 8px}
+.inspector .ihd b{font-size:13px}
+.inspector .ihd .sub{font-size:11px;color:var(--text-3);margin-top:2px}
+.inspector .isec{border-top:1px solid var(--line);padding:10px 14px}
+.inspector .isec h4{font-size:11px;color:var(--text-3);font-weight:500;margin-bottom:6px}
+.inspector .kv{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:2px 0}
+.inspector .kv span:first-child{color:var(--text-2)}
+.inspector .kv span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.inspector .mono{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--text-2);word-break:break-all}
+.inspector .acts{display:flex;flex-direction:column;gap:6px}
+.inspector .danger{color:var(--bad)}
+
+/* 存储：环形图 */
+.donut-wrap{display:flex;align-items:center;gap:26px;padding:14px}
+.donut{flex:none;position:relative}
+.donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .center b{font-size:22px;font-variant-numeric:tabular-nums}
+.donut .center span{font-size:11px;color:var(--text-3)}
+.legend{flex:1;min-width:0}
+.lg-row{display:flex;align-items:center;gap:8px;height:26px;font-size:12.5px}
+.lg-row .sw{width:9px;height:9px;border-radius:2.5px;flex:none}
+.lg-row .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-row .pc,.lg-row .sz{font-variant-numeric:tabular-nums;color:var(--text-2);flex:none;width:44px;text-align:right}
+.lg-row .sz{width:70px}
+
+/* ⌘K 面板 */
+.cmdk-mask{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:60}
+.cmdk-mask.on{display:block}
+.cmdk{
+  position:fixed;top:14%;left:50%;transform:translateX(-50%);width:520px;max-width:92vw;
+  background:var(--menu-bg);border:1px solid var(--line-strong);border-radius:10px;
+  box-shadow:0 18px 50px rgba(0,0,0,.45);z-index:61;display:none;overflow:hidden;
+}
+.cmdk.on{display:block}
+.cmdk input{
+  width:100%;border:none;background:var(--input-bg);color:var(--text);font:inherit;font-size:13px;
+  padding:11px 14px;outline:none;border-bottom:1px solid var(--line);
+}
+.cmdk .res{max-height:300px;overflow-y:auto;padding:4px}
+.cmdk .grp{font-size:10.5px;color:var(--text-3);padding:8px 10px 2px}
+.cmdk .it{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:6px;font-size:12.5px;cursor:pointer}
+.cmdk .it.on{background:var(--bg-selected);color:var(--gold)}
+html[data-theme="light"] .cmdk .it.on{color:var(--gold-deep)}
+.cmdk .it .k{margin-left:auto;font-size:10.5px;color:var(--text-3);font-family:ui-monospace,monospace}
+
+/* 原生右键菜单样式（落地 = Electron Menu.popup，样式一致） */
+.ctx{
+  position:fixed;z-index:70;display:none;min-width:180px;
+  background:var(--menu-bg);border:1px solid var(--line-strong);border-radius:8px;
+  box-shadow:0 10px 34px rgba(0,0,0,.4);padding:4px;
+}
+.ctx.on{display:block}
+.ctx .mi{display:flex;align-items:center;height:26px;padding:0 10px;border-radius:5px;font-size:12.5px;cursor:pointer;gap:8px}
+.ctx .mi:hover{background:var(--bg-selected);color:var(--gold)}
+html[data-theme="light"] .ctx .mi:hover{color:var(--gold-deep)}
+.ctx .mi.danger{color:var(--bad)}
+.ctx .mi .k{margin-left:auto;font-size:10.5px;color:var(--text-3);font-family:ui-monospace,monospace}
+.ctx .sep{height:1px;background:var(--line);margin:4px 6px}
+
+/* 原生开关（示范控件） */
+.sw2{position:relative;width:34px;height:20px;border-radius:10px;background:var(--seg-track);cursor:pointer;flex:none;transition:background .15s ease;border:1px solid var(--line-strong)}
+.sw2::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s ease}
+.sw2.on{background:var(--gold);border-color:transparent}
+html[data-theme="light"] .sw2.on{background:var(--gold-deep)}
+.sw2.on::after{left:16px}
+
+/* toast 与原型控制条 */
+.toast{
+  position:fixed;bottom:18px;left:50%;transform:translate(-50%,0);z-index:80;
+  background:var(--menu-bg);border:1px solid var(--line-strong);color:var(--text);
+  font-size:12px;padding:7px 14px;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);
+  opacity:0;pointer-events:none;transition:opacity .18s ease;
+}
+.toast.on{opacity:1}
+.proto{
+  flex:none;display:flex;align-items:center;gap:16px;width:min(1180px,100%);
+  color:rgba(255,255,255,.92);font-size:12px;
+}
+.proto .lab{display:flex;align-items:center;gap:8px}
+.proto .tag{font-size:10.5px;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:1px 6px;color:rgba(255,255,255,.85)}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="win">
+  <!-- 侧栏：真机上背景 transparent，吃 vibrancy:'sidebar' 系统泛光；此处用半透明+blur 示意 -->
+  <aside class="sidebar">
+    <div class="tl-row">
+      <span class="tl close"></span><span class="tl min"></span><span class="tl zoom"></span>
+    </div>
+    <div class="brand"><b>昱弘管家</b><span>v1.0.0</span></div>
+    <nav class="nav" id="nav">
+      <div class="grp">本机</div>
+      <div class="it on" data-page="today" data-idx="1"><svg class="ic" viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5M6 10v10h12V10"/></svg>今日<span class="bdg num">2</span></div>
+      <div class="it" data-page="none-r" ><svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l2-5 3 10 2-5h7"/></svg>运行</div>
+      <div class="it" data-page="procs" data-idx="2"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>进程</div>
+      <div class="it" data-page="storage" data-idx="3"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 15V9m4 6v-4m4 4v-2"/></svg>存储</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>应用</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3.5 3 12.5 0 16-3-3.5-3-12.5 0-16z"/></svg>网络</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>体检</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg>硬件</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg>桌面</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>安全</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><path d="M8 12a4 4 0 1 1 8 0 4 4 0 0 1-8 0zM5 12H2m20 0h-3"/></svg>远程</div>
+      <div class="grp">全局</div>
+      <div class="it" data-page="none"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 4v2.5M12 17.5V20M4 12h2.5M17.5 12H20M6.3 6.3l1.8 1.8M15.9 15.9l1.8 1.8M17.7 6.3l-1.8 1.8M8.1 15.9l-1.8 1.8"/></svg>设置</div>
+    </nav>
+    <div class="side-foot">核心 steward · 本机 MacBook-Pro-1633.local</div>
+  </aside>
+
+  <!-- 内容区：不透明 -->
+  <main class="content">
+    <!-- 管家状态条（常驻，所有页面都在） -->
+    <div class="strip" id="strip">
+      <span class="dot warn" id="stripDot"></span>
+      <span id="stripText">2 件事要你处理：交换分区 84%、常驻启动项 16 条异常</span>
+      <button class="go" id="stripGo">去处理</button>
+    </div>
+
+    <!-- 工具条（每页顶部：页名+副题 ｜ 分段标签 ｜ 动作组） -->
+    <div class="toolbar">
+      <div class="tb-title"><b id="tbName">今日</b><span id="tbSub">这台机器现在怎么样、有哪几件事要你处理</span></div>
+      <div class="seg" id="seg"></div>
+      <div class="tb-acts">
+        <button class="btn ghost" id="cmdkBtn" title="命令面板">⌘K</button>
+        <button class="btn primary" id="mainAct">重新体检</button>
+      </div>
+    </div>
+
+    <!-- ===== 页：今日 ===== -->
+    <div class="page on" data-page="today">
+      <div class="body-split"><div class="page-wrap">
+        <div class="grpbox">
+          <div class="hd"><span class="dot warn"></span><b>待处理</b><span class="cnt num">2 条 · 来自核心体检 12-05 11:16</span></div>
+          <div class="rows">
+            <div class="row"><span class="dot warn"></span><span class="t">交换分区已用 8.4 / 10.0 GB（84%，线：用到 50% 判提醒）</span><span class="src">core check</span><button class="linkbtn" data-goto="storage">去处理</button></div>
+            <div class="row"><span class="dot warn"></span><span class="t">常驻启动项：用户域 16 条自启，其中 12 条说不出来源</span><span class="src">core check</span><button class="linkbtn" data-goto="procs">去处理</button></div>
+          </div>
+          <div class="ft">判词只来自核心体检；条数与 Dock 徽标、窗口标题同步。</div>
+        </div>
+
+        <div class="grpbox">
+          <div class="hd"><b>实况</b><span class="r">采样 11:19 · 每 15s 实测</span></div>
+          <div class="rows">
+            <div class="row"><span class="dot ok"></span><span class="t">CPU</span><span class="src">core stats</span><span class="v num">12%</span></div>
+            <div class="row"><span class="dot warn"></span><span class="t">内存（64 GB）</span><span class="src">core stats</span><span class="v num">61.0 / 64 GB · 95%</span></div>
+            <div class="row"><span class="dot ok"></span><span class="t">磁盘剩余</span><span class="src">core stats</span><span class="v num">536.3 GB · 29%</span></div>
+            <div class="row"><span class="dot mute"></span><span class="t">耗电排行</span><span class="src">需授权 powermetrics</span><button class="linkbtn">去授权</button></div>
+          </div>
+        </div>
+
+        <div class="grpbox">
+          <div class="hd"><b>最近动作</b><span class="cnt">这软件动过什么 · 实测台账</span><span class="r">查看全部</span></div>
+          <table class="dt">
+            <thead><tr><th>时间</th><th>动作</th><th>对象</th><th>结果</th></tr></thead>
+            <tbody>
+              <tr><td class="num">11:16</td><td>体检</td><td>全盘判据 42 条</td><td>要紧 2 · 读不到 3</td></tr>
+              <tr><td class="num">10:02</td><td>移入废纸篓</td><td>npm 缓存 7.7 GB</td><td>已回读，空间已收回</td></tr>
+              <tr><td class="num">09:41</td><td>停用启动项</td><td>com.example.helper</td><td>已还原可回滚</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- ===== 页：进程（表格 + 检查器） ===== -->
+    <div class="page" data-page="procs">
+      <div class="body-split">
+        <div class="page-wrap">
+          <div class="grpbox" style="flex:1;margin-bottom:0">
+            <div class="hd"><b>活跃应用</b><span class="cnt num">6 个 · 采样 11:19</span><span class="r">↑↓ 选行 · ⏎ 详情 · 右键动作</span></div>
+            <table class="dt" id="procTable">
+              <thead><tr><th>应用</th><th class="num">进程数</th><th class="num">CPU</th><th class="num">内存</th><th>状态</th></tr></thead>
+              <tbody>
+                <tr data-app="Code" data-cpu="18.2" data-mem="3864"><td>Visual Studio Code</td><td class="num">14</td><td class="num">18.2%</td><td class="num">3.86 GB</td><td><span class="dot ok"></span> 正常</td></tr>
+                <tr data-app="WeChat" data-cpu="6.1" data-mem="1211"><td>微信</td><td class="num">6</td><td class="num">6.1%</td><td class="num">1.21 GB</td><td><span class="dot ok"></span> 正常</td></tr>
+                <tr data-app="Docker" data-cpu="9.4" data-mem="2960"><td>Docker Desktop</td><td class="num">9</td><td class="num">9.4%</td><td class="num">2.96 GB</td><td><span class="dot warn"></span> 注意</td></tr>
+                <tr data-app="Chrome" data-cpu="4.8" data-mem="2418"><td>Google Chrome</td><td class="num">31</td><td class="num">4.8%</td><td class="num">2.42 GB</td><td><span class="dot ok"></span> 正常</td></tr>
+                <tr data-app="mds_stores" data-cpu="11.7" data-mem="402"><td>mds_stores（系统）</td><td class="num">1</td><td class="num">11.7%</td><td class="num">402 MB</td><td><span class="dot ok"></span> 系统</td></tr>
+                <tr data-app="node" data-cpu="2.3" data-mem="188"><td>node ×3</td><td class="num">3</td><td class="num">2.3%</td><td class="num">188 MB</td><td><span class="dot ok"></span> 正常</td></tr>
+              </tbody>
+            </table>
+            <div class="ft">只列活跃应用；全部进程 / 启动项在本页分段标签切换。危险动作走三步确认。</div>
+          </div>
+        </div>
+        <aside class="inspector" id="inspector">
+          <div class="ihd"><b id="insName">Docker Desktop</b><div class="sub">检查器 · 实测 / 出处 / 动作 / 关联</div></div>
+          <div class="isec"><h4>实测</h4>
+            <div class="kv"><span>CPU</span><span class="num" id="insCpu">9.4%</span></div>
+            <div class="kv"><span>内存</span><span class="num" id="insMem">2.96 GB</span></div>
+            <div class="kv"><span>进程数</span><span class="num" id="insCnt">9</span></div>
+            <div class="kv"><span>采样时间</span><span>11:19</span></div>
+          </div>
+          <div class="isec"><h4>出处</h4>
+            <div class="mono">steward procs --json<br>ps aux 实采 · 20s 预算</div>
+          </div>
+          <div class="isec"><h4>动作</h4>
+            <div class="acts">
+              <button class="btn" data-act="view">查看详情</button>
+              <button class="btn" data-act="quit">优雅退出</button>
+              <button class="btn danger" data-act="kill">强制退出…</button>
+            </div>
+          </div>
+          <div class="isec"><h4>关联</h4>
+            <div class="kv"><span>来源</span><span>已装应用 · 已签名已公证</span></div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ===== 页：存储（环形 + 原生列表） ===== -->
+    <div class="page" data-page="storage">
+      <div class="grpbox">
+        <div class="hd"><b>空间地图</b><span class="cnt">57 GB 可稳定回收（57 格非空 / 共 62 格）</span><span class="r">扫描 11:19 · 用时 62.8s</span></div>
+        <div class="donut-wrap">
+          <div class="donut" id="donut">
+            <svg width="120" height="120" viewBox="0 0 120 120"></svg>
+            <div class="center"><b class="num">57</b><span>GB 可回收</span></div>
+          </div>
+          <div class="legend" id="legend"></div>
+        </div>
+        <div class="ft">数字按当前盘实采；「读不到 21 条未计入」如实标注，绝不折算。示例数据。</div>
+      </div>
+
+      <div class="grpbox">
+        <div class="hd"><b>清理清单</b><span class="cnt">勾选后移入废纸篓，删错可反悔</span></div>
+        <div class="rows">
+          <div class="row"><span class="dot ok"></span><span class="t">Docker 磁盘镜像（容器与镜像层，退出 Docker 后可清）</span><span class="src num">58.6 GB</span><button class="linkbtn">移入废纸篓</button></div>
+          <div class="row"><span class="dot ok"></span><span class="t">npm 缓存（~/.npm，删后会自动重建）</span><span class="src num">7.7 GB</span><button class="linkbtn">移入废纸篓</button></div>
+          <div class="row"><span class="dot mute"></span><span class="t">沙盒容器（~Library/Containers，权限不足，读不到）</span><span class="src">Operation not permitted</span><span class="v">读不到</span></div>
+        </div>
+      </div>
+
+      <div class="grpbox">
+        <div class="hd"><b>未做</b></div>
+        <div class="rows"><div class="row"><span class="t" style="color:var(--text-3)">重复文件识别：未做，排期 v1.1。此处零控件。</span></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 原型控制条（演示用，不属于产品） -->
+<div class="proto">
+  <span class="tag">示例数据</span>
+  <span class="lab">主题 <span class="sw2 on" id="themeSw" role="switch" aria-checked="true" tabindex="0"></span> 深 / 浅</span>
+  <span class="lab">管家有事/没事 <span class="sw2 on" id="stripSw" role="switch" aria-checked="true" tabindex="0"></span></span>
+  <span class="lab" style="color:rgba(255,255,255,.6)">⌘K 面板 · 行右键菜单 · ↑↓+⏎ 可用 · 未做功能零控件</span>
+</div>
+
+<!-- ⌘K 命令面板 -->
+<div class="cmdk-mask" id="cmdkMask"></div>
+<div class="cmdk" id="cmdk" role="dialog" aria-label="命令面板">
+  <input id="cmdkInput" placeholder="搜索页面与动作…（↑↓ 选择，⏎ 执行，Esc 关闭）">
+  <div class="res" id="cmdkRes"></div>
+</div>
+
+<!-- 原生右键菜单样式示意（落地 = Electron Menu.popup） -->
+<div class="ctx" id="ctx"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ===== 数据（夹具，明标示例） ===== */
+  var PAGES = {
+    today:   { name: '今日', sub: '这台机器现在怎么样、有哪几件事要你处理',
+               seg: ['待处理', '实况', '最近动作'], act: '重新体检' },
+    procs:   { name: '进程', sub: '谁在跑、谁在偷跑、谁该退出',
+               seg: ['活跃应用', '全部进程', '启动项'], act: '重读' },
+    storage: { name: '存储', sub: '空间被谁吃了、哪些能安全收回',
+               seg: ['空间地图', '大文件', '缓存与日志'], act: '重新扫描' }
+  };
+  var DONUT = [
+    { n: 'Docker 磁盘镜像', p: 41, gb: '58.6 GB', c: '#D9A441' },
+    { n: '开发者目录（~/Library/Developer）', p: 7, gb: '10.3 GB', c: '#8A93A3' },
+    { n: 'npm 缓存', p: 5, gb: '7.7 GB', c: '#7A8CA6' },
+    { n: '文档（~/Documents）', p: 4, gb: '5.4 GB', c: '#6E7E96' },
+    { n: 'iOS 设备支持', p: 4, gb: '5.3 GB', c: '#9C8468' },
+    { n: '模拟器设备', p: 3, gb: '4.6 GB', c: '#5E6E82' },
+    { n: '模板条目', p: 3, gb: '3.9 GB', c: '#4E5A6C' },
+    { n: '其他 65 项', p: 33, gb: '47.8 GB', c: '#3C4552' }
+  ];
+
+  /* ===== 切页 ===== */
+  var navItems = Array.prototype.slice.call(document.querySelectorAll('#nav .it'));
+  var pageEls = Array.prototype.slice.call(document.querySelectorAll('.page'));
+  var tbName = $('tbName'), tbSub = $('tbSub'), segEl = $('seg'), mainAct = $('mainAct');
+
+  function goTo(page) {
+    if (!PAGES[page]) { toast('原型只做了「今日 / 进程 / 存储」三页'); return; }
+    navItems.forEach(function (n) { n.classList.toggle('on', n.dataset.page === page); });
+    pageEls.forEach(function (p) { p.classList.toggle('on', p.dataset.page === page); });
+    var cfg = PAGES[page];
+    tbName.textContent = cfg.name; tbSub.textContent = cfg.sub;
+    mainAct.textContent = cfg.act;
+    segEl.innerHTML = '';
+    cfg.seg.forEach(function (s, i) {
+      var b = document.createElement('button');
+      b.textContent = s;
+      if (i === 0) b.className = 'on';
+      b.addEventListener('click', function () {
+        Array.prototype.forEach.call(segEl.children, function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      segEl.appendChild(b);
+    });
+    if (page !== 'procs') inspector.classList.remove('on');
+  }
+  navItems.forEach(function (n) { n.addEventListener('click', function () { goTo(n.dataset.page); }); });
+  mainAct.addEventListener('click', function () { toast('原型示意：此处触发对应模块主动作（三步确认中的第一步）'); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-goto]');
+    if (t) goTo(t.dataset.goto);
+  });
+
+  /* ===== 管家状态条：有事/没事 两态（演示切换） ===== */
+  var stripSw = $('stripSw');
+  function setStrip(hasWork) {
+    var dot = $('stripDot'), txt = $('stripText'), go = $('stripGo');
+    if (hasWork) {
+      dot.className = 'dot warn';
+      txt.textContent = '2 件事要你处理：交换分区 84%、常驻启动项 16 条异常';
+      go.style.display = '';
+    } else {
+      dot.className = 'dot ok';
+      txt.textContent = '都看着呢 · 上次体检 11:16';
+      go.style.display = 'none';
+    }
+  }
+  stripSw.addEventListener('click', function () {
+    stripSw.classList.toggle('on');
+    setStrip(stripSw.classList.contains('on'));
+  });
+  $('stripGo').addEventListener('click', function () { goTo('today'); });
+
+  /* ===== 主题切换（真机 = nativeTheme 联动窗口背景） ===== */
+  var themeSw = $('themeSw');
+  function setTheme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    themeSw.classList.toggle('on', dark);
+  }
+  themeSw.addEventListener('click', function () { setTheme(document.documentElement.dataset.theme !== 'dark'); });
+
+  /* ===== 进程表：选中行 → 检查器 ===== */
+  var procBody = document.querySelector('#procTable tbody');
+  var inspector = $('inspector');
+  var selRow = null;
+  procBody.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr'); if (!tr) return;
+    Array.prototype.forEach.call(procBody.children, function (r) { r.classList.remove('sel'); });
+    tr.classList.add('sel'); selRow = tr;
+    $('insName').textContent = tr.dataset.app;
+    $('insCpu').textContent = tr.dataset.cpu + '%';
+    $('insMem').textContent = tr.dataset.mem + ' MB';
+    $('insCnt').textContent = tr.children[1].textContent;
+    inspector.classList.add('on');
+  });
+  inspector.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    toast(b.classList.contains('danger')
+      ? '危险动作：落地后进三步确认 Sheet（默认焦点「取消」）'
+      : '原型示意：动作与检查器同源，未落地的不出现');
+  });
+
+  /* ===== 右键菜单（样式示意；落地 = Electron Menu.buildFromTemplate + popup） ===== */
+  var ctx = $('ctx');
+  procBody.addEventListener('contextmenu', function (e) {
+    e.preventDefault();
+    var tr = e.target.closest('tr'); if (!tr) return;
+    if (!tr.classList.contains('sel')) procBody.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    ctx.innerHTML =
+      '<div class="mi" data-i="view">查看详情<span class="k">⏎</span></div>' +
+      '<div class="mi" data-i="copy">拷贝进程名</div>' +
+      '<div class="sep"></div>' +
+      '<div class="mi" data-i="quit">优雅退出</div>' +
+      '<div class="mi danger" data-i="kill">强制退出…</div>';
+    var x = Math.min(e.clientX, window.innerWidth - 200), y = Math.min(e.clientY, window.innerHeight - 180);
+    ctx.style.left = x + 'px'; ctx.style.top = y + 'px'; ctx.classList.add('on');
+  });
+  ctx.addEventListener('click', function (e) {
+    var mi = e.target.closest('.mi'); if (!mi) return;
+    ctx.classList.remove('on');
+    toast(mi.dataset.i === 'kill' ? '危险动作：落地后进三步确认 Sheet' : '原型示意：右键动作 = 检查器同款');
+  });
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('#ctx')) ctx.classList.remove('on');
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { ctx.classList.remove('on'); closeCmdk(); } });
+
+  /* ===== ⌘K 命令面板 ===== */
+  var CMDK = [
+    { g: '页面', n: '今日', k: '⌘1', go: 'today' },
+    { g: '页面', n: '进程 · 活跃应用', k: '⌘2', go: 'procs' },
+    { g: '页面', n: '存储 · 空间地图', k: '⌘3', go: 'storage' },
+    { g: '动作', n: '重新体检', k: '⌘R', go: null },
+    { g: '动作', n: '重新扫描空间', k: '', go: null }
+  ];
+  var cmdk = $('cmdk'), cmdkMask = $('cmdkMask'), cmdkInput = $('cmdkInput'), cmdkRes = $('cmdkRes');
+  var cmdkIdx = 0, cmdkList = [];
+  function renderCmdk(q) {
+    q = (q || '').trim().toLowerCase();
+    cmdkList = CMDK.filter(function (r) { return !q || r.n.toLowerCase().indexOf(q) >= 0; });
+    cmdkIdx = 0;
+    if (!cmdkList.length) { cmdkRes.innerHTML = '<div class="grp">没有匹配项</div>'; return; }
+    var html = '', lastG = null;
+    cmdkList.forEach(function (r, i) {
+      if (r.g !== lastG) { html += '<div class="grp">' + r.g + '</div>'; lastG = r.g; }
+      html += '<div class="it' + (i === 0 ? ' on' : '') + '" data-i="' + i + '"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>' + r.n + '<span class="k">' + r.k + '</span></div>';
+    });
+    cmdkRes.innerHTML = html;
+  }
+  function openCmdk() {
+    cmdk.classList.add('on'); cmdkMask.classList.add('on');
+    cmdkInput.value = ''; renderCmdk('');
+    cmdkInput.focus();
+  }
+  function closeCmdk() { cmdk.classList.remove('on'); cmdkMask.classList.remove('on'); }
+  function markCmdk() {
+    Array.prototype.forEach.call(cmdkRes.querySelectorAll('.it'), function (el, i) {
+      el.classList.toggle('on', i === cmdkIdx);
+    });
+    var on = cmdkRes.querySelector('.it.on');
+    if (on) on.scrollIntoView({ block: 'nearest' });
+  }
+  $('cmdkBtn').addEventListener('click', openCmdk);
+  cmdkMask.addEventListener('click', closeCmdk);
+  cmdkInput.addEventListener('input', function () { renderCmdk(cmdkInput.value); });
+  cmdkRes.addEventListener('click', function (e) {
+    var it = e.target.closest('.it'); if (!it) return;
+    runCmdk(parseInt(it.dataset.i, 10));
+  });
+  function runCmdk(i) {
+    var r = cmdkList[i]; if (!r) return;
+    closeCmdk();
+    if (r.go) goTo(r.go); else toast('原型示意：动作与工具条主按钮同源');
+  }
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); cmdk.classList.contains('on') ? closeCmdk() : openCmdk(); return; }
+    if (!cmdk.classList.contains('on')) {
+      if (e.metaKey && ['1', '2', '3'].indexOf(e.key) >= 0) {
+        e.preventDefault();
+        goTo(['today', 'procs', 'storage'][parseInt(e.key, 10) - 1]);
+      }
+      return;
+    }
+    if (e.key === 'ArrowDown') { e.preventDefault(); cmdkIdx = Math.min(cmdkIdx + 1, cmdkList.length - 1); markCmdk(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); cmdkIdx = Math.max(cmdkIdx - 1, 0); markCmdk(); }
+    else if (e.key === 'Enter') { e.preventDefault(); runCmdk(cmdkIdx); }
+  });
+
+  /* ===== 存储：环形图（纯 SVG，占比来自夹具） ===== */
+  var donutSvg = document.querySelector('#donut svg');
+  var legend = $('legend');
+  (function drawDonut() {
+    var r = 44, cx = 60, cy = 60, C = 2 * Math.PI * r, acc = 0;
+    var NS = 'http://www.w3.org/2000/svg';
+    DONUT.forEach(function (d) {
+      var seg = document.createElementNS(NS, 'circle');
+      seg.setAttribute('cx', cx); seg.setAttribute('cy', cy); seg.setAttribute('r', r);
+      seg.setAttribute('fill', 'none');
+      seg.setAttribute('stroke', d.c);
+      seg.setAttribute('stroke-width', 12);
+      var dash = d.p / 100 * C;
+      seg.setAttribute('stroke-dasharray', dash + ' ' + (C - dash));
+      seg.setAttribute('stroke-dashoffset', -acc);
+      seg.setAttribute('transform', 'rotate(-90 ' + cx + ' ' + cy + ')');
+      donutSvg.appendChild(seg);
+      acc += dash;
+      var row = document.createElement('div');
+      row.className = 'lg-row';
+      row.innerHTML = '<span class="sw" style="background:' + d.c + '"></span><span class="nm">' + d.n + '</span><span class="pc num">' + d.p + '%</span><span class="sz num">' + d.gb + '</span>';
+      legend.appendChild(row);
+    });
+  })();
+
+  /* ===== toast ===== */
+  var toastEl = $('toast'), toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2200);
+  }
+
+  /* 初始 */
+  goTo('today');
+  setStrip(true);
+  setTheme(true);
+})();
+</script>
+</body>
+</html>

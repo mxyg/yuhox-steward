@@ -4,8 +4,12 @@
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <title>昱弘管家</title>
-<!-- 首屏内联：拖动区在样式表到达前就成立，窗口一出现就能按住标题栏拖动 -->
-<style>.titlebar{-webkit-app-region:drag}.titlebar .tb-btn{-webkit-app-region:no-drag}</style>
+<!-- 原生壳首屏内联：拖拽区在样式表到达前就成立——侧栏红绿灯行（40px）与工具条是拖拽区，
+     控件一律 no-drag；侧栏背景透明吃系统泛光（vibrancy:'sidebar'）。 -->
+<style>
+.tl-row,.toolbar{-webkit-app-region:drag}
+.tl-row button,.toolbar button,.toolbar input,.toolbar .seg{-webkit-app-region:no-drag}
+</style>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -53,7 +57,7 @@
 <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6.8 18.5h10.4a3.8 3.8 0 0 0 .5-7.56A5.5 5.5 0 0 0 7 9.4a4.3 4.3 0 0 0-.2 9.1Z"/></symbol>
 <symbol id="i-battery" viewBox="0 0 24 24"><rect x="3" y="8" width="15.5" height="8.5" rx="1.8"/><path d="M20.5 10.5v3.5M6.5 11v2.5"/></symbol>
 <symbol id="i-puzzle" viewBox="0 0 24 24"><path d="M13.5 5a1.75 1.75 0 0 1 3.5 0v1.5h1.5A1.5 1.5 0 0 1 20 8v2.5a1.75 1.75 0 1 0 0 3.7V17a1.5 1.5 0 0 1-1.5 1.5H17V17a1.75 1.75 0 1 0-3.7 0v1.5H8A1.5 1.5 0 0 1 6.5 17V15H5a1.75 1.75 0 1 1 0-3.7h1.5V8A1.5 1.5 0 0 1 8 6.5h5.5V5Z"/></symbol>
-<symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-3.3-2.2-3.2 2.2-3.2-2.2-3.3 2.2Z"/><path d="M9.8 11h.01M14.2 11h.01"/></symbol>
+<symbol id="i-ghost" viewBox="0 0 24 24"><path d="M5.5 20.5V11a6.5 6.5 0 0 1 13 0v9.5l-3.3-2.2-3.2 2.2-3.2 2.2-3.3 2.2Z"/><path d="M9.8 11h.01M14.2 11h.01"/></symbol>
 <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M12 3.5c3 2 4.5 5.5 4.5 9L14 15h-4l-2.5-2.5c0-3.5 1.5-7 4.5-9Z"/><circle cx="12" cy="10.5" r="1.6"/><path d="M8.5 16.5 7 20.5M15.5 16.5 17 20.5"/></symbol>
 <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 3.5h10.5a2 2 0 0 1 2 2v15H7.5A2.5 2.5 0 0 1 5 18V5A1.5 1.5 0 0 1 6.5 3.5Z"/><path d="M8.5 8.5h7M8.5 11.5h7M8.5 14.5h4.5"/></symbol>
 <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-8M12 20V7.5M17 20V10"/></symbol>
@@ -75,51 +79,63 @@
 <symbol id="i-printer" viewBox="0 0 24 24"><rect x="4" y="8.5" width="16" height="7" rx="1.5"/><path d="M7 8V4.5h10V8M7 15.5V20h10v-4.5"/></symbol>
 </defs></svg>
 
+<!-- ===== 原生壳骨架（2026-12-05 重设计）=====
+  侧栏（透明，吃 vibrancy 系统泛光，延伸到窗顶，红绿灯嵌在首行 40px 拖拽区）
+  └─ 内容区（不透明）
+     ├─ .strip    管家状态条 28px（常驻，有事=金点+一句话+去处理）
+     ├─ .toolbar  原生工具条 48px（页名+副题 ｜ 分段标签 ｜ 动作组）
+     ├─ .taskbar  长任务任务条（保留）
+     ├─ .pagescroll 页面（分组框 + 表格 + 检查器数据行）
+     └─ .statusbar 底栏（实测新鲜度） -->
 <div class="window">
-  <div class="titlebar">
-    <div class="brand"><div class="logo"><svg class="isvg"><use href="#i-shield"/></svg></div><b>昱弘管家</b><small>设备管理助手</small></div>
-    <div class="tb-right">
-      <div class="tb-btn" id="palBtn" title="全局搜索页面 / 进程 / 应用"><svg class="isvg"><use href="#i-search"/></svg>搜索<span class="kk">⌘K</span></div>
-    </div>
-  </div>
   <div class="body">
-    <div class="nav" id="nav">
-      <div class="nitem on" data-g="today"><div class="ic"><svg class="isvg"><use href="#i-home"/></svg></div>今日<span class="kbd">1</span></div>
-      <div class="nitem" data-g="run"><div class="ic"><svg class="isvg"><use href="#i-clock"/></svg></div>运行<span class="kbd">2</span></div>
-      <div class="nitem" data-g="procs"><div class="ic"><svg class="isvg"><use href="#i-chip"/></svg></div>进程<span class="kbd">3</span></div>
-      <div class="nitem" data-g="storage"><div class="ic"><svg class="isvg"><use href="#i-database"/></svg></div>存储<span class="kbd">4</span></div>
-      <div class="nitem" data-g="apps"><div class="ic"><svg class="isvg"><use href="#i-box"/></svg></div>应用<span class="kbd">5</span></div>
-      <div class="nitem" data-g="net"><div class="ic"><svg class="isvg"><use href="#i-globe"/></svg></div>网络<span class="kbd">6</span></div>
-      <div class="nitem" data-g="checkup"><div class="ic"><svg class="isvg"><use href="#i-pulse"/></svg></div>体检<span class="kbd">7</span></div>
-      <div class="nitem" data-g="desktop"><div class="ic"><svg class="isvg"><use href="#i-window"/></svg></div>桌面<span class="kbd">8</span></div>
-      <div class="nitem" data-g="hw"><div class="ic"><svg class="isvg"><use href="#i-server"/></svg></div>硬件<span class="kbd">9</span></div>
-      <div class="nitem" data-g="guard"><div class="ic"><svg class="isvg"><use href="#i-shield"/></svg></div>安全<span class="kbd">0</span></div>
-      <div class="nitem" data-g="remote"><div class="ic"><svg class="isvg"><use href="#i-phone"/></svg></div>远程<span class="kbd"></span></div>
-      <div class="nitem" data-g="settings"><div class="ic"><svg class="isvg"><use href="#i-gear"/></svg></div>设置<span class="kbd"></span></div>
-    </div>
+    <aside class="nav" id="nav">
+      <div class="tl-row">
+        <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+        <span class="brand"><b>昱弘管家</b><small>设备管理助手</small></span>
+      </div>
+      <div class="nav-scroll">
+        <div class="nitem on" data-g="today"><div class="ic"><svg class="isvg"><use href="#i-home"/></svg></div>今日<span class="kbd">1</span></div>
+        <div class="nitem" data-g="run"><div class="ic"><svg class="isvg"><use href="#i-clock"/></svg></div>运行<span class="kbd">2</span></div>
+        <div class="nitem" data-g="procs"><div class="ic"><svg class="isvg"><use href="#i-chip"/></svg></div>进程<span class="kbd">3</span></div>
+        <div class="nitem" data-g="storage"><div class="ic"><svg class="isvg"><use href="#i-database"/></svg></div>存储<span class="kbd">4</span></div>
+        <div class="nitem" data-g="apps"><div class="ic"><svg class="isvg"><use href="#i-box"/></svg></div>应用<span class="kbd">5</span></div>
+        <div class="nitem" data-g="net"><div class="ic"><svg class="isvg"><use href="#i-globe"/></svg></div>网络<span class="kbd">6</span></div>
+        <div class="nitem" data-g="checkup"><div class="ic"><svg class="isvg"><use href="#i-pulse"/></svg></div>体检<span class="kbd">7</span></div>
+        <div class="nitem" data-g="desktop"><div class="ic"><svg class="isvg"><use href="#i-window"/></svg></div>桌面<span class="kbd">8</span></div>
+        <div class="nitem" data-g="hw"><div class="ic"><svg class="isvg"><use href="#i-server"/></svg></div>硬件<span class="kbd">9</span></div>
+        <div class="nitem" data-g="guard"><div class="ic"><svg class="isvg"><use href="#i-shield"/></svg></div>安全<span class="kbd">0</span></div>
+        <div class="nitem" data-g="remote"><div class="ic"><svg class="isvg"><use href="#i-phone"/></svg></div>远程<span class="kbd"></span></div>
+        <div class="nitem" data-g="settings"><div class="ic"><svg class="isvg"><use href="#i-gear"/></svg></div>设置<span class="kbd"></span></div>
+      </div>
+      <div class="side-foot">本机实测 · 判词只来自核心</div>
+    </aside>
     <div class="main">
-      <div class="tabsbar" id="tabsbar"></div>
+      <!-- 管家状态条：有事=金点+一句话+去处理；没事=「都看着呢」；读不到=灰空心+原因+重试 -->
+      <div class="strip" id="strip">
+        <span class="dot mute" id="stripDot"></span>
+        <span id="stripText">正在问核心…</span>
+        <button class="go" id="stripGo" style="display:none">去处理</button>
+      </div>
+      <!-- 原生工具条：页名+副题 ｜ 分段标签（子页） ｜ 动作组 -->
+      <div class="toolbar">
+        <div class="tb-title"><b id="tbName">今日</b><span id="tbSub">这台机器现在怎么样、有哪几件事要你处理</span></div>
+        <div class="seg" id="tabsbar"></div>
+        <div class="tb-acts">
+          <button class="tb-btn" id="palBtn" title="全局搜索页面 / 进程 / 应用"><svg class="isvg"><use href="#i-search"/></svg>搜索<span class="kk">⌘K</span></button>
+        </div>
+      </div>
       <div class="taskbar" id="taskbar">
-        <span class="t-ic"><svg class="isvg"><use href="#i-hourglass"/></svg></span><span class="t-name" id="tbName"></span>
+        <span class="t-ic"><svg class="isvg"><use href="#i-hourglass"/></svg></span><span class="t-name" id="tbName2"></span>
         <span class="t-hb" id="tbHb"></span>
         <div class="t-bar"><i id="tbFill"></i></div>
         <span class="t-time" id="tbTime">已用时 0s</span>
         <button class="t-cancel" id="tbCancel">取消</button>
       </div>
 
+      <div class="pagescroll">
       <!-- ===== 今日 · 总览 ===== -->
       <div class="page on" id="p-home">
-        <div class="hero">
-          <div class="face"><svg class="isvg"><use href="#i-face"/></svg></div>
-          <div>
-            <h2 id="heroTitle">下午好！正在看这台电脑…</h2>
-            <p id="heroSub">正在读这台电脑的实况…（读不到会如实写，绝不拿占位数顶）</p>
-          </div>
-          <div class="act">
-            <button class="btn btn-xi btn-lg" onclick="go('checkup')"><svg class="isvg"><use href="#i-pulse"/></svg> 一键体检</button>
-            <span class="chip" id="ckChip">正在问核心…</span>
-          </div>
-        </div>
         <div class="tiles" id="homeTiles">
           <div class="tile" draggable="true" onclick="go('run')"><span class="grip"><svg class="isvg"><use href="#i-grip"/></svg></span><span class="more"><svg class="isvg"><use href="#i-more"/></svg></span><div class="k"><svg class="isvg"><use href="#i-shield"/></svg> 守护</div><div class="v" id="homeGuard" style="color:var(--muted)">—</div><div class="n" id="homeGuardN">正在问核心…</div><div class="spark" id="sp-guard"></div></div>
           <div class="tile" draggable="true" onclick="go('storage')"><span class="grip"><svg class="isvg"><use href="#i-grip"/></svg></span><span class="more"><svg class="isvg"><use href="#i-more"/></svg></span><div class="k"><svg class="isvg"><use href="#i-clean"/></svg> 可清理</div><div class="v"><span id="homeClean">—</span> <small>GB</small></div><div class="bar"><i id="homeCleanBar" style="width:0%;background:var(--xi)"></i></div><div class="n" id="homeCleanN">正在问核心…</div><div class="spark" id="sp-disk"></div></div>
@@ -132,12 +148,13 @@
           <div class="scenes">
             <div class="scene" onclick="sceneDemo()"><div class="sic"><svg class="isvg"><use href="#i-monitor"/></svg></div><b>要演示了</b><p>屏幕不熄灭（真开系统防休眠），演示完点一下关掉。</p></div>
             <div class="scene" onclick="sceneHang()"><div class="sic"><svg class="isvg"><use href="#i-moon"/></svg></div><b>挂机下载 / 跑任务</b><p>合盖不断网 4 小时，到点自动还原。</p></div>
-            <div class="scene" onclick="go('storage')"><div class="sic"><svg class="isvg"><use href="#i-clean"/></svg></div><b>睡前清理</b><p>去存储 · 空间地图勾选要清的，动手前都会先问你。</p></div>
+            <div class="scene" onclick="sceneClean()"><div class="sic"><svg class="isvg"><use href="#i-clean"/></svg></div><b>睡前清理</b><p>点一下就把可清项预勾好，带到空间地图核对，动手前都会先问你。</p></div>
+            <div class="scene" id="sceneWechat" style="display:none" onclick="go('storage','wechat')"><div class="sic" style="color:var(--ok)"><svg class="isvg"><use href="#i-message"/></svg></div><b>微信 / QQ 清理</b><p id="sceneWechatN">编目量到微信/QQ 条目后这里给直达入口。</p></div>
           </div>
         </div>
         <div class="card">
           <h3>待办 · 只写人话</h3>
-          <p class="desc">助手帮你挑出来的、真正需要动手的事。每条带「下一步去哪」，跳过去直接落到那一行。</p>
+          <p class="desc">助手帮你挑出来的、真正需要动手的事。可以勾选多条一次处理（核心支持的动作逐条执行并回读；启动项这类要逐条挑的只带路，不代劳）。</p>
           <div id="homeTodo"><div class="todo"><span class="dot" style="background:var(--faint)"></span><div><b>正在问核心…</b><p>体检的七条判据读完就把真需要动手的事摆这儿。</p></div></div></div>
         </div>
         <div class="card">
@@ -145,15 +162,10 @@
           <p class="desc">每一笔动手都落台账：做了什么、依据什么、怎么反悔。原值与回滚在「运行 · 台账」逐笔可展开。</p>
           <div id="homeLedger"><div class="hint">正在问核心…</div></div>
         </div>
-        <div class="buddy">
-          <div class="av" onclick="toast(ico('bot'),'小昱在的，有话直说～')"><svg class="isvg"><use href="#i-bot"/></svg></div>
-          <p id="homeBuddy"><b>小昱（你的助手）</b>：正在读这台机器的体检结果…</p>
-        </div>
       </div>
 
       <!-- ===== 运行 · 状态台面 / 台账 ===== -->
       <div class="page" id="p-keep">
-        <div class="pg-head"><div><h1>运行</h1><div class="sub">让它别睡、跑完自己停。每一步的回执与能否还原都照实写在台账里。</div></div></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">现在忙不忙</div><div class="v" id="kTilesBusy" style="color:var(--faint)">读不了</div><div class="n" id="kTilesBusyN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">当前在守护</div><div class="v" id="kTilesGuard">—</div><div class="n" id="kTilesGuardN">正在问核心…</div></div>
@@ -186,8 +198,7 @@
 
       <!-- ===== 进程：活跃应用 / 全部进程 / 启动项 / 常驻审计 / 残留孤儿 ===== -->
       <div class="page" id="p-procs">
-        <div class="pg-head"><div><h1>进程</h1><div class="sub">谁在吃资源、谁偷偷常驻、谁该退（优雅/强制两档并排）。数都是核心当场读的 ps；读不到就写读不到，绝不给 0。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="prcRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="prcRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">进程数</div><div class="v" id="prcN">—</div><div class="n" id="prcNN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">内存压力</div><div class="v" id="prcMem">—</div><div class="n" id="prcMemN">正在问核心…</div></div>
@@ -214,7 +225,6 @@
 
       <!-- ===== 存储：空间地图（清理编目）/ 大文件 / 微信专项 / 重复文件 / 快照与废纸篓 ===== -->
       <div class="page" id="p-clean">
-        <div class="pg-head"><div><h1>空间地图 · 可稳定回收</h1><div class="sub">只清垃圾，绝不碰你的文件。页面上的数字都是核心当场量出来的；量不到就写「读不到」，绝不给 0。删了先进废纸篓，可反悔。</div></div></div>
         <div class="card big-clean">
           <div>
             <div class="num"><span id="cleanNum">—</span> <small id="cleanUnit">GB 敢动手</small></div>
@@ -223,7 +233,7 @@
           <div id="stgViz" class="viz" style="display:none"></div>
           <div style="margin-left:auto;display:flex;gap:12px;align-items:center">
             <button class="btn btn-ghost" id="cleanRescan">重新扫描</button>
-            <button class="btn btn-xi btn-lg" id="cleanGo"><svg class="isvg"><use href="#i-clean"/></svg> 清理勾选的</button>
+            <button class="btn btn-xi" id="cleanGo"><svg class="isvg"><use href="#i-clean"/></svg> 清理勾选的</button>
           </div>
         </div>
         <div class="card">
@@ -239,8 +249,7 @@
       </div>
 
       <div class="page" id="p-storage">
-        <div class="pg-head"><div><h1>存储</h1><div class="sub">空间被谁吃了：编目、大文件、微信专项、重复文件、本地快照都在这里看；要清就去「空间地图」，两边用同一份核心编目。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="stgRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="stgRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">卷容量</div><div class="v" id="stgTotal">—</div><div class="n" id="stgTotalN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">还剩</div><div class="v" id="stgFree">—</div><div class="n" id="stgFreeN">正在问核心…</div></div>
@@ -264,8 +273,7 @@
 
       <!-- ===== 应用：已装 / 卸载与残留 / 软件商店 / 扩展中心 ===== -->
       <div class="page" id="p-apps">
-        <div class="pg-head"><div><h1>应用</h1><div class="sub">四个安装位置实扫（含签名、架构、体积），读不到的如实写。卸载走核心：先确认、进废纸篓、记台账。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="appsRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重扫一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="appsRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重扫一遍</button></div>
         <div class="chipbar" id="appsBar" data-sub="installed">
           <button class="fchipbtn on" data-f="all">全部</button><button class="fchipbtn" data-f="running">在运行</button><button class="fchipbtn" data-f="big">大块头</button><button class="fchipbtn" data-f="unsigned">签名读不到</button><button class="fchipbtn" data-f="system">系统自带</button>
           <input id="appsQ" class="search" placeholder="搜应用名…" oninput="apps.q=this.value;paintApps()">
@@ -284,7 +292,7 @@
           <p class="desc" id="resDesc">按包名查这家应用留在机器上的支持文件（偏好设置、缓存等）：核心按包名推出位置清单，真存在几处、各多大、敢不敢移，都以回读为准。编目里推出来的位置本来多数就不存在，那不算残留。弹窗承诺与动作一致：卸载只移应用本体，残留单独查、单独清。</p>
           <div style="display:flex;gap:8px;margin-bottom:10px">
             <input id="resBundle" placeholder="输入包名，比如 com.tencent.WeWorkMac（点右侧按钮可带入上面选中的应用）" style="flex:1;min-width:220px;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;font-family:inherit;font-size:13px;outline:none;color:var(--ink);background:var(--card)" onkeydown="if(event.key==='Enter')queryResidue()">
-            <button class="btn btn-gan" id="resGo">查残留</button>
+            <button class="btn btn-xi" id="resGo">查残留</button>
           </div>
           <div id="resList"><div class="approw"><div class="apic"><svg class="isvg"><use href="#i-more"/></svg></div><div><b>等一次查询</b><p>核心要 --bundle-id 指一个应用；不给就不查（乱猜包名会把别人的支持目录报成残留）。</p></div><span class="sz">—</span></div></div>
         </div>
@@ -292,8 +300,7 @@
 
       <!-- ===== 网络：流量 / 连接表 / 端口 / DNS 与代理 ===== -->
       <div class="page" id="p-net">
-        <div class="pg-head"><div><h1>网络</h1><div class="sub">谁连进来了、谁在往外走。四路各带出处：连接表、监听端口、DNS 与代理、按进程的累计流量。采到的证据全部渲染。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="netRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="netRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">连接</div><div class="v" id="netConns">—</div><div class="n" id="netConnsN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">在听的口</div><div class="v" id="netPorts">—</div><div class="n" id="netPortsN">正在问核心…</div></div>
@@ -327,8 +334,7 @@
 
       <!-- ===== 硬件 ===== -->
       <div class="page" id="p-hw">
-        <div class="pg-head"><div><h1>硬件</h1><div class="sub">这台机器到底是什么配置、还健康吗。每条都带来源命令；读不到的照实写原因。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="hwRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="hwRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">芯片</div><div class="v" id="hwChip">—</div><div class="n" id="hwChipN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">内存</div><div class="v" id="hwMem">—</div><div class="n" id="hwMemN">正在问核心…</div></div>
@@ -340,8 +346,7 @@
 
       <!-- ===== 体检：结论 / 判据明细 / 修复引导 ===== -->
       <div class="page" id="p-checkup">
-        <div class="pg-head"><div><h1>体检</h1><div class="sub">只按一个键，剩下的我来。每一项都告诉你：有没有事、要不要动手、动手危不危险。数字全部来自核心实查；判词只来自核心 JSON。</div></div>
-          <div class="right"><button class="btn btn-xi" id="ckRun"><svg class="isvg"><use href="#i-refresh"/></svg> 再体检一次</button></div></div>
+        <div class="pg-acts"><button class="btn btn-xi" id="ckRun"><svg class="isvg"><use href="#i-refresh"/></svg> 再体检一次</button></div>
         <div class="card" id="ck-progress" data-sub="result">
           <h3>体检进度</h3><p class="desc">本机实测约 2~3 秒，查的是系统真实读数，不用等页面。</p>
           <div class="bar" style="height:8px"><i id="ckbar" style="width:100%;background:linear-gradient(90deg,var(--xi),var(--xi-bright))"></i></div>
@@ -371,8 +376,7 @@
 
       <!-- ===== 桌面：窗口审计 / 显示器 / 菜单栏图标 ===== -->
       <div class="page" id="p-windows">
-        <div class="pg-head"><div><h1>桌面</h1><div class="sub">此刻屏幕上摊着哪些窗、有没有窗跑到屏外、几块屏各多大。判定只针对普通应用窗；窗标题要屏幕录制权限，没给就报读不到。只看不动：不改别人的窗口层级（苹果没给公开手段）。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="winRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="winRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">屏外窗</div><div class="v" id="winOff" style="color:var(--faint)">—</div><div class="n" id="winOffN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">画不出的窗</div><div class="v" id="winGhost" style="color:var(--faint)">—</div><div class="n" id="winGhostN">正在问核心…</div></div>
@@ -402,10 +406,9 @@
 
       <!-- ===== 菜单栏图标 ===== -->
       <div class="page" id="p-menubar">
-        <div class="pg-head"><div><h1>菜单栏图标</h1><div class="sub">看看菜单栏上挂着哪些图标。不常用的可以收起来：Wi-Fi 这类系统格会直接从菜单栏拿走；微信、钉钉这类会尝试收进管家在菜单栏的「收纳区」——收没收成以收起后的重读回执为准，应用照常跑，点菜单栏上的收纳格随时能临时显示回来。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="mbRescan" style="white-space:nowrap" onclick="menuScan(true)">重新看一次</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="mbRescan" style="white-space:nowrap" onclick="menuScan(true)">重新看一次</button></div>
         <div class="card" style="padding:12px 18px;display:none" id="mbAx">
-          <b>还差一步授权：</b>把图标收起来需要「辅助功能」权限。<button class="btn btn-gan btn-sm" style="margin-left:8px" onclick="menuAllowAx()">去放行</button>
+          <b>还差一步授权：</b>把图标收起来需要「辅助功能」权限。<button class="btn btn-xi btn-sm" style="margin-left:8px" onclick="menuAllowAx()">去放行</button>
           <span style="color:var(--muted);font-size:12px;margin-left:8px">系统会弹出授权窗，放行后可能要再开一次管家。</span></div>
         <div class="card" style="padding:14px 18px" id="mbSummary">正在问核心…</div>
         <div class="card">
@@ -417,11 +420,10 @@
 
       <!-- ===== 安全：五道防线 / 常驻账 / hosts 与主页 ===== -->
       <div class="page" id="p-guard">
-        <div class="pg-head"><div><h1>安全</h1><div class="sub">这台机器的五道防线、常驻账、hosts 与浏览器主页各自什么状态，全部当场读、每条带出处。只摊开不动手：不改开关、不删常驻项；病毒查杀不做（没有特征库，也不联网上报）。</div></div>
-          <div class="right">
-            <button class="btn btn-ghost" id="secRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button>
-            <button class="btn btn-ghost" id="secDeep">深读常驻账（弹一次授权）</button>
-          </div></div>
+        <div class="pg-acts">
+          <button class="btn btn-ghost" id="secRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重读一遍</button>
+          <button class="btn btn-ghost" id="secDeep">深读常驻账（弹一次授权）</button>
+        </div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">要紧的</div><div class="v" id="secAlarm" style="color:var(--faint)">—</div><div class="n" id="secAlarmN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">读不到</div><div class="v" id="secUnread" style="color:var(--faint)">—</div><div class="n">读不到不等于没问题</div></div>
@@ -437,8 +439,7 @@
 
       <!-- ===== 远程：配对 / 设备 / 占位 ×4 / 审计 ===== -->
       <div class="page" id="p-remote">
-        <div class="pg-head"><div><h1>远程</h1><div class="sub">同一 WiFi 下的手机，用浏览器输配对码就能看这台电脑的状态、点几个安全动作。不上云、不穿透：电脑关了服务，外面一点都连不上。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="rmFix">换一个配对码</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="rmFix">换一个配对码</button></div>
         <div class="card" data-sub="pair">
           <h3>这台电脑能被连吗</h3>
           <div class="setrow"><div><b><span class="risk ask">需确认</span>允许同一 WiFi 下的手机连</b>
@@ -484,7 +485,6 @@
 
       <!-- ===== 设置：开机与常用 / 权限中心 / 关于 ===== -->
       <div class="page" id="p-settings">
-        <div class="pg-head"><div><h1>设置</h1><div class="sub">常用的就这几个，其他都帮你默认好了。数据安全的事放在最显眼的地方。</div></div></div>
         <div class="card" data-sub="boot">
           <h3>你的数据安全吗？（最重要的一张卡）</h3>
           <div class="res"><div class="st" style="background:var(--ok-soft);color:var(--ok)"><svg class="isvg"><use href="#i-lock"/></svg></div>
@@ -500,6 +500,8 @@
         <div class="card" data-sub="boot">
           <h3>常用设置</h3>
           <div class="setrow"><div><b>开机自动启动</b><p>登录就起常驻核心（用户级 LaunchAgent，不需要管理员密码）。</p></div><div class="sw2" id="agentSw" onclick="toggleAgent(this)"></div></div>
+          <div class="setrow"><div><b>外观</b><p>跟随系统或手动指定深浅；切换即时生效，深浅由系统材质与界面令牌同源驱动。</p></div>
+            <div class="dur" id="themeSeg"><button class="durchip" data-th="system">跟随系统</button><button class="durchip" data-th="dark">深色</button><button class="durchip" data-th="light">浅色</button></div></div>
           <div class="setrow"><div><b>允许这台电脑被远程</b><p>默认关闭。开关在「远程 · 配对」页，打开后同一 WiFi 下的手机要拿到配对码才能连。</p></div><button class="btn btn-ghost btn-sm" onclick="go('remote')">去远程</button></div>
           <div class="setrow"><div><b>危险动作二次确认</b><p>卸载、删除、重启这类动作，执行前都要再确认一次——这是写死在每颗按钮里的行为，不是可开关的设置，所以这里不摆假开关。</p></div><span class="badge ok">始终开启</span></div>
           <div class="setrow"><div><b>屏幕悬浮球</b><p>小球常驻屏幕右侧（像电脑管家那样）：鼠标放上去看实时网速、CPU、内存，点一下球让已登记可回收的残留进程优雅退出。可拖到任意位置，右键球可隐藏。</p></div><div class="sw2 on" id="ballSw" onclick="toggleBall(this)"></div></div>
@@ -513,17 +515,16 @@
             <div><b>完全磁盘访问（可选）</b><p>不授权也能正常用，只是深度清理会少扫一些地方（核心会写明哪几处读不到）。<b>不给授权，功能只会变少，不会出错。</b>系统设置 → 隐私与安全性 → 完全磁盘访问里自己加。</p></div></div>
         </div>
         <div class="card" data-sub="about" style="display:flex;align-items:center;gap:16px">
-          <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--tb-a),#23406B);color:var(--xi-bright);display:flex;align-items:center;justify-content:center"><svg class="isvg" style="width:30px;height:30px"><use href="#i-shield"/></svg></div>
+          <div style="width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--xi),var(--xi-deep));color:#241703;display:flex;align-items:center;justify-content:center"><svg class="isvg" style="width:30px;height:30px"><use href="#i-shield"/></svg></div>
           <div style="flex:1"><b style="font-size:16px">昱弘管家 · 设备管理助手</b>
-            <p style="font-size:12.5px;color:var(--muted);margin-top:4px">版本 0.1.0 · 辽宁昱弘智能科技有限公司</p>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:4px" id="aboutVer">版本 — · 辽宁昱弘智能科技有限公司</p>
             <p style="font-size:12.5px;color:var(--muted)">有问题随时找支持：support@yuhox.cn · 卸载：把本应用拖进废纸篓即可（常驻核心由设置里的开关先关掉）</p></div>
         </div>
       </div>
 
       <!-- ===== C 盘搬家（Windows 能力；macOS 上整页被 ui:modules 撤掉，这个 tab 也不出现） ===== -->
       <div class="page" id="p-move">
-        <div class="pg-head"><div><h1>C 盘搬家</h1><div class="sub">把 C 盘里你写得动的大头（下载、文档、聊天数据、应用缓存）搬到空间大的盘。先复制、回读验数、原目录留备份、原位置建链接，全部确认后才删备份；任何一步失败自动还原。Program Files 下的软件搬家要管理员授权，这一版不做。</div></div>
-          <div class="right"><button class="btn btn-ghost" id="mvRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重扫一遍</button></div></div>
+        <div class="pg-acts"><button class="btn btn-ghost" id="mvRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重扫一遍</button></div>
         <div class="tiles c3">
           <div class="tile" style="cursor:default"><div class="k">C 盘（系统盘）还剩</div><div class="v" id="mvFree" style="color:var(--faint)">—</div><div class="bar"><i id="mvFreeBar" style="width:0;background:var(--warn)"></i></div><div class="n" id="mvFreeN">正在问核心…</div></div>
           <div class="tile" style="cursor:default"><div class="k">可以搬走的</div><div class="v" id="mvTotal" style="color:var(--faint)">—</div><div class="n" id="mvTotalN">在下面勾选，一次搬一家</div></div>
@@ -538,26 +539,27 @@
           <div id="mvDrives"><div class="approw"><div class="apic"><svg class="isvg"><use href="#i-more"/></svg></div><div><b>等盘点回来</b><p>搬家目标默认放在「盘根\昱弘管家搬家」下面。</p></div><span class="sz">—</span></div></div>
         </div>
         <div style="display:flex;gap:12px;align-items:center;margin:4px 0 16px">
-          <button class="btn btn-xi btn-lg" id="mvGo"><svg class="isvg"><use href="#i-truck"/></svg> 开始搬家</button>
+          <button class="btn btn-xi" id="mvGo"><svg class="isvg"><use href="#i-truck"/></svg> 开始搬家</button>
           <span style="font-size:12.5px;color:var(--muted)">一次搬一家；搬之前会先问你，全程有台账可回溯</span>
         </div>
         <div class="hint" id="mvLine">核心原话：还没读。</div>
       </div>
 
-    </div>
-  </div>
+      </div><!-- /pagescroll -->
 
-  <div class="statusbar">
-    <span class="s" id="statUptime"><span class="mini-dot" style="background:var(--faint)"></span>正在读开机时长…</span>
-    <span class="s" id="sbDevice"><span class="mini-dot" style="background:var(--faint)"></span>正在读…</span>
-    <span class="s" id="sbTodo"><span class="mini-dot" style="background:var(--faint)"></span>正在读…</span>
-    <span class="s" id="sbFresh"><span class="fresh" id="freshChip" data-t="0" style="display:none"></span></span>
-    <span class="sp"></span>
-    <span>数字全是本机实测 · 判词只来自核心 · 危险动作都要确认</span>
+      <div class="statusbar">
+        <span class="s" id="statUptime"><span class="mini-dot" style="background:var(--faint)"></span>正在读开机时长…</span>
+        <span class="s" id="sbDevice"><span class="mini-dot" style="background:var(--faint)"></span>正在读…</span>
+        <span class="s" id="sbTodo"><span class="mini-dot" style="background:var(--faint)"></span>正在读…</span>
+        <span class="s" id="sbFresh"><span class="fresh" id="freshChip" data-t="0" style="display:none"></span></span>
+        <span class="sp"></span>
+        <span>数字全是本机实测 · 判词只来自核心 · 危险动作都要确认</span>
+      </div>
+    </div>
   </div>
 </div>
 
-<!-- 右键菜单 -->
+<!-- 右键菜单（无核心/浏览器预览的兜底；应用内走主进程原生 Menu.popup） -->
 <div class="ctx" id="ctxMenu"></div>
 
 <!-- 命令面板（⌘K）：页面 / 进程 / 应用 三类，键盘可达 -->
