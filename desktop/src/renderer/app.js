@@ -3,18 +3,18 @@
  * 「C 盘搬家」这个 tab 只在 win32 成立：bootUi 按 ui:modules 判定后再接上，
  * 渲染层不写平台判断。 */
 const GROUPS=[
- {id:'today',n:'今日',ic:'🏠',kbd:'1',pages:[{id:'all',n:'总览',pg:'home',sub:''}]},
- {id:'run',n:'运行',ic:'⏰',kbd:'2',pages:[{id:'state',n:'状态台面',pg:'keep',sub:'state'},{id:'ledger',n:'台账',pg:'keep',sub:'ledger'}]},
- {id:'procs',n:'进程',ic:'🧠',kbd:'3',pages:[{id:'active',n:'活跃应用',pg:'procs',sub:'active'},{id:'all',n:'全部进程',pg:'procs',sub:'all'},{id:'agents',n:'启动项',pg:'procs',sub:'agents'},{id:'resident',n:'常驻审计',pg:'procs',sub:'resident'},{id:'orphan',n:'残留孤儿',pg:'procs',sub:'orphan'}]},
- {id:'storage',n:'存储',ic:'🗄️',kbd:'4',pages:[{id:'map',n:'空间地图',pg:'clean',sub:''},{id:'big',n:'大文件',pg:'storage',sub:'big'},{id:'wechat',n:'微信专项',pg:'storage',sub:'wechat'},{id:'dupe',n:'重复文件',pg:'storage',sub:'dupe'},{id:'trash',n:'快照与废纸篓',pg:'storage',sub:'snap'},{id:'move',n:'C 盘搬家',pg:'move',sub:''}]},
- {id:'apps',n:'应用',ic:'📦',kbd:'5',pages:[{id:'installed',n:'已装',pg:'apps',sub:'installed'},{id:'uninst',n:'卸载与残留',pg:'apps',sub:'uninst'},{id:'store',n:'软件商店',pg:'store',sub:''},{id:'ext',n:'扩展中心',pg:'ext',sub:''}]},
- {id:'net',n:'网络',ic:'🌐',kbd:'6',pages:[{id:'flow',n:'流量',pg:'net',sub:'flow'},{id:'conns',n:'连接表',pg:'net',sub:'conns'},{id:'ports',n:'端口',pg:'net',sub:'ports'},{id:'dns',n:'DNS 与代理',pg:'net',sub:'dns'}]},
- {id:'checkup',n:'体检',ic:'🩺',kbd:'7',pages:[{id:'result',n:'结论',pg:'checkup',sub:'result'},{id:'detail',n:'判据明细',pg:'checkup',sub:'detail'},{id:'fix',n:'修复引导',pg:'checkup',sub:'fix'}]},
- {id:'desktop',n:'桌面',ic:'🪟',kbd:'8',pages:[{id:'win',n:'窗口审计',pg:'windows',sub:'win'},{id:'disp',n:'显示器',pg:'windows',sub:'disp'},{id:'menubar',n:'菜单栏图标',pg:'menubar',sub:''}]},
- {id:'hw',n:'硬件',ic:'🔩',kbd:'9',pages:[{id:'all',n:'总览',pg:'hw',sub:''}]},
- {id:'guard',n:'安全',ic:'🦠',kbd:'0',pages:[{id:'lines',n:'五道防线',pg:'guard',sub:'lines'},{id:'resident',n:'常驻账',pg:'guard',sub:'resident'},{id:'hijack',n:'hosts 与主页',pg:'guard',sub:'hijack'}]},
- {id:'remote',n:'远程',ic:'📱',kbd:'',pages:[{id:'pair',n:'配对',pg:'remote',sub:'pair'},{id:'dev',n:'设备',pg:'remote',sub:'dev'},{id:'ph-screen',n:'屏幕',pg:'remote',sub:'ph-screen'},{id:'ph-file',n:'文件',pg:'remote',sub:'ph-file'},{id:'ph-term',n:'终端',pg:'remote',sub:'ph-term'},{id:'ph-alarm',n:'告警',pg:'remote',sub:'ph-alarm'},{id:'audit',n:'审计',pg:'remote',sub:'audit'}]},
- {id:'settings',n:'设置',ic:'⚙️',kbd:'',pages:[{id:'boot',n:'开机与常用',pg:'settings',sub:'boot'},{id:'perm',n:'权限中心',pg:'settings',sub:'perm'},{id:'about',n:'关于',pg:'settings',sub:'about'}]}
+ {id:'today',n:'今日',ic:'home',kbd:'1',pages:[{id:'all',n:'总览',pg:'home',sub:''}]},
+ {id:'run',n:'运行',ic:'clock',kbd:'2',pages:[{id:'state',n:'状态台面',pg:'keep',sub:'state'},{id:'ledger',n:'台账',pg:'keep',sub:'ledger'}]},
+ {id:'procs',n:'进程',ic:'chip',kbd:'3',pages:[{id:'active',n:'活跃应用',pg:'procs',sub:'active'},{id:'all',n:'全部进程',pg:'procs',sub:'all'},{id:'agents',n:'启动项',pg:'procs',sub:'agents'},{id:'resident',n:'常驻审计',pg:'procs',sub:'resident'},{id:'orphan',n:'残留孤儿',pg:'procs',sub:'orphan'}]},
+ {id:'storage',n:'存储',ic:'database',kbd:'4',pages:[{id:'map',n:'空间地图',pg:'clean',sub:''},{id:'big',n:'大文件',pg:'storage',sub:'big'},{id:'wechat',n:'微信专项',pg:'storage',sub:'wechat'},{id:'dupe',n:'重复文件',pg:'storage',sub:'dupe'},{id:'trash',n:'快照与废纸篓',pg:'storage',sub:'snap'},{id:'move',n:'C 盘搬家',pg:'move',sub:''}]},
+ {id:'apps',n:'应用',ic:'box',kbd:'5',pages:[{id:'installed',n:'已装',pg:'apps',sub:'installed'},{id:'uninst',n:'卸载与残留',pg:'apps',sub:'uninst'},{id:'store',n:'软件商店',pg:'store',sub:''},{id:'ext',n:'扩展中心',pg:'ext',sub:''}]},
+ {id:'net',n:'网络',ic:'globe',kbd:'6',pages:[{id:'flow',n:'流量',pg:'net',sub:'flow'},{id:'conns',n:'连接表',pg:'net',sub:'conns'},{id:'ports',n:'端口',pg:'net',sub:'ports'},{id:'dns',n:'DNS 与代理',pg:'net',sub:'dns'}]},
+ {id:'checkup',n:'体检',ic:'pulse',kbd:'7',pages:[{id:'result',n:'结论',pg:'checkup',sub:'result'},{id:'detail',n:'判据明细',pg:'checkup',sub:'detail'},{id:'fix',n:'修复引导',pg:'checkup',sub:'fix'}]},
+ {id:'desktop',n:'桌面',ic:'window',kbd:'8',pages:[{id:'win',n:'窗口审计',pg:'windows',sub:'win'},{id:'disp',n:'显示器',pg:'windows',sub:'disp'},{id:'menubar',n:'菜单栏图标',pg:'menubar',sub:''}]},
+ {id:'hw',n:'硬件',ic:'server',kbd:'9',pages:[{id:'all',n:'总览',pg:'hw',sub:''}]},
+ {id:'guard',n:'安全',ic:'shield',kbd:'0',pages:[{id:'lines',n:'五道防线',pg:'guard',sub:'lines'},{id:'resident',n:'常驻账',pg:'guard',sub:'resident'},{id:'hijack',n:'hosts 与主页',pg:'guard',sub:'hijack'}]},
+ {id:'remote',n:'远程',ic:'phone',kbd:'',pages:[{id:'pair',n:'配对',pg:'remote',sub:'pair'},{id:'dev',n:'设备',pg:'remote',sub:'dev'},{id:'ph-screen',n:'屏幕',pg:'remote',sub:'ph-screen'},{id:'ph-file',n:'文件',pg:'remote',sub:'ph-file'},{id:'ph-term',n:'终端',pg:'remote',sub:'ph-term'},{id:'ph-alarm',n:'告警',pg:'remote',sub:'ph-alarm'},{id:'audit',n:'审计',pg:'remote',sub:'audit'}]},
+ {id:'settings',n:'设置',ic:'gear',kbd:'',pages:[{id:'boot',n:'开机与常用',pg:'settings',sub:'boot'},{id:'perm',n:'权限中心',pg:'settings',sub:'perm'},{id:'about',n:'关于',pg:'settings',sub:'about'}]}
 ];
 /* 旧页面 id → 默认落在哪个组哪个子页（老的内联 onclick 与 main:nav 兼容层） */
 const PAGE_HOME={home:['today','all'],keep:['run','state'],procs:['procs','active'],clean:['storage','map'],
@@ -132,10 +132,19 @@ function flashAnchor(anchor){
 /* 桌面端适配：macOS 用原生红绿灯，标题栏给左侧让位 */
 document.body.classList.add(window.steward&&window.steward.platform==='darwin'?'mac':'other');
 document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&(e.key==='k'||e.key==='K')){
+    e.preventDefault();palOpen();return; // ⌘K 命令面板
+  }
+  if(pal.open){
+    if(e.key==='ArrowDown'){e.preventDefault();pal.cur=Math.min(pal.items.length-1,pal.cur+1);palPaint();return}
+    if(e.key==='ArrowUp'){e.preventDefault();pal.cur=Math.max(0,pal.cur-1);palPaint();return}
+    if(e.key==='Enter'){e.preventDefault();const it=pal.items[pal.cur];if(it){palClose();it.run()}return}
+    return; /* 其余按键交给输入框 */
+  }
   if((e.metaKey||e.ctrlKey)&&(e.key==='r'||e.key==='R')){
     e.preventDefault();rescanCurrent();return; // ⌘R 重读当前组，不让整窗刷新
   }
-  if(e.key==='Escape'){closeModal();hideCtx();hideInspector();return}
+  if(e.key==='Escape'){closeModal();hideCtx();hideInspector();palClose();return}
   if(e.target.tagName==='INPUT')return;
   if((e.metaKey||e.ctrlKey)&&/^[0-9]$/.test(e.key)){
     e.preventDefault();
@@ -218,7 +227,7 @@ async function loadDisk(forceScan){
     const r=await window.steward.invoke('core:disk',{scan:!!forceScan});
     if(!r||!r.ok){renderDiskError(r&&r.error);return}
     disk.data=r.data;disk.loaded=true;renderDisk(r.data);
-    if(forceScan)toast('🔍','这一趟真扫完了：'+(r.data.entries||[]).length+' 格编目已更新');
+    if(forceScan)toast(ico('search'),'这一趟真扫完了：'+(r.data.entries||[]).length+' 格编目已更新');
   }catch(e){renderDiskError(String((e&&e.message)||e))}
   finally{
     disk.busy=false;
@@ -237,6 +246,8 @@ function renderDiskError(msg){
   document.getElementById('cleanSub').textContent='没读成：'+(msg||'未知原因')+'。这一格空着，不拿假数字填。';
   document.getElementById('cleanLine').textContent='核心原话：'+(msg||'');
   const list=document.getElementById('cleanList');
+  const viz=document.getElementById('stgViz');
+  if(viz)viz.style.display='none';
   list.innerHTML='<div class="clean-item"><div class="ck lock"></div><div><b>没读到编目</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
 }
 
@@ -278,6 +289,7 @@ function renderDisk(d){
   /* 勾选默认全开（可清项都算上）；用户取消的勾在展开/收起重画时不丢——勾选存状态对象，不存 DOM */
   disk.picked=new Set(disk.rows.filter(r=>r.canPick).map(r=>r.e.key));
   paintDiskRows();
+  paintDiskDonut(d);
   syncHomeClean(d);
   renderWechat(d); /* 存储 · 微信专项子页吃同一份编目 */
   markFresh();
@@ -308,7 +320,7 @@ function paintDiskRows(){
     const size=e.measured?humanSize(e.bytes):'读不到';
     const ck=canPick?'<div class="ck'+(disk.picked.has(e.key)?' on':'')+'" data-key="'+esc(e.key)+'"></div>':'<div class="ck lock"></div>';
     const ops=canPick?'<div class="ops"><button class="btn btn-ghost btn-sm" data-prev="'+esc(e.key)+'">看位置</button></div>':'';
-    const insp={icon:'🧹',title:e.name,badge:label,
+    const insp={icon:ico('clean'),title:e.name,badge:label,
       tone:cls==='safe'?'ok':cls==='danger'?'alarm':cls==='ask'?'warn':'mute',
       rows:[
         {k:'处置',v:label},{k:'体积',v:size},
@@ -354,9 +366,9 @@ document.getElementById('cleanRescan').addEventListener('click',()=>{
 });
 
 document.getElementById('cleanGo').addEventListener('click',()=>{
-  if(!disk.loaded){toast('⏳','还在读编目，稍等一下再点');return}
+  if(!disk.loaded){toast(ico('hourglass'),'还在读编目，稍等一下再点');return}
   const picked=[...disk.picked].filter(k=>disk.rows.some(r=>r.e.key===k));
-  if(!picked.length){toast('✅','没有勾选任何一项——那就什么都不动');return}
+  if(!picked.length){toast(ico('check'),'没有勾选任何一项——那就什么都不动');return}
   const bytes=picked.reduce((s,k)=>{const r=disk.rows.find(x=>x.e.key===k);return s+(r?r.e.bytes:0)},0);
   confirmTrash(picked,bytes);
 });
@@ -369,24 +381,24 @@ function confirmTrash(keys,bytes){
     '移到废纸篓',
     '术语与路径说明（给想看的人）：核心会先扫一遍确认这些仍是「可清」的缓存条目，再逐条移入废纸篓并回读验证；每一条都写入动作台账。废纸篓不会被自动清空。',
     async()=>{
-      toast('🧹','正在动手：核心先扫一遍再逐条移…');
+      toast(ico('clean'),'正在动手：核心先扫一遍再逐条移…');
       try{
         const r=await window.steward.invoke('core:trash',keys);
         if(r&&r.ok&&r.data&&r.data.ok){
-          toast('✅','已移到废纸篓 '+r.data.okCount+' 项 · 台账已记录，可还原');
+          toast(ico('check'),'已移到废纸篓 '+r.data.okCount+' 项 · 台账已记录，可还原');
         }else{
           const d=(r&&r.data)||{};
-          toast('⚠️',(d.line||(r&&r.error)||'没动成：核心拒绝或没验成').slice(0,120));
+          toast(ico('warn'),(d.line||(r&&r.error)||'没动成：核心拒绝或没验成').slice(0,120));
         }
         await loadDisk(false);
-      }catch(e){toast('⚠️','动手失败：'+String((e&&e.message)||e))}
+      }catch(e){toast(ico('warn'),'动手失败：'+String((e&&e.message)||e))}
     });
 }
 
 /* ===== 开关（守护类先确认） ===== */
 function toggleAsk(sw,name){
   if(sw.classList.contains('on')){
-    sw.classList.remove('on');toast('✅','已关闭「'+name+'」，相关系统设置已自动还原，台账已记录');
+    sw.classList.remove('on');toast(ico('check'),'已关闭「'+name+'」，相关系统设置已自动还原，台账已记录');
   }else{
     confirmAct('开启「'+name+'」','会修改一项系统休眠设置，改了什么、原值是多少都记在台账里，关掉开关即自动还原。','toggle','开启');
   }
@@ -403,12 +415,12 @@ document.querySelectorAll('.durchip').forEach(d=>d.addEventListener('click',asyn
   d.classList.add('on');
   const mins=chipMinutes(d);
   const on=(document.getElementById('swLid')||{}).classList&&document.getElementById('swLid').classList.contains('on');
-  if(!on){toast('⏱','时长已选 '+mins+' 分钟；下次打开「合盖不断网」就用这一档');return}
+  if(!on){toast(ico('clock'),'时长已选 '+mins+' 分钟；下次打开「合盖不断网」就用这一档');return}
   try{
     const r=await window.steward.invoke('core:lid',{on:true,minutes:mins});
-    if(r&&r.ok){toast('✅','已按 '+mins+' 分钟这一档重下，核心回读为准');hydrateStats();}
-    else toast('⚠️','没改成：'+String((r&&r.error)||'核心答不上来').slice(0,70));
-  }catch(e){toast('⚠️','没改成：'+String(e&&e.message||e).slice(0,60))}
+    if(r&&r.ok){toast(ico('check'),'已按 '+mins+' 分钟这一档重下，核心回读为准');hydrateStats();}
+    else toast(ico('warn'),'没改成：'+String((r&&r.error)||'核心答不上来').slice(0,70));
+  }catch(e){toast(ico('warn'),'没改成：'+String(e&&e.message||e).slice(0,60))}
 }));
 /* 其余开关一律要有自己的 onclick：没有 handler 的开关点了不许「假装开了」 */
 document.querySelectorAll('.sw2:not(.dis)').forEach(s=>{
@@ -429,7 +441,7 @@ function toggleMore(btn){
 }
 
 /* ===== 场景 / Toast ===== */
-function scene(msg){toast('🎬',msg)}
+function scene(msg){toast(ico('play'),msg)}
 function toast(ic,msg){
   const t=document.createElement('div');t.className='toast';
   t.innerHTML='<span>'+ic+'</span><span>'+msg+'</span>';
@@ -437,7 +449,7 @@ function toast(ic,msg){
   setTimeout(()=>{t.style.opacity='0';t.style.transition='opacity .3s';setTimeout(()=>t.remove(),320)},3400);
 }
 function preview(title,body){
-  document.getElementById('mIc').textContent='👀';
+  document.getElementById('mIc').innerHTML=ico('eye');
   document.getElementById('mIc').style.background='var(--ok-soft)';
   document.getElementById('mTitle').textContent='预览 · '+title;
   document.getElementById('mBody').textContent='下面是具体会涉及的内容，看清楚了再决定：';
@@ -449,57 +461,57 @@ function preview(title,body){
 
 /* ===== 确认弹窗（风险分级） ===== */
 const FATE={
-  'restart-safe':'✅ 会做：保存数据 → 重启这一个服务 → 给你前后对比。<br>🚫 不会做：不碰其他程序、不动你的文件。<br>↩️ 出问题：动作台账可逐条还原。',
-  'clean-all':'✅ 会做：只清勾选类别的白名单路径；先进废纸篓（管家不会自动清空废纸篓）。<br>🚫 不会做：文档、照片、聊天记录、桌面，一概不碰。<br>↩️ 反悔：从废纸篓拖回来即可。',
-  'speedup':'✅ 会做：3 个小调整，全部记录、全部可还原。<br>🚫 不会做：不结束你正在用的软件。<br>📊 做完给前后对比。',
-  'launch':'✅ 会做：停用 2 个自启动项（软件本体不受影响）。<br>↩️ 反悔：台账里一键恢复自启动。',
-  'quit-app':'✅ 会做：先请它保存、再退出。<br>🚫 不会做：不删任何数据；不响应就跳过，绝不硬来。',
-  'uninstall':'🗑️ 会删：应用 + 它的残留文件（清单先给你看）。<br>🚫 不会做：不动你用这些软件做出的任何文件。<br>↩️ 找回：应用本体进了废纸篓（管家不自动清空废纸篓）。',
-  'del-file':'🗑️ 会删：只有这一个文件。<br>↩️ 找回：先放进废纸篓（管家不自动清空废纸篓）。',
-  'cmd-ask':'📲 对方屏幕会弹「允许吗？」，点了才执行。<br>📜 执行过程双方都有记录，随时可远程还原。',
-  'cmd-danger':'⚠️ 大动作：双方屏幕都要确认，执行前 10 秒可反悔。<br>📜 全程记录，谁执行的一清二楚。',
-  'toggle':'🔧 会做：改一项系统设置并记录原值。<br>↩️ 反悔：关掉开关自动还原。',
-  'pair':'🔐 只有拿到对方屏幕上的配对码才能连上。<br>🚫 连错 5 次自动停服；全程可取消。',
-  'disc':'📞 断开后双方横幅立即消失，会话写入日志。',
-  'mv-home':'✅ 会做：先复制到目标盘 → 逐文件验证 → 指向新位置 → 确认后才删原件。<br>🚫 不会做：不动聊天记录内容本身；目标盘满了会先停下问你。<br>↩️ 反悔：任何一步失败会自动还原（原件原位不丢）；「一键搬回」这一版还没做，想搬回去得照台账里的搬家记录手工搬。',
-  'restore':'⚠️ 该文件会恢复可运行状态。除非确认是误判，不建议还原。',
-  'purge':'🗑️ 彻底删除，<b>不可恢复</b>（不进废纸篓）。',
-  'upgrade':'✅ 会做：逐个升级，数据全部保留。<br>🚫 不会做：不改动你的配置和文件。失败的话错误原样给你看，包管理器留不留旧版本由它自己决定。',
-  'install':'✅ 由这台机器的包管理器安装（装的是它源里的货，我们不下安装包、不校签名）。<br>📜 装完记入动作台账；要卸载回「软件商店」的已装清单里点卸载（只卸应用本体，残留另查）。',
-  'plugin':'✅ 这是浏览器扩展的只读盘点：能干什么权限都写在每条里。<br>🚫 管家不代装卸，装卸在浏览器自己的扩展页做。'
+  'restart-safe':ico('check')+' 会做：保存数据 → 重启这一个服务 → 给你前后对比。<br>'+ico('ban')+' 不会做：不碰其他程序、不动你的文件。<br>'+ico('undo')+' 出问题：动作台账可逐条还原。',
+  'clean-all':ico('check')+' 会做：只清勾选类别的白名单路径；先进废纸篓（管家不会自动清空废纸篓）。<br>'+ico('ban')+' 不会做：文档、照片、聊天记录、桌面，一概不碰。<br>'+ico('undo')+' 反悔：从废纸篓拖回来即可。',
+  'speedup':ico('check')+' 会做：3 个小调整，全部记录、全部可还原。<br>'+ico('ban')+' 不会做：不结束你正在用的软件。<br>'+ico('chart')+' 做完给前后对比。',
+  'launch':ico('check')+' 会做：停用 2 个自启动项（软件本体不受影响）。<br>'+ico('undo')+' 反悔：台账里一键恢复自启动。',
+  'quit-app':ico('check')+' 会做：先请它保存、再退出。<br>'+ico('ban')+' 不会做：不删任何数据；不响应就跳过，绝不硬来。',
+  'uninstall':ico('trash')+' 会删：应用 + 它的残留文件（清单先给你看）。<br>'+ico('ban')+' 不会做：不动你用这些软件做出的任何文件。<br>'+ico('undo')+' 找回：应用本体进了废纸篓（管家不自动清空废纸篓）。',
+  'del-file':ico('trash')+' 会删：只有这一个文件。<br>'+ico('undo')+' 找回：先放进废纸篓（管家不自动清空废纸篓）。',
+  'cmd-ask':'对方屏幕会弹「允许吗？」，点了才执行。<br>'+ico('scroll')+' 执行过程双方都有记录，随时可远程还原。',
+  'cmd-danger':ico('warn')+' 大动作：双方屏幕都要确认，执行前 10 秒可反悔。<br>'+ico('scroll')+' 全程记录，谁执行的一清二楚。',
+  'toggle':ico('gear')+' 会做：改一项系统设置并记录原值。<br>'+ico('undo')+' 反悔：关掉开关自动还原。',
+  'pair':ico('key')+' 只有拿到对方屏幕上的配对码才能连上。<br>'+ico('ban')+' 连错 5 次自动停服；全程可取消。',
+  'disc':ico('phone')+' 断开后双方横幅立即消失，会话写入日志。',
+  'mv-home':ico('check')+' 会做：先复制到目标盘 → 逐文件验证 → 指向新位置 → 确认后才删原件。<br>'+ico('ban')+' 不会做：不动聊天记录内容本身；目标盘满了会先停下问你。<br>'+ico('undo')+' 反悔：任何一步失败会自动还原（原件原位不丢）；「一键搬回」这一版还没做，想搬回去得照台账里的搬家记录手工搬。',
+  'restore':ico('warn')+' 该文件会恢复可运行状态。除非确认是误判，不建议还原。',
+  'purge':ico('trash')+' 彻底删除，<b>不可恢复</b>（不进废纸篓）。',
+  'upgrade':ico('check')+' 会做：逐个升级，数据全部保留。<br>'+ico('ban')+' 不会做：不改动你的配置和文件。失败的话错误原样给你看，包管理器留不留旧版本由它自己决定。',
+  'install':ico('check')+' 由这台机器的包管理器安装（装的是它源里的货，我们不下安装包、不校签名）。<br>'+ico('scroll')+' 装完记入动作台账；要卸载回「软件商店」的已装清单里点卸载（只卸应用本体，残留另查）。',
+  'plugin':ico('check')+' 这是浏览器扩展的只读盘点：能干什么权限都写在每条里。<br>'+ico('ban')+' 管家不代装卸，装卸在浏览器自己的扩展页做。'
 };
 function askConfirm(title,body,okText,danger,onOk){
-  document.getElementById('mIc').textContent=danger?'⚠️':'✅';
+  document.getElementById('mIc').innerHTML=danger?ico('warn'):ico('check');
   document.getElementById('mIc').style.background=danger?'var(--alarm-soft)':'var(--ok-soft)';
   document.getElementById('mTitle').textContent=title;
   document.getElementById('mBody').textContent=body;
-  document.getElementById('mFate').innerHTML=danger?'📜 全程记录，能撤回就撤回；撤不回的一定先说清。':'📜 全程记录，执行过程逐行给你看。';
+  document.getElementById('mFate').innerHTML=danger?ico('scroll')+' 全程记录，能撤回就撤回；撤不回的一定先说清。':ico('scroll')+' 全程记录，执行过程逐行给你看。';
   const ok=document.getElementById('mOk');ok.textContent=okText;ok.className='btn '+(danger?'btn-danger':'btn-gan');
   ok.onclick=()=>{closeModal();if(typeof onOk==='function')onOk();};
   openModalFx();
 }
 function confirmAct(title,body,kind,okText){
   const danger=kind==='cmd-danger'||kind==='uninstall'||kind==='del-file';
-  document.getElementById('mIc').textContent=danger?'⚠️':'✅';
+  document.getElementById('mIc').innerHTML=danger?ico('warn'):ico('check');
   document.getElementById('mIc').style.background=danger?'var(--alarm-soft)':'var(--ok-soft)';
   document.getElementById('mTitle').textContent=title;
   document.getElementById('mBody').textContent=body;
-  document.getElementById('mFate').innerHTML=FATE[kind]||'📜 全程记录，可还原。';
+  document.getElementById('mFate').innerHTML=FATE[kind]||ico('scroll')+' 全程记录，可还原。';
   const ok=document.getElementById('mOk');ok.textContent=okText;ok.className='btn '+(danger?'btn-danger':'btn-gan');
   ok.onclick=async()=>{
     closeModal();
     if(kind==='boost'){
-      toast('⚡','正在让核心判过的残留进程优雅退出…');
+      toast(ico('zap'),'正在让核心判过的残留进程优雅退出…');
       try{
         const r=await window.steward.invoke('core:boost');
-        if(r&&r.ok)toast('✅',r.note||'加速完成');
-        else toast('⚠️',String((r&&(r.error||r.note))||'这次没办成').slice(0,90));
+        if(r&&r.ok)toast(ico('check'),r.note||'加速完成');
+        else toast(ico('warn'),String((r&&(r.error||r.note))||'这次没办成').slice(0,90));
         loadKeepLog();hydrateHome();
-      }catch(e){toast('⚠️','没办成：'+String(e&&e.message||e).slice(0,60))}
+      }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
       return;
     }
     // 没接真的动作，绝不假装做完
-    toast('⚠️','「'+title+'」还没接真，没有动你的系统');
+    toast(ico('warn'),'「'+title+'」还没接真，没有动你的系统');
   };
   openModalFx();
 }
@@ -507,24 +519,8 @@ function confirmDanger(title,body,kind,okText){confirmAct(title,body,kind,okText
 function closeModal(){document.getElementById('modalOv').style.display='none';}
 document.getElementById('modalOv').addEventListener('click',e=>{if(e.target.id==='modalOv')closeModal()});
 
-/* ===== 右键菜单：卡片更多操作 ===== */
-let ctxTile=null;
-document.querySelectorAll('#homeTiles .tile .more').forEach(m=>{
-  m.addEventListener('click',e=>{e.stopPropagation();ctxTile=m.closest('.tile');showCtx(e.clientX,e.clientY);});
-});
-document.querySelectorAll('#homeTiles .tile').forEach(t=>{
-  t.addEventListener('contextmenu',e=>{e.preventDefault();ctxTile=t;showCtx(e.clientX,e.clientY);});
-});
-function showCtx(x,y){
-  const c=document.getElementById('ctxMenu');
-  c.style.display='block';
-  c.style.left=Math.min(x,window.innerWidth-170)+'px';
-  c.style.top=Math.min(y,window.innerHeight-120)+'px';
-}
+/* ===== 右键菜单：统一走文末 showCtxItems（v2.0）===== */
 function hideCtx(){document.getElementById('ctxMenu').style.display='none';}
-document.addEventListener('click',hideCtx);
-function pinTile(){if(ctxTile){ctxTile.parentElement.prepend(ctxTile);toast('📌','已固定到最前（只在这次打开里有效，这版还不记忆顺序）');}hideCtx();}
-function hideTile(){if(ctxTile){toast('🙈','已从首页收起（只在这次打开里有效，下次打开管家会重新出现）');ctxTile.style.display='none';}hideCtx();}
 
 /* ===== 拖拽：首页瓦片排序 ===== */
 (function(){
@@ -540,7 +536,7 @@ function hideTile(){if(ctxTile){toast('🙈','已从首页收起（只在这次�
     const after=[...box.querySelectorAll('.tile:not(.dragging)')].find(el=>e.clientY<el.getBoundingClientRect().top+el.offsetHeight/2);
     if(after)box.insertBefore(dragEl,after);else box.appendChild(dragEl);
   });
-  box.addEventListener('dragend',()=>{if(dragEl){dragEl.classList.remove('dragging');dragEl=null;toast('🧩','首页顺序已调整（只在这次打开里有效，这版还不记忆顺序）')}});
+  box.addEventListener('dragend',()=>{if(dragEl){dragEl.classList.remove('dragging');dragEl=null;toast(ico('puzzle'),'首页顺序已调整（只在这次打开里有效，这版还不记忆顺序）')}});
 })();
 
 /* ===== 拖文件进清理区：这一版没接真删除路径，不放假控件。
@@ -564,7 +560,7 @@ function getCheck(force){
 let ckBusy=false;
 async function runCheck(){
   if(ckBusy)return;
-  if(!window.steward||!window.steward.invoke){toast('⚠️','纯网页预览读不到体检，装成应用后再来');return}
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览读不到体检，装成应用后再来');return}
   ckBusy=true;
   const bar=document.getElementById('ckbar'),msg=document.getElementById('ckmsg');
   const btn=document.getElementById('ckRun');
@@ -575,23 +571,24 @@ async function runCheck(){
     bar.style.width='100%';
     if(!r||!r.ok){
       msg.textContent='没查成：'+((r&&r.error)||'核心答不上来')+'。这一格空着，不拿假结论填。';
-      toast('⚠️','体检没查成，原因写在进度条下面');
+      ringScore(null);
+      toast(ico('warn'),'体检没查成，原因写在进度条下面');
       return;
     }
     const d=r.data||{};
-    msg.textContent='✅ 查完了：'+(d.line||('共 '+((d.items||[]).length)+' 条'));
+    msg.innerHTML=ico('check')+' 查完了：'+(d.line||('共 '+((d.items||[]).length)+' 条'));
     renderCheck(d);
-    toast('🩺','体检完成：'+(d.line||''));
+    toast(ico('pulse'),'体检完成：'+(d.line||''));
   }catch(e){
     msg.textContent='没查成：'+String((e&&e.message)||e);
   }finally{ckBusy=false;if(btn)btn.disabled=false}
 }
 
 const CK_ST={
-  ok:['var(--ok-soft)','var(--ok)','✅'],
-  warn:['var(--warn-soft)','var(--warn)','⚠️'],
-  unread:['#EDF1F6','var(--faint)','·'],
-  alarm:['var(--alarm-soft)','var(--alarm)','⛔']
+  ok:['var(--ok-soft)','var(--ok)',ico('check')],
+  warn:['var(--warn-soft)','var(--warn)',ico('warn')],
+  unread:['var(--unreach-soft)','var(--faint)',ico('question')],
+  alarm:['var(--alarm-soft)','var(--alarm)',ico('alarm')]
 };
 function renderCheck(d){
   const items=(d.items||[]).slice();
@@ -620,6 +617,7 @@ function renderCheck(d){
   document.getElementById('ckLine').textContent='核心原话：'+(d.line||'')+'（'+(d.scope||'本机')+'，用时 '+(d.tookMs||0)+' ms）';
   // 磁盘/内存那两格如果核心判了 warn，hydrateReal 的概览保持不动——两处口径必须都是真的
   document.getElementById('ck-progress').querySelector('.desc').textContent='这一趟实测用时 '+(d.tookMs||0)+' ms。';
+  ringScore(items);
   renderCheckDetail(items);
 }
 /* 判据明细 + 修复引导：两张子页吃同一份核心 items；明细表可点行开检查器 */
@@ -631,7 +629,7 @@ function renderCheckDetail(items){
       items.map((x,i)=>{
         const label=x.status==='ok'?'正常':x.status==='warn'?'要处理':x.status==='alarm'?'要紧':'读不到';
         const tone=x.status==='ok'?'safe':x.status==='warn'?'ask':x.status==='alarm'?'danger':'mute';
-        const insp={icon:'📐',title:x.title,badge:label,tone,
+        const insp={icon:ico('pulse'),title:x.title,badge:label,tone,
           rows:[{k:'实测',v:esc(x.value||'—'),wide:1},{k:'判词来源',v:'核心 Go check（界面只复述）'},
                 {k:'出处',v:esc(x.source||'—'),wide:1}],
           actions:(x.fix&&x.status!=='ok')?[{label:'看修复引导',act:'checkup.goto',arg:{i:i}}]:[]};
@@ -645,13 +643,13 @@ function renderCheckDetail(items){
   if(fx){
     const rows=items.filter(x=>x.fix&&x.status!=='ok');
     if(!rows.length){
-      fx.innerHTML='<div class="err empty"><div class="eic">🌤</div><div><b>这一趟没有需要修的</b><p>核心没给任何修复建议——空着是好事，不印假药方。</p></div></div>';
+      fx.innerHTML='<div class="err empty"><div class="eic">'+ico('sun')+'</div><div><b>这一趟没有需要修的</b><p>核心没给任何修复建议——空着是好事，不印假药方。</p></div></div>';
     }else{
       fx.innerHTML=rows.map((x,i)=>{
         const r=(x.group&&CK_ROUTE[x.group])||null;
         const btn=r?'<button class="btn btn-gan btn-sm" onclick="go(\''+r.g+'\',\''+r.t+'\',\'ck'+i+'\')">'+r.n+' →</button>'
                    :'<span class="badge mute">核心没给去处，按建议自行处理</span>';
-        return '<div class="res" data-anchor="fix'+i+'"><div class="st" style="background:var(--warn-soft);color:var(--warn)">🔧</div>'+
+        return '<div class="res" data-anchor="fix'+i+'"><div class="st" style="background:var(--warn-soft);color:var(--warn)">'+ico('gear')+'</div>'+
           '<div><b>'+esc(x.title)+'</b><p>'+esc(x.fix)+'</p></div>'+btn+'</div>';
       }).join('');
     }
@@ -707,14 +705,14 @@ async function loadApps(){
   }catch(e){renderAppsError(String((e&&e.message)||e))}
   finally{
     apps.busy=false;
-    if(btn){btn.disabled=false;btn.textContent='🔄 重扫一遍'}
+    if(btn){btn.disabled=false;btn.innerHTML=ico('refresh')+' 重扫一遍'}
   }
 }
 function renderAppsError(msg){
   const tag=document.getElementById('appsTag');
   tag.className='badge alarm';tag.textContent='核心答不上来';
   document.getElementById('appsLine').textContent='没扫成：'+(msg||'未知原因')+'。不拿假清单填。';
-  document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">⚠️</div><div><b>没读到装机清单</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
+  document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('warn')+'</div><div><b>没读到装机清单</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
 }
 function appFilter(x){
   if(apps.filter==='big')return (x.bytes||0)>=1024**3;
@@ -739,12 +737,12 @@ function paintApps(){
   if(apps.filter==='running'&&!apps.running&&!apps.runningErr){
     /* P1#8「在运行」假空窗修掉：进程表还没回来就明说在联表，绝不显示成空清单 */
     const m=document.getElementById('appsMore');if(m)m.style.display='none';
-    document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">⏳</div><div><b>正在联进程表…</b><p>「在运行」要拿核心进程表来对；读不到会如实说，不装作「都在运行」，也不装作「都没在」。</p></div><span class="sz">—</span></div>';
+    document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('hourglass')+'</div><div><b>正在联进程表…</b><p>「在运行」要拿核心进程表来对；读不到会如实说，不装作「都在运行」，也不装作「都没在」。</p></div><span class="sz">—</span></div>';
     return;
   }
   if(apps.filter==='running'&&apps.runningErr){
     const m=document.getElementById('appsMore');if(m)m.style.display='none';
-    document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">⚠️</div><div><b>进程表读不到，「在运行」这一筛没法判</b><p>'+readFailLine(apps.runningErr)+' 不装作「都在运行」，也不装作「都没在」。</p></div><span class="sz">—</span></div>';
+    document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('warn')+'</div><div><b>进程表读不到，「在运行」这一筛没法判</b><p>'+readFailLine(apps.runningErr)+' 不装作「都在运行」，也不装作「都没在」。</p></div><span class="sz">—</span></div>';
     return;
   }
   const rows=(apps.rows||[]).filter(appFilter).filter(x=>qMatch(apps.q,[x.name,x.path,x.bundleId,x.version]));
@@ -758,7 +756,7 @@ function paintApps(){
     const op=x.system?'':('<div class="ops">'
       +(x.bundleId?'<button class="btn btn-ghost btn-sm" data-res="'+esc(x.bundleId)+'">查残留</button>':'')
       +'<button class="btn btn-danger btn-sm" data-un="'+esc(x.path)+'">卸载</button></div>');
-    const insp={icon:x.system?'⚙️':'📦',title:x.name||'(没名字)',
+    const insp={icon:x.system?ico('gear'):ico('box'),title:x.name||'(没名字)',
       badge:x.system?'系统自带':((x.signed||'').startsWith('签名可读')?'签名可读':'签名存疑'),
       tone:x.system?'mute':((x.signed||'').startsWith('签名可读')?'ok':'warn'),
       rows:[
@@ -773,7 +771,7 @@ function paintApps(){
       actions:x.system?[]:[].concat(
         x.bundleId?[{label:'查残留',act:'apps.residue',arg:{bundleId:x.bundleId}}]:[],
         [{label:'卸载',cls:'btn-danger',act:'apps.uninstall',arg:{path:x.path,name:x.name||''}}])};
-    return '<div class="approw" data-insp="'+inspAttr(insp)+'"><div class="apic">'+(x.system?'⚙️':'📦')+'</div>'+
+    return '<div class="approw" data-insp="'+inspAttr(insp)+'"><div class="apic">'+(x.system?ico('gear'):ico('box'))+'</div>'+
       '<div style="min-width:0"><b>'+risk+esc(x.name||'(没名字)')+'</b>'+
       '<p>'+esc(x.path||'')+(meta?' · '+meta:'')+signed+'</p></div>'+
       '<span class="sz" style="flex:0 0 auto;white-space:nowrap;color:'+(x.measured?'':'var(--faint)')+'">'+size+'</span>'+op+'</div>';
@@ -789,9 +787,9 @@ function paintApps(){
       '移到废纸篓',true,async()=>{
         try{
           const r=await window.steward.invoke('core:appsUninstall',[b.dataset.un]);
-          if(r&&r.ok){toast('✅','已移到废纸篓（回读验成）· 台账已记录');await loadApps();}
-          else toast('⚠️','没动成：'+((r&&r.error)||'核心拒绝'));
-        }catch(e){toast('⚠️','没动成：'+String((e&&e.message)||e))}
+          if(r&&r.ok){toast(ico('check'),'已移到废纸篓（回读验成）· 台账已记录');await loadApps();}
+          else toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
+        }catch(e){toast(ico('warn'),'没动成：'+String((e&&e.message)||e))}
       });
   }));
   const more=document.getElementById('appsMore');
@@ -810,8 +808,8 @@ async function queryResidue(){
   if(resBusy)return;
   const inp=document.getElementById('resBundle');
   const bundle=(inp&&inp.value||'').trim();
-  if(!bundle){toast('ℹ️','先填包名（点上面清单里的「查残留」能自动带进来）');return}
-  if(!window.steward||!window.steward.invoke){toast('⚠️','纯网页预览读不到核心');return}
+  if(!bundle){toast(ico('info'),'先填包名（点上面清单里的「查残留」能自动带进来）');return}
+  if(!window.steward||!window.steward.invoke){toast(ico('warn'),'纯网页预览读不到核心');return}
   resBusy=true;
   const btn=document.getElementById('resGo');
   if(btn){btn.disabled=true;btn.textContent='在查…'}
@@ -819,7 +817,7 @@ async function queryResidue(){
     const r=await window.steward.invoke('core:appsResidue',{bundleId:bundle});
     const box=document.getElementById('resList'),tag=document.getElementById('resTag');
     if(!r||!r.ok){
-      box.innerHTML=rowHtml('⚠️','残留读不到',readFailLine(r&&r.error),'');
+      box.innerHTML=rowHtml(ico('warn'),'残留读不到',readFailLine(r&&r.error),'');
       if(tag){tag.className='badge alarm';tag.textContent='读不到'}
       return;
     }
@@ -827,11 +825,11 @@ async function queryResidue(){
     const list=d.residue||[],present=list.filter(x=>x.exists);
     if(tag){tag.className='badge ok';tag.textContent=(d.line||'').slice(0,60)}
     if(!list.length){
-      box.innerHTML=rowHtml('✅','这个包名什么位置都没推出来','核心按这个 bundle-id 没推出任何已知位置——检查包名是不是写对了。','');
+      box.innerHTML=rowHtml(ico('check'),'这个包名什么位置都没推出来','核心按这个 bundle-id 没推出任何已知位置——检查包名是不是写对了。','');
       return;
     }
     if(!present.length){
-      box.innerHTML=rowHtml('✅','真存在的残留：0 处','核心原话：'+esc(d.line||'编目推出来的位置这台机器上都没有。'),'');
+      box.innerHTML=rowHtml(ico('check'),'真存在的残留：0 处','核心原话：'+esc(d.line||'编目推出来的位置这台机器上都没有。'),'');
       return;
     }
     box.innerHTML=list.map(x=>{
@@ -839,7 +837,7 @@ async function queryResidue(){
       const size=x.exists?(x.measured?humanSize(x.bytes):'读不到'):'—';
       const why=x.why?esc(x.why):'';
       const note=x.note?('（'+esc(x.note)+'）'):'';
-      const insp={icon:x.exists?'🧬':'·',title:String(x.path).split('/').pop(),
+      const insp={icon:x.exists?ico('copy'):'·',title:String(x.path).split('/').pop(),
         badge:st.replace(/<[^>]+>/g,''),tone:x.reclaim==='trash'?'ok':'mute',
         rows:[
           {k:'完整路径',v:esc(x.path||'—'),wide:1},
@@ -847,13 +845,13 @@ async function queryResidue(){
           {k:'体积',v:size},
           {k:'说明',v:why+note||'—',wide:1}
         ]};
-      return '<div class="approw" data-insp="'+inspAttr(insp)+'"><div class="apic">'+(x.exists?'🧬':'·')+'</div>'
+      return '<div class="approw" data-insp="'+inspAttr(insp)+'"><div class="apic">'+(x.exists?ico('copy'):'·')+'</div>'
         +'<div style="min-width:0"><b>'+esc(x.path)+'</b><p>'+why+note+'</p></div>'
         +'<span class="sz" style="color:'+(x.exists&&x.measured?'':'var(--faint)')+'">'+size+'</span>'+st+'</div>';
     }).join('')
     +'<div class="hint" style="margin-top:8px">核心原话：'+esc(d.line||'')+'</div>';
   }catch(e){
-    document.getElementById('resList').innerHTML=rowHtml('⚠️','残留读不到',readFailLine(e&&e.message),'');
+    document.getElementById('resList').innerHTML=rowHtml(ico('warn'),'残留读不到',readFailLine(e&&e.message),'');
   }finally{
     resBusy=false;
     if(btn){btn.disabled=false;btn.textContent='查残留'}
@@ -868,7 +866,7 @@ async function showBoot(){
   bootBusy=true;
   try{
     const r=await window.steward.invoke('core:boot');
-    if(!r||!r.ok){toast('⚠️','启动项读不到：'+((r&&r.error)||'核心答不上来'));return}
+    if(!r||!r.ok){toast(ico('warn'),'启动项读不到：'+((r&&r.error)||'核心答不上来'));return}
     const d=r.data||{};
     const items=(d.items||[]);
     const user=items.filter(x=>x.scope==='user');
@@ -881,7 +879,7 @@ async function showBoot(){
       (unread?'<br><br><b style="color:var(--warn)">另有几路读不到：</b><br>'+unread:''));
     const n=document.getElementById('cmdBootN');
     if(n)n.textContent='用户域 '+user.length+' 条 · 系统域 '+sys+' 条（点看明细）';
-  }catch(e){toast('⚠️','启动项读不到：'+String((e&&e.message)||e))}
+  }catch(e){toast(ico('warn'),'启动项读不到：'+String((e&&e.message)||e))}
   finally{bootBusy=false}
 }
 
@@ -910,15 +908,15 @@ async function doLid(sw,on,minutes){
     const r=await window.steward.invoke('core:lid',{on,minutes});
     if(r&&r.ok){
       const s=(r.status&&r.status.ok)?r.status.data:null;
-      if(on&&(s&&s.state==='on')){toast('✅','合盖保护已生效（'+minutes+' 分钟档，到期自动还原）');}
-      else if(on){sw.classList.remove('on');toast('⚠️','开关写进去了，但系统还没认——授权弹窗点了「允许」吗？没生效就再试一次');}
-      else{toast('✅','合盖保护已撤，休眠行为恢复系统默认');}
+      if(on&&(s&&s.state==='on')){toast(ico('check'),'合盖保护已生效（'+minutes+' 分钟档，到期自动还原）');}
+      else if(on){sw.classList.remove('on');toast(ico('warn'),'开关写进去了，但系统还没认——授权弹窗点了「允许」吗？没生效就再试一次');}
+      else{toast(ico('check'),'合盖保护已撤，休眠行为恢复系统默认');}
       if(s)syncGuardSwitches(s);
     }else{
       sw.classList.toggle('on',!on);
-      toast('⚠️','没动成：'+((r&&r.error)||'核心拒绝'));
+      toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
     }
-  }catch(e){sw.classList.toggle('on',!on);toast('⚠️','没动成：'+String((e&&e.message)||e))}
+  }catch(e){sw.classList.toggle('on',!on);toast(ico('warn'),'没动成：'+String((e&&e.message)||e))}
   finally{delete sw.dataset.busy}
 }
 
@@ -942,8 +940,8 @@ async function toggleBall(sw){
   try{
     const st=await window.steward.invoke('float:toggle');
     sw.classList.toggle('on',!!st.visible);
-    toast('🤖',st.visible?'悬浮球已显示，常驻屏幕右侧，可拖到任意位置':'悬浮球已隐藏，随时回这里再打开');
-  }catch(_){toast('🤖','悬浮球开关没反应，重启管家再试试');}
+    toast(ico('bot'),st.visible?'悬浮球已显示，常驻屏幕右侧，可拖到任意位置':'悬浮球已隐藏，随时回这里再打开');
+  }catch(_){toast(ico('bot'),'悬浮球开关没反应，重启管家再试试');}
 }
 syncBallSwitch();
 window.steward&&window.steward.on&&window.steward.on('main:nav',p=>{go(p)});
@@ -1013,7 +1011,7 @@ async function bootUi(){
       const card=document.createElement('div');
       card.className='card';
       card.style.cssText='margin-top:18px;padding:28px;text-align:center';
-      card.innerHTML='<div style="font-size:26px">🚧</div>'+
+      card.innerHTML='<div style="font-size:26px">'+ico('warn')+'</div>'+
         '<div style="font-weight:700;margin:10px 0 6px">这个功能还没做</div>'+
         '<div style="color:var(--muted);font-size:13px;line-height:1.7;max-width:520px;margin:0 auto">'+
         (m.note||'还在排队')+'<br>没做就先不摆按钮——摆出来点了没反应的，比不摆更烦人。</div>';
@@ -1022,7 +1020,7 @@ async function bootUi(){
     if(m.status==='demo'&&!page.querySelector('.demo-banner')){
       const b=document.createElement('div');
       b.className='demo-banner';
-      b.style.cssText='margin:2px 0 14px;padding:9px 13px;border-radius:10px;background:var(--warn-soft);color:#8A4A0B;font-size:12px;line-height:1.5';
+      b.style.cssText='margin:2px 0 14px;padding:9px 13px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12px;line-height:1.5';
       b.textContent='演示内容：这一页部分数字与名单还是示例（标「本机实测」的才是真的），真功能还在接入。别把示例当真账。';
       const head=page.querySelector('.pg-head');
       (head?head.after(b):page.prepend(b));
@@ -1050,12 +1048,12 @@ function storeRowHtml(r){
     ops.push('<button class="btn btn-gan btn-sm" data-act="install" data-name="'+r.name+'" data-kind="'+(r.kind||'')+'">安装</button>');
   }
   return rowInsp('<div class="approw" style="align-items:center">'+
-    '<div class="apic">'+(r.kind==='cask'?'🖥️':r.kind==='formula'?'⌨️':'📦')+'</div>'+
+    '<div class="apic">'+(r.kind==='cask'?ico('monitor'):r.kind==='formula'?ico('kbd'):ico('box'))+'</div>'+
     '<div style="min-width:0"><b>'+r.name+'</b> '+inst+
       '<p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:640px">'+
       (r.desc?r.desc:(r.from&&r.to?'版本 '+r.from+' → '+r.to:(r.version?'版本 '+r.version:'目录里的软件')))+' · '+storeKind(r.kind)+'</p></div>'+
     '<div class="ops">'+ops.join('')+'</div></div>',
-    {icon:r.kind==='cask'?'🖥️':r.kind==='formula'?'⌨️':'📦',title:r.name,
+    {icon:r.kind==='cask'?ico('monitor'):r.kind==='formula'?ico('kbd'):ico('box'),title:r.name,
       badge:r.installed?'已装':'未装',tone:r.installed?'ok':'mute',
       rows:[
         {k:'种类',v:storeKind(r.kind)},
@@ -1092,7 +1090,7 @@ function storeLog(line){
 function storeBusy(on,msg){
   store.busy=on;
   const el=document.getElementById('storeBusy');
-  if(el){el.style.display=on?'inline':'none';if(msg)el.textContent='⏳ '+msg}
+  if(el){el.style.display=on?'inline':'none';if(msg)el.innerHTML=ico('hourglass')+' '+msg}
 }
 async function storeInit(){
   const note=document.getElementById('storeNote');
@@ -1128,7 +1126,7 @@ async function storeShow(mode){
         ?'可升级检查这一版还没接（'+((r.note||'版本核对没编').slice(0,80))+'），所以读不到「哪些有新版」——这不是「都已经是新版」。'
         :(store.rows.length?'这些是新版本可升的。升级由包管理器执行，配置与数据保留。':'都已经是新版，没有要升的。'))
       :'这是这台机器上真正装着的（'+store.rows.length+' 个）。卸载是真卸，命令会先给你看。')
-      +(r.versionError?' ⚠️ 版本号这一趟读不到：'+r.versionError:'');
+      +(r.versionError?' 版本号这一趟读不到：'+r.versionError:'');
     storeRender();
   }catch(e){if(note)note.textContent='读不到：'+e}
   finally{storeBusy(false);}
@@ -1136,7 +1134,7 @@ async function storeShow(mode){
 async function storeSearch(){
   const q=document.getElementById('storeQ');
   const kw=(q&&q.value||'').trim();
-  if(!kw){toast('🔍','先输个软件名，比如 wget、ffmpeg');return}
+  if(!kw){toast(ico('search'),'先输个软件名，比如 wget、ffmpeg');return}
   store.mode='search';
   ['storeTabInstalled','storeTabOutdated'].forEach(id=>{const b=document.getElementById(id);if(b)b.className='btn btn-ghost';});
   const title=document.getElementById('storeListTitle'),note=document.getElementById('storeNote');
@@ -1157,8 +1155,8 @@ async function storeRun(action,name,kind){
   if(card)card.style.display='block';if(pre)pre.textContent='$ '+store.status.label+' '+action+' '+name+'\n';
   try{
     const r=await window.steward.invoke('store:'+action,{name:name,kind:kind});
-    if(!r.ok){toast('⚠️','没跑起来：'+r.error);storeBusy(false);}
-  }catch(e){toast('⚠️','没跑起来：'+e);storeBusy(false);}
+    if(!r.ok){toast(ico('warn'),'没跑起来：'+r.error);storeBusy(false);}
+  }catch(e){toast(ico('warn'),'没跑起来：'+e);storeBusy(false);}
 }
 function storeInstall(name,kind){
   askConfirm('安装 '+name+'？','来源：'+(store.status&&store.status.label||'包管理器')+'。执行命令会原样回显，装完立即能查到。这一步会真装到这台电脑上。','安装',false,()=>storeRun('install',name,kind));
@@ -1173,7 +1171,7 @@ if(window.steward&&window.steward.on)window.steward.on('store:progress',p=>{
   if(p&&p.chunk)storeLog(p.chunk);
   if(p&&p.done){
     storeBusy(false);
-    toast(p.ok?'✅':'⚠️',p.ok?'执行完成':'执行失败，看下面的输出');
+    toast(p.ok?ico('check'):ico('warn'),p.ok?'执行完成':'执行失败，看下面的输出');
     if(store.mode==='installed')storeShow('installed');else if(store.mode==='search')storeSearch();
   }
 });
@@ -1316,16 +1314,16 @@ async function menuRun(act,key,btn){
   try{
     const r=await window.steward.invoke('tray:action',{act,key});
     const line=r&&r.ok&&r.data&&r.data.line?r.data.line:(r&&r.error?r.error:'核心没给结论');
-    toast(r&&r.ok?'✅':'⚠️',line);
+    toast(r&&r.ok?ico('check'):ico('warn'),line);
     menuScan(false);
-  }catch(e){toast('⚠️',String((e&&e.message)||e));if(btn)btn.disabled=false}
+  }catch(e){toast(ico('warn'),String((e&&e.message)||e));if(btn)btn.disabled=false}
 }
 async function menuAllowAx(){
   try{
     const r=await window.steward.invoke('tray:allowax');
-    toast(r&&r.ok?'✅':'⚠️',(r&&r.data&&r.data.line)||'已请系统弹出授权，放行后可能要再开一次管家');
+    toast(r&&r.ok?ico('check'):ico('warn'),(r&&r.data&&r.data.line)||'已请系统弹出授权，放行后可能要再开一次管家');
     menuScan(false);
-  }catch(e){toast('⚠️',String((e&&e.message)||e))}
+  }catch(e){toast(ico('warn'),String((e&&e.message)||e))}
 }
 
 /* ===== 启动：先取一轮真数，再走深链 ===== */
@@ -1368,21 +1366,21 @@ async function toggleKeepAwake(sw){
       const s=(r.status&&r.status.ok)?r.status.data:null;
       if(s&&s.keepAwakeActive){
         sw.classList.add('on');
-        toast('✅','屏幕常亮已生效'+(s.keepDisplay?'（外接屏幕一起保）':''));
+        toast(ico('check'),'屏幕常亮已生效'+(s.keepDisplay?'（外接屏幕一起保）':''));
       }else if(on){
         sw.classList.remove('on');
-        toast('⚠️','开关写进去了，但常驻核心没在跑，还没生效——装好常驻后自动生效');
+        toast(ico('warn'),'开关写进去了，但常驻核心没在跑，还没生效——装好常驻后自动生效');
       }else{
-        toast('✅','屏幕常亮已撤，锁屏行为恢复系统默认');
+        toast(ico('check'),'屏幕常亮已撤，锁屏行为恢复系统默认');
       }
       if(s)syncGuardSwitches(s);
     }else{
       sw.classList.toggle('on',!on);
-      toast('⚠️','没动成：'+((r&&r.error)||'核心拒绝'));
+      toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
     }
   }catch(e){
     sw.classList.toggle('on',!on);
-    toast('⚠️','没动成：'+String((e&&e.message)||e));
+    toast(ico('warn'),'没动成：'+String((e&&e.message)||e));
   }finally{delete sw.dataset.busy}
 }
 
@@ -1413,7 +1411,7 @@ function paintBootList(d){
     tag.textContent=user.length?('用户域 '+user.length+' 条'):'这一趟没扫到用户域常驻';
   }
   if(!user.length){
-    box.innerHTML=rowHtml(items.length?'ℹ️':'⚠️','这一趟没有可管理的用户域常驻',
+    box.innerHTML=rowHtml(items.length?ico('info'):ico('warn'),'这一趟没有可管理的用户域常驻',
       (items.length?'只扫到系统域 '+items.length+' 条（改不动，也不摆假开关）。':'')+(unread.length?('另有几路读不到：'+esc(unread.join('；'))):''),'');
     return;
   }
@@ -1430,9 +1428,9 @@ function paintBootList(d){
         +(x.loaded==null?'<span class="sz" style="font-size:11.5px;color:var(--faint)">在不在跑读不到，按钮先不给</span>':'')
         +'</div>')
       :('<span class="sz" style="font-size:11.5px;color:var(--faint)">'+esc(x.writable===false?'这条改不动（核心判它不是用户域可写）':'没名字/没路径，动不了')+'</span>');
-    return rowInsp(rowHtml('🚀',esc(x.label||'(没名字)')+' '+bootStateText(x),
+    return rowInsp(rowHtml(ico('rocket'),esc(x.label||'(没名字)')+' '+bootStateText(x),
       esc(x.program||x.path||'')+sched+note,esc(x.kind||''),ops),
-      {icon:'🚀',title:x.label||'(没名字)',badge:x.loaded===true?'在跑':x.loaded===false?'没在跑':'在不在跑读不到',
+      {icon:ico('rocket'),title:x.label||'(没名字)',badge:x.loaded===true?'在跑':x.loaded===false?'没在跑':'在不在跑读不到',
         tone:x.loaded===true?'ok':x.loaded===false?'mute':'warn',
         rows:[
           {k:'状态',v:x.loaded===true?'在跑':x.loaded===false?'没在跑':'读不到'},
@@ -1455,16 +1453,16 @@ function paintBootResident(d){
   const tag=document.getElementById('residentTag');
   if(tag){tag.textContent='共 '+items.length+' 条（用户域可管理，系统域只报数）'}
   if(!items.length){
-    box.innerHTML=rowHtml('✅','这一趟没扫到常驻项','核心原话见下面那行。','');
+    box.innerHTML=rowHtml(ico('check'),'这一趟没扫到常驻项','核心原话见下面那行。','');
     return;
   }
   const cut=40;
   const rows=items.slice(0,cut);
   box.innerHTML=rows.map(x=>{
     const st=x.loaded===true?['ok','在跑']:x.loaded===false?['mute','没在跑']:['ask','在不在跑读不到'];
-    return rowInsp(rowHtml(x.scope==='user'?'🚀':'🛡',esc(x.label||'(没名字)')+' <span class="badge '+st[0]+'">'+st[1]+'</span>',
+    return rowInsp(rowHtml(x.scope==='user'?ico('rocket'):ico('shield'),esc(x.label||'(没名字)')+' <span class="badge '+st[0]+'">'+st[1]+'</span>',
       esc((x.scope==='user'?'用户域':'系统域')+' · '+(x.kind||'')+(x.program?(' · '+x.program):'')),esc(x.scope||''),''),
-      {icon:x.scope==='user'?'🚀':'🛡',title:x.label||'(没名字)',badge:x.scope==='user'?'用户域（可在启动项停用）':'系统域（只报数）',
+      {icon:x.scope==='user'?ico('rocket'):ico('shield'),title:x.label||'(没名字)',badge:x.scope==='user'?'用户域（可在启动项停用）':'系统域（只报数）',
         tone:x.scope==='user'?'ok':'mute',rows:[
         {k:'域',v:x.scope==='user'?'用户域':'系统域'},
         {k:'种类',v:esc(x.kind||'—')},
@@ -1489,7 +1487,7 @@ async function hydrateBoot(){
     }
   }catch(e){
     const box=document.getElementById('bootList');
-    if(box)box.innerHTML=rowHtml('⚠️','常驻清单读不到',readFailLine(e&&e.message),'');
+    if(box)box.innerHTML=rowHtml(ico('warn'),'常驻清单读不到',readFailLine(e&&e.message),'');
     const tag=document.getElementById('bootTag');
     if(tag){tag.className='badge alarm';tag.textContent='读不到'}
     const n=document.getElementById('cmdBootN');
@@ -1510,18 +1508,18 @@ async function bootSet(label,on){
           const d=r.data;
           if(d.ok){
             const now=d.loadedNow;
-            toast('✅',(on?'已启用':'已停用')+'「'+name+'」，核心回读：'+(now===true?'在跑':now===false?'没在跑':'在不在跑读不到'));
+            toast(ico('check'),(on?'已启用':'已停用')+'「'+name+'」，核心回读：'+(now===true?'在跑':now===false?'没在跑':'在不在跑读不到'));
           }else{
-            toast('⚠️','没办成：'+String(d.line||d.error||'核心拒绝').slice(0,110));
+            toast(ico('warn'),'没办成：'+String(d.line||d.error||'核心拒绝').slice(0,110));
           }
         }else{
-          toast('⚠️','没办成：'+String((r&&r.error)||'核心答不上来').slice(0,110));
+          toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,110));
         }
         // 重新扫一遍：清单与开关位置都按最新实测重画
         const d=await loadBootReport();
         paintBootList(d);
       }catch(e){
-        toast('⚠️','没办成：'+String((e&&e.message)||e).slice(0,110));
+        toast(ico('warn'),'没办成：'+String((e&&e.message)||e).slice(0,110));
         try{paintBootList(await loadBootReport())}catch(_){/* 保持原样，不编数 */}
       }
     });
@@ -1553,22 +1551,22 @@ async function loadProcs(force){
       const why=(r&&r.error)||'核心答不上来';
       ['prcN','prcMem','prcHot'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='读不到';el.style.color='var(--faint)'}});
       document.getElementById('prcNN').textContent='这一趟没读到';document.getElementById('prcMemN').textContent='这一趟没读到';document.getElementById('prcHotN').textContent='这一趟没读到';
-      document.getElementById('prcList').innerHTML=rowHtml('⚠️','读不到进程表',readFailLine(why),'');
+      document.getElementById('prcList').innerHTML=rowHtml(ico('warn'),'读不到进程表',readFailLine(why),'');
       document.getElementById('prcLine').textContent='核心原话：'+String(why).slice(0,200);
       return;
     }
     prc.data=r.data;prc.loaded=true;paintProcs();
   }catch(e){
-    document.getElementById('prcList').innerHTML=rowHtml('⚠️','读不到进程表',readFailLine(e&&e.message),'');
+    document.getElementById('prcList').innerHTML=rowHtml(ico('warn'),'读不到进程表',readFailLine(e&&e.message),'');
   }finally{
     prc.busy=false;
-    if(btn){btn.disabled=false;btn.textContent='🔄 重读一遍'}
+    if(btn){btn.disabled=false;btn.innerHTML=ico('refresh')+' 重读一遍'}
   }
 }
 function paintProcs(){
   const d=prc.data;if(!d)return;
   const apps=d.apps||[],procs=d.procs||[],residual=d.residual||[];
-  document.getElementById('prcN').textContent=procs.length||'—';
+  rollNum(document.getElementById('prcN'),procs.length||'—');
   document.getElementById('prcNN').textContent=d.countLine||'这一趟的进程表';
   const pm=document.getElementById('prcMem');
   if(d.pressureErr){pm.textContent='读不到';pm.style.color='var(--faint)';document.getElementById('prcMemN').textContent=d.pressureErr}
@@ -1584,7 +1582,7 @@ function paintProcs(){
   if(f==='apps'){
     document.getElementById('prcTitle').textContent='按应用';
     document.getElementById('prcDesc').textContent='同一家的主进程和助手进程归成一行；「退出」只发优雅退出请求，系统关键进程由核心白名单拦着。';
-    if(!apps.length){box.innerHTML=rowHtml('⚠️','这一趟没读到应用',readFailLine((d.errors||[]).join('；')),'');return}
+    if(!apps.length){box.innerHTML=rowHtml(ico('warn'),'这一趟没读到应用',readFailLine((d.errors||[]).join('；')),'');return}
     const shown=apps.filter(a=>qMatch(prc.q,[a.name]));
     const cut=shown.length-40;
     if(cut>0)document.getElementById('prcDesc').textContent='同一家的主进程和助手进程归成一行；「退出」只发优雅退出请求，「强制退出」走核心 force（可能丢未保存内容），系统关键进程由核心白名单拦着。清单长，只列前 40 家（还有 '+cut+' 家没列出来）——找特定的用右上搜索框。';
@@ -1594,9 +1592,9 @@ function paintProcs(){
       const ops=canExit?(' <button class="btn btn-ghost btn-sm" data-kill="'+a.primaryPid+'" data-name="'+esc(a.name)+'">退出</button>'
         +'<button class="btn btn-danger btn-sm" data-force="'+a.primaryPid+'" data-name="'+esc(a.name)+'">强制退出</button>'):'';
       const why=a.critical?'系统关键进程，管家不动':(a.primaryNote||a.guardNote||'判不出该退哪个，按钮就不亮');
-      return rowInsp(rowHtml('🧩',esc(a.name)+' <span class="badge mute">'+a.count+' 个</span>',
+      return rowInsp(rowHtml(ico('puzzle'),esc(a.name)+' <span class="badge mute">'+a.count+' 个</span>',
         'CPU '+a.cpuPct.toFixed(1)+'% · '+esc(why),humanSize(a.rssKB*1024),ops),
-        {icon:'🧩',title:a.name,badge:a.count+' 个进程',tone:'mute',rows:[
+        {icon:ico('puzzle'),title:a.name,badge:a.count+' 个进程',tone:'mute',rows:[
           {k:'CPU',v:a.cpuPct.toFixed(1)+'%'},
           {k:'内存',v:humanSize(a.rssKB*1024)},
           {k:'进程数',v:String(a.count)},
@@ -1612,10 +1610,10 @@ function paintProcs(){
     const all=[...procs].filter(p=>qMatch(prc.q,[p.comm,p.args,String(p.pid)])).sort((a,b)=>b.rssKB-a.rssKB);
     const rows=all.slice(0,60);
     const cut=all.length-rows.length;
-    if(!rows.length){box.innerHTML=rowHtml('⚠️','这一趟没读到进程',readFailLine((d.errors||[]).join('；')),'');return}
-    box.innerHTML=rows.map(p=>rowInsp(rowHtml('⚙️',esc(p.comm)+' <span class="badge mute">#'+p.pid+'</span>',
+    if(!rows.length){box.innerHTML=rowHtml(ico('warn'),'这一趟没读到进程',readFailLine((d.errors||[]).join('；')),'');return}
+    box.innerHTML=rows.map(p=>rowInsp(rowHtml(ico('gear'),esc(p.comm)+' <span class="badge mute">#'+p.pid+'</span>',
       '用户 '+esc(p.user)+' · CPU '+p.cpuPct.toFixed(1)+'% · '+esc((p.args||'').slice(0,90)),humanSize(p.rssKB*1024),''),
-      {icon:'⚙️',title:p.comm,badge:'#'+p.pid,tone:'mute',rows:[
+      {icon:ico('gear'),title:p.comm,badge:'#'+p.pid,tone:'mute',rows:[
         {k:'PID',v:String(p.pid)},{k:'用户',v:esc(p.user||'—')},
         {k:'CPU',v:p.cpuPct.toFixed(1)+'%'},{k:'内存',v:humanSize(p.rssKB*1024)},
         {k:'命令行',v:esc(p.args||'—'),wide:1}
@@ -1624,13 +1622,13 @@ function paintProcs(){
   }else{
     document.getElementById('prcTitle').textContent='残留与孤儿';
     document.getElementById('prcDesc').textContent='应用卸了但进程还在（残留）、父进程没了还挂着的（孤儿）。已登记的才判可回收，其余只报告。';
-    if(!residual.length){box.innerHTML=rowHtml('✅','没有残留与孤儿','这一趟没发现该收的进程。','');return}
+    if(!residual.length){box.innerHTML=rowHtml(ico('check'),'没有残留与孤儿','这一趟没发现该收的进程。','');return}
     box.innerHTML=residual.map(x=>{
       // P1#5：已登记可回收的给「回收」按钮（动线闭合），只报告的不给
       const ops=x.reclaimable?'<button class="btn btn-gan btn-sm" data-recl="'+x.pid+'" data-name="'+esc(x.name||('#'+x.pid))+'">回收</button>':'';
-      return rowInsp(rowHtml(x.reclaimable?'🧹':'👻',esc(x.name||('#'+x.pid))+' <span class="badge '+(x.reclaimable?'warn':'mute')+'">'+(x.reclaimable?'已登记':'只报告')+'</span>',
+      return rowInsp(rowHtml(x.reclaimable?ico('clean'):ico('ghost'),esc(x.name||('#'+x.pid))+' <span class="badge '+(x.reclaimable?'warn':'mute')+'">'+(x.reclaimable?'已登记':'只报告')+'</span>',
         esc(x.detail||''),'#'+x.pid,ops),
-        {icon:x.reclaimable?'🧹':'👻',title:x.name||('#'+x.pid),badge:x.reclaimable?'已登记可回收':'只报告',tone:x.reclaimable?'warn':'mute',rows:[
+        {icon:x.reclaimable?ico('clean'):ico('ghost'),title:x.name||('#'+x.pid),badge:x.reclaimable?'已登记可回收':'只报告',tone:x.reclaimable?'warn':'mute',rows:[
           {k:'PID',v:String(x.pid)},{k:'判定',v:esc(x.detail||'—'),wide:1}
         ],actions:x.reclaimable?[{label:'回收',act:'procs.reclaim',arg:{pid:x.pid,name:x.name||('#'+x.pid)}}]:[]});
     }).join('');
@@ -1650,10 +1648,10 @@ async function killProc(pid,name,mode){
   askConfirm(title,body,okText,m==='force',async ()=>{
     try{
       const r=await window.steward.invoke('core:procsKill',{pid:pid,mode:m==='force'?'force':'grace'});
-      if(r&&r.ok){toast(m==='force'?'⛔':'✅',(m==='reclaim'?'已请求回收「':'已请求「')+name+'」（'+(m==='force'?'强制':'优雅')+'），结果以核心回读为准');}
-      else{toast('⚠️','没能退出：'+String((r&&r.error)||'核心答不上来').slice(0,80));}
+      if(r&&r.ok){toast(m==='force'?ico('alarm'):ico('check'),(m==='reclaim'?'已请求回收「':'已请求「')+name+'」（'+(m==='force'?'强制':'优雅')+'），结果以核心回读为准');}
+      else{toast(ico('warn'),'没能退出：'+String((r&&r.error)||'核心答不上来').slice(0,80));}
       loadProcs(true);
-    }catch(e){toast('⚠️','没能退出：'+String(e&&e.message||e).slice(0,80))}
+    }catch(e){toast(ico('warn'),'没能退出：'+String(e&&e.message||e).slice(0,80))}
   });
 }
 document.getElementById('prcRescan')&&(document.getElementById('prcRescan').onclick=()=>loadProcs(true));
@@ -1669,13 +1667,13 @@ async function loadNet(){
   if(btn){btn.disabled=true;btn.textContent='正在读…'}
   try{
     const r=await window.steward.invoke('core:net');
-    if(!r||!r.ok){document.getElementById('netTalk').innerHTML=rowHtml('⚠️','读不到网络',readFailLine(r&&r.error),'');return}
+    if(!r||!r.ok){document.getElementById('netTalk').innerHTML=rowHtml(ico('warn'),'读不到网络',readFailLine(r&&r.error),'');return}
     netSt.data=r.data;netSt.loaded=true;paintNet();
   }catch(e){
-    document.getElementById('netTalk').innerHTML=rowHtml('⚠️','读不到网络',readFailLine(e&&e.message),'');
+    document.getElementById('netTalk').innerHTML=rowHtml(ico('warn'),'读不到网络',readFailLine(e&&e.message),'');
   }finally{
     netSt.busy=false;
-    if(btn){btn.disabled=false;btn.textContent='🔄 重读一遍'}
+    if(btn){btn.disabled=false;btn.innerHTML=ico('refresh')+' 重读一遍'}
   }
 }
 function paintNet(){
@@ -1693,17 +1691,17 @@ function paintNet(){
 
   const tag=document.getElementById('netTalkTag');
   const tb=document.getElementById('netTalk');
-  if(!d.talkRan){tag.textContent='这一趟没跑';tb.innerHTML=rowHtml('⚠️','这一路没跑',esc(d.talkNote||'核心没给原因'),'')}
-  else if(!talk.length){tag.textContent='0 条';tb.innerHTML=rowHtml('✅','没有进程在走流量','nettop 这一趟没看到有收发字节的进程。','')}
+  if(!d.talkRan){tag.textContent='这一趟没跑';tb.innerHTML=rowHtml(ico('warn'),'这一路没跑',esc(d.talkNote||'核心没给原因'),'')}
+  else if(!talk.length){tag.textContent='0 条';tb.innerHTML=rowHtml(ico('check'),'没有进程在走流量','nettop 这一趟没看到有收发字节的进程。','')}
   else{
     tag.textContent=talk.length+' 条';
-    tb.innerHTML=talk.slice(0,12).map(t=>rowHtml('📶',esc(t.name)+' <span class="badge mute">#'+t.pid+'</span>',
+    tb.innerHTML=talk.slice(0,12).map(t=>rowHtml(ico('signal'),esc(t.name)+' <span class="badge mute">#'+t.pid+'</span>',
       '网卡 '+esc(t.iface||'—'),humanSize((t.in||0)+(t.out||0)),'')).join('');
   }
   document.getElementById('netPortList').innerHTML=listeners.slice(0,14).map(l=>{
     const who=(l.commands||[]).join(', ')||'—';
     const bind=(l.binds||[]).join(', ')||'—';
-    return rowHtml('🔌','口 '+l.port+' <span class="badge '+(l.conflict?'warn':'mute')+'">'+esc(l.proto)+'</span>',
+    return rowHtml(ico('plug'),'口 '+l.port+' <span class="badge '+(l.conflict?'warn':'mute')+'">'+esc(l.proto)+'</span>',
       esc(who)+' · 绑在 '+esc(bind),'', '');
   }).join('')||rowHtml('—','没有在听的端口','这一路读到 0 个 TCP 监听口。','');
   document.getElementById('netDnsLine').textContent='核心原话：'+(dns.line||'（DNS 这一路没给总结句）');
@@ -1747,7 +1745,7 @@ function renderNetConns(d){
   const cols=[['command','进程'],['proto','协议'],['local','本地'],['remote','远端'],['state','状态'],['pid','PID']];
   const th=cols.map(([k,n])=>'<th data-ck="'+k+'">'+n+(sk===k?'<span class="arw">'+(dir>0?'▲':'▼')+'</span>':'')+'</th>').join('');
   box.innerHTML='<div class="tw"><table class="tbl"><thead><tr>'+th+'</tr></thead><tbody>'+
-    rows.map(c=>'<tr data-insp="'+inspAttr({icon:'🔗',title:c.command||'(没名字)',badge:c.state||'',tone:c.state==='LISTEN'?'warn':'mute',rows:[
+    rows.map(c=>'<tr data-insp="'+inspAttr({icon:ico('link'),title:c.command||'(没名字)',badge:c.state||'',tone:c.state==='LISTEN'?'warn':'mute',rows:[
       {k:'进程',v:esc(c.command||'—')+'（'+esc(c.user||'—')+'）'},{k:'PID',v:String(c.pid||'—')},
       {k:'协议',v:esc(c.proto||'—')},{k:'本地',v:esc(c.local||'—')},{k:'远端',v:esc(c.remote||'—')},
       {k:'状态',v:esc(c.state||'—')},{k:'出处',v:esc((d.conns&&d.conns.source)||'lsof'),wide:1}]})+'">'+
@@ -1780,7 +1778,7 @@ function renderNetDns(d){
   }else{
     parts.push('<div class="setrow"><div><b>系统代理</b><p>networksetup 这一路没读到代理配置，或这台机器没配代理——两种情况核心都写了出处，这里不猜。</p></div><span class="risk mute">读不到</span></div>');
   }
-  if(dns.errors&&dns.errors.length)parts.push('<div class="err blocked"><div class="eic">🚧</div><div><b>这一路有一段被掐了</b><p>'+esc(dns.errors.join('；'))+'。其余各格照常显示——单路塌不带走整趟。</p></div></div>');
+  if(dns.errors&&dns.errors.length)parts.push('<div class="err blocked"><div class="eic">'+ico('warn')+'</div><div><b>这一路有一段被掐了</b><p>'+esc(dns.errors.join('；'))+'。其余各格照常显示——单路塌不带走整趟。</p></div></div>');
   box.innerHTML=parts.join('');
 }
 document.getElementById('netRescan')&&(document.getElementById('netRescan').onclick=loadNet);
@@ -1801,7 +1799,7 @@ async function loadHw(){
     document.getElementById('hwCards').innerHTML='<div class="card">'+readFailLine(e&&e.message)+'</div>';
   }finally{
     hwSt.busy=false;
-    if(btn){btn.disabled=false;btn.textContent='🔄 重读一遍'}
+    if(btn){btn.disabled=false;btn.innerHTML=ico('refresh')+' 重读一遍'}
   }
 }
 function hwFind(groups,key){for(const g of groups){for(const it of (g.items||[])){if(it.key===key)return it}}return null}
@@ -1819,7 +1817,7 @@ function paintHw(){
   const memShort=mem&&mem.measured?String(mem.value).split('（')[0]:null;
   setT('hwMem','hwMemN',memShort?Object.assign({},mem,{value:memShort}):mem,'核心没给内存容量');
   setT('hwBat','hwBatN',bat,'这一趟没读到电池');
-  const groups=[['机器身份','system','🖥️'],['电池与温度','power','🔋'],['盘与 SMART','disks','💽'],['唤醒与睡眠','wakes','⏰'],['外设','periphs','🖨️']];
+  const groups=[['机器身份','system',ico('monitor')],['电池与温度','power',ico('battery')],['盘与 SMART','disks',ico('database')],['唤醒与睡眠','wakes',ico('clock')],['外设','periphs',ico('printer')]];
   const html=groups.map(([name,key,ic])=>{
     const items=d[key]||[];
     if(!items.length)return '<div class="card"><h3>'+ic+' '+name+'</h3><p class="desc">这一块没读到。</p></div>';
@@ -1844,13 +1842,13 @@ async function loadStorage(force){
   try{
     const opt=(stg.filter==='dupe')?{dupes:true}:{};
     const r=await window.steward.invoke('core:disk',opt);
-    if(!r||!r.ok){document.getElementById('stgList').innerHTML=rowHtml('⚠️','读不到存储',readFailLine(r&&r.error),'');return}
+    if(!r||!r.ok){document.getElementById('stgList').innerHTML=rowHtml(ico('warn'),'读不到存储',readFailLine(r&&r.error),'');return}
     stg.data=r.data;stg.loaded=true;if(opt.dupes)stg.dupRan=true;paintStorage();
   }catch(e){
-    document.getElementById('stgList').innerHTML=rowHtml('⚠️','读不到存储',readFailLine(e&&e.message),'');
+    document.getElementById('stgList').innerHTML=rowHtml(ico('warn'),'读不到存储',readFailLine(e&&e.message),'');
   }finally{
     stg.busy=false;
-    if(btn){btn.disabled=false;btn.textContent='🔄 重读一遍'}
+    if(btn){btn.disabled=false;btn.innerHTML=ico('refresh')+' 重读一遍'}
   }
 }
 function paintStorage(){
@@ -1875,9 +1873,9 @@ function paintStorage(){
       const st=DISK_RISK[e.reclaim]||['mute','只报数'];
       const rawNote=String(e.note||'').replace(/^读不到：/,'');
       const note=e.measured?'':(rawNote?'读不到：'+rawNote.slice(0,90):'读不到：这一路没读到');
-      return rowInsp(rowHtml(e.reclaim==='trash'?'🧹':'🗂️',esc(e.name)+' <span class="badge '+st[0]+'">'+st[1]+'</span>',
+      return rowInsp(rowHtml(e.reclaim==='trash'?ico('clean'):ico('database'),esc(e.name)+' <span class="badge '+st[0]+'">'+st[1]+'</span>',
         esc(note||(e.why||'').slice(0,110)),e.measured?humanSize(e.bytes):'读不到',''),
-        {icon:e.reclaim==='trash'?'🧹':'🗂️',title:e.name,badge:st[1],
+        {icon:e.reclaim==='trash'?ico('clean'):ico('database'),title:e.name,badge:st[1],
           tone:st[0]==='ok'?'ok':st[0]==='danger'?'alarm':st[0]==='ask'?'warn':'mute',
           rows:[
             {k:'处置',v:st[1]},{k:'体积',v:e.measured?humanSize(e.bytes):'读不到'},
@@ -1888,30 +1886,30 @@ function paintStorage(){
   }else if(f==='large'){
     title.textContent='大文件';desc.textContent='核心这一趟按体积排的前几名；扫不完会说明，数字偏小不是没东西。';
     const rows=d.large||[];
-    box.innerHTML=rows.map(x=>rowInsp(rowHtml('📄',esc(String(x.path||'').split('/').pop())+' <span class="badge mute">'+esc(String(x.path||'').replace(/^\/Users\/[^/]+/,'~').slice(0,60))+'</span>',
+    box.innerHTML=rows.map(x=>rowInsp(rowHtml(ico('file'),esc(String(x.path||'').split('/').pop())+' <span class="badge mute">'+esc(String(x.path||'').replace(/^\/Users\/[^/]+/,'~').slice(0,60))+'</span>',
       esc(x.modTime||''),humanSize(x.bytes),''),
-      {icon:'📄',title:String(x.path||'').split('/').pop(),badge:humanSize(x.bytes),tone:'mute',rows:[
+      {icon:ico('file'),title:String(x.path||'').split('/').pop(),badge:humanSize(x.bytes),tone:'mute',rows:[
         {k:'完整路径',v:esc(x.path||'—'),wide:1},{k:'修改时间',v:esc(x.modTime||'读不到')},{k:'大小',v:humanSize(x.bytes)}
       ]})).join('')||rowHtml('—','没有大文件条目','核心这一趟没给。','');
     if(d.largeNote)desc.textContent=d.largeNote;
   }else if(f==='snap'){
     title.textContent='本地快照';desc.textContent='只列不删——删快照是 Time Machine 的事，要管理员权限，管家不动手。';
     const rows=d.snapshots||[];
-    box.innerHTML=rows.map(s=>rowHtml('🕐',esc(typeof s==='string'?s:(s.name||s.date||JSON.stringify(s))),'本地快照（Time Machine）','','')).join('')
+    box.innerHTML=rows.map(s=>rowHtml(ico('clock'),esc(typeof s==='string'?s:(s.name||s.date||JSON.stringify(s))),'本地快照（Time Machine）','','')).join('')
       ||rowHtml('—','没有本地快照','这一趟读到 0 个。','');
     if(d.snapNote)desc.textContent=d.snapNote;
   }else{
     title.textContent='重复文件';desc.textContent='要把整棵树走一遍，所以只在点这颗页签时才查；查完这一趟的数留着。';
     const rows=d.dupes||[];
-    if(!stg.dupRan&&!rows.length){box.innerHTML=rowHtml('🔍','还没查','点「重复文件」页签会现查一遍，可能要一两分钟。','')}
+    if(!stg.dupRan&&!rows.length){box.innerHTML=rowHtml(ico('search'),'还没查','点「重复文件」页签会现查一遍，可能要一两分钟。','')}
     else box.innerHTML=rows.slice(0,25).map(g=>{
       const arr=Array.isArray(g)?g:[];
       const paths=arr.map(x=>x.path||'').filter(Boolean);
       const one=arr[0]||{};
       const wasted=(one.bytes||0)*Math.max(0,paths.length-1);
-      return rowHtml('🧬','一组 '+paths.length+' 份 · 可省 '+humanSize(wasted),
+      return rowHtml(ico('copy'),'一组 '+paths.length+' 份 · 可省 '+humanSize(wasted),
         esc(paths.slice(0,2).join(' / ')),humanSize(one.bytes||0),'');
-    }).join('')||rowHtml('✅','没有重复文件','这一趟查完，没发现同尺寸同内容的。','');
+    }).join('')||rowHtml(ico('check'),'没有重复文件','这一趟查完，没发现同尺寸同内容的。','');
     if(d.dupNote)desc.textContent=d.dupNote;
   }
   document.getElementById('stgLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）');
@@ -1936,13 +1934,13 @@ async function loadSecurity(refresh){
   if(b2)b2.disabled=true;
   try{
     const r=await window.steward.invoke('core:security',{refresh:!!refresh});
-    if(!r||!r.ok){document.getElementById('secList').innerHTML=rowHtml('⚠️','读不到安全盘点',readFailLine(r&&r.error),'');return}
+    if(!r||!r.ok){document.getElementById('secList').innerHTML=rowHtml(ico('warn'),'读不到安全盘点',readFailLine(r&&r.error),'');return}
     sec.data=r.data;sec.loaded=true;paintSecurity();
   }catch(e){
-    document.getElementById('secList').innerHTML=rowHtml('⚠️','读不到安全盘点',readFailLine(e&&e.message),'');
+    document.getElementById('secList').innerHTML=rowHtml(ico('warn'),'读不到安全盘点',readFailLine(e&&e.message),'');
   }finally{
     sec.busy=false;
-    if(b1){b1.disabled=false;b1.textContent='🔄 重读一遍'}
+    if(b1){b1.disabled=false;b1.innerHTML=ico('refresh')+' 重读一遍'}
     if(b2)b2.disabled=false;
   }
 }
@@ -1983,14 +1981,14 @@ function paintSecurity(){
   box.innerHTML=show.map(it=>{
     const st=SEC_ST[it.status]||['mute',it.status||'未知'];
     const right='<span class="badge '+st[0]+'">'+st[1]+'</span>';
-    const insp={icon:it.status==='ok'?'✅':it.status==='unread'?'❔':'⚠️',title:it.title||it.key,
+    const insp={icon:it.status==='ok'?ico('check'):it.status==='unread'?ico('question'):ico('warn'),title:it.title||it.key,
       badge:st[1],tone:st[0]==='ok'?'ok':st[0]==='warn'?'warn':st[0]==='alarm'?'alarm':'mute',
       rows:[
         {k:'状态',v:st[1]},
         {k:'这一趟读到',v:esc(it.value||'—'),wide:1},
         {k:'出处',v:esc(it.source||'—'),wide:1}
       ]};
-    return '<div class="approw" data-insp="'+inspAttr(insp)+'" style="align-items:flex-start"><div class="apic">'+(it.status==='ok'?'✅':it.status==='unread'?'❔':'⚠️')+'</div>'
+    return '<div class="approw" data-insp="'+inspAttr(insp)+'" style="align-items:flex-start"><div class="apic">'+(it.status==='ok'?ico('check'):it.status==='unread'?ico('question'):ico('warn'))+'</div>'
       +'<div style="min-width:0;flex:1"><b>'+esc(it.title||it.key)+'</b><p>'+esc(it.value||'')+'</p>'
       +'<p style="color:var(--faint);font-size:11px;margin-top:3px">出处：'+esc(it.source||'—')+'</p></div>'
       +'<div style="margin-left:auto;flex:0 0 auto">'+right+'</div></div>';
@@ -2020,16 +2018,16 @@ async function loadExt(){
   try{
     const r=await window.steward.invoke('core:extensions');
     if(!r||!r.ok){
-      document.getElementById('extBrowsers').innerHTML=rowHtml('⚠️','读不到扩展盘点',readFailLine(r&&r.error),'');
+      document.getElementById('extBrowsers').innerHTML=rowHtml(ico('warn'),'读不到扩展盘点',readFailLine(r&&r.error),'');
       const t=document.getElementById('extTotal');if(t){t.textContent='读不到';t.style.color='var(--faint)'}
       return;
     }
     ext.data=r.data;ext.loaded=true;paintExt();
   }catch(e){
-    document.getElementById('extBrowsers').innerHTML=rowHtml('⚠️','读不到扩展盘点',readFailLine(e&&e.message),'');
+    document.getElementById('extBrowsers').innerHTML=rowHtml(ico('warn'),'读不到扩展盘点',readFailLine(e&&e.message),'');
   }finally{
     ext.busy=false;
-    if(b){b.disabled=false;b.textContent='🔄 重读一遍'}
+    if(b){b.disabled=false;b.innerHTML=ico('refresh')+' 重读一遍'}
   }
 }
 function paintExt(){
@@ -2053,7 +2051,7 @@ function paintExt(){
   bx.innerHTML=browsers.map(b=>{
     const st=b.installed?'<span class="badge ok">已装</span>':'<span class="badge mute">没装</span>';
     const n=b.installed?(b.profiles+' 个 profile · '+b.exts+' 条扩展'):'';
-    return '<div class="approw"><div class="apic">🌐</div><div><b>'+esc(b.browser)+'</b><p>'+esc(b.note||n||'—')+'</p></div>'+st+'</div>';
+    return '<div class="approw"><div class="apic">'+ico('globe')+'</div><div><b>'+esc(b.browser)+'</b><p>'+esc(b.note||n||'—')+'</p></div>'+st+'</div>';
   }).join('')||rowHtml('—','这一趟没有浏览器小结','核心没给。','');
   const box=document.getElementById('extList');
   /* P1#7：按浏览器筛选分组（chips 由实测的 browsers 生成，不编组）＋ 每条带「去浏览器扩展页」 */
@@ -2079,7 +2077,7 @@ function paintExt(){
     const meta=[esc(it.browser),'v'+esc(it.version||'?')].join(' · ');
     const url=extUrlFor(it.browser);
     const goBtn=url?(' <button class="btn btn-ghost btn-sm" data-exturl="'+esc(url)+'">去'+esc(it.browser)+'扩展页 →</button>'):'';
-    const insp={icon:'🧩',title:it.name||it.id,
+    const insp={icon:ico('puzzle'),title:it.name||it.id,
       badge:(it.broadHosts?'权限大':(en==='开'?'开':en==='关'?'关':'读不到')),
       tone:it.broadHosts?'warn':(en==='开'?'ok':'mute'),
       rows:[
@@ -2091,20 +2089,20 @@ function paintExt(){
         {k:'主机权限',v:esc((it.hosts||[]).join('、')||'—'),wide:1},
         {k:'出处',v:esc(it.where||'—'),wide:1}
       ],actions:url?[{label:'去'+(it.browser||'')+'扩展页',act:'ext.open',arg:{url:url}}]:[]};
-    return '<div class="approw" data-insp="'+inspAttr(insp)+'" style="align-items:flex-start"><div class="apic">🧩</div>'
+    return '<div class="approw" data-insp="'+inspAttr(insp)+'" style="align-items:flex-start"><div class="apic">'+ico('puzzle')+'</div>'
       +'<div style="min-width:0;flex:1"><b>'+tags+esc(it.name||it.id)+'</b>'
       +'<p>'+meta+' · '+esc(en)+'</p>'
       +(it.hosts&&it.hosts.length?'<p style="color:var(--faint);font-size:11px">主机权限：'+esc(it.hosts.join('、').slice(0,120))+'</p>':'')
       +'<p style="color:var(--faint);font-size:11px;margin-top:3px">出处：'+esc(it.where||'—')+'</p></div>'
       +'<div style="margin-left:auto;flex:0 0 auto;display:flex;gap:8px;align-items:center">'+goBtn+enBadge+'</div></div>';
-  }).join('')||rowHtml('✅','这一趟没盘出扩展','各家浏览器的扩展目录都是空的，或如实写在读不到里。',''))
+  }).join('')||rowHtml(ico('check'),'这一趟没盘出扩展','各家浏览器的扩展目录都是空的，或如实写在读不到里。',''))
   +(shown.length?'<div class="trunc">共 '+items.length+' 条，当前筛 '+shown.length+' 条 · 处置在浏览器自己的扩展页做（管家不代劳） · 出处 <span class="mono">各浏览器 Profile 扩展目录扫描</span></div>':'');
   box.querySelectorAll('[data-xf]').forEach(b=>b.onclick=()=>{ext.filter=b.dataset.xf;paintExt();});
   box.querySelectorAll('[data-exturl]').forEach(b=>b.onclick=async()=>{
     try{
       const r=await window.steward.invoke('shell:open',b.dataset.exturl);
-      toast(r&&r.ok?'🧩':'⚠️',r&&r.ok?('已打开 '+b.dataset.exturl):('没打开：'+((r&&r.error)||'主进程拒绝')));
-    }catch(e){toast('⚠️','没打开：'+String(e&&e.message||e).slice(0,80))}
+      toast(r&&r.ok?ico('puzzle'):ico('warn'),r&&r.ok?('已打开 '+b.dataset.exturl):('没打开：'+((r&&r.error)||'主进程拒绝')));
+    }catch(e){toast(ico('warn'),'没打开：'+String(e&&e.message||e).slice(0,80))}
   });
   document.getElementById('extLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
 }
@@ -2123,17 +2121,17 @@ async function loadMove(){
   try{
     const r=await window.steward.invoke('core:move',{budget:120});
     if(!r||!r.ok){
-      document.getElementById('mvList').innerHTML=rowHtml('⚠️','读不到搬家盘点',readFailLine(r&&r.error),'');
+      document.getElementById('mvList').innerHTML=rowHtml(ico('warn'),'读不到搬家盘点',readFailLine(r&&r.error),'');
       const f=document.getElementById('mvFree');if(f){f.textContent='读不到';f.style.color='var(--faint)'}
       return;
     }
     mv.data=r.data;mv.loaded=true;mv.sel=null;
     paintMove();
   }catch(e){
-    document.getElementById('mvList').innerHTML=rowHtml('⚠️','读不到搬家盘点',readFailLine(e&&e.message),'');
+    document.getElementById('mvList').innerHTML=rowHtml(ico('warn'),'读不到搬家盘点',readFailLine(e&&e.message),'');
   }finally{
     mv.busy=false;
-    if(b){b.disabled=false;b.textContent='🔄 重扫一遍'}
+    if(b){b.disabled=false;b.innerHTML=ico('refresh')+' 重扫一遍'}
   }
 }
 function paintMove(){
@@ -2169,7 +2167,7 @@ function paintMove(){
     return '<div class="clean-item">'+ck+'<div><b>'+esc(x.kind)+'：'+esc(x.path.split('\\').pop().split('/').pop())+'</b>'
       +'<p>'+esc(x.note||x.path)+' </p><p style="color:'+(can?'var(--ok)':'var(--faint)')+';font-size:11.5px">'+esc(x.movable)+'</p></div>'
       +'<span class="sz">'+size+'</span></div>';
-  }).join('')||rowHtml('✅','这一趟没盘出大头','各家目录要么很小、要么已是链接、要么写不进去，都如实写在上面的 movable 里。','');
+  }).join('')||rowHtml(ico('check'),'这一趟没盘出大头','各家目录要么很小、要么已是链接、要么写不进去，都如实写在上面的 movable 里。','');
   bx.querySelectorAll('[data-sel]').forEach(el=>el.addEventListener('click',()=>{
     const x=cands[+el.dataset.sel];
     if(!x||x.movable!=='可以')return;
@@ -2181,10 +2179,10 @@ function paintMove(){
   if(!mv.drive&&targets.length)mv.drive=targets.sort((a,b)=>b.freeGB-a.freeGB)[0].letter;
   dv.innerHTML=targets.map(x=>
     '<div class="drive" data-drv="'+x.letter+'" style="cursor:pointer;'+(mv.drive===x.letter?'outline:2px solid var(--xi);outline-offset:-2px':'')+'">'
-    +'<div class="dic">💽</div><div style="flex:1"><b>'+esc(x.letter)+': 盘'+(x.label?'「'+esc(x.label)+'」':'')+'</b>'
+    +'<div class="dic">'+ico('database')+'</div><div style="flex:1"><b>'+esc(x.letter)+': 盘'+(x.label?'「'+esc(x.label)+'」':'')+'</b>'
     +'<p style="font-size:11.5px;color:var(--muted)">放常用文件'+(x.freeGB>=50?'，空间够':'，剩余偏少')+'</p></div>'
     +'<span class="cap2">剩 '+x.freeGB+' GB</span></div>'
-  ).join('')||rowHtml('❔','没读到别的盘','只有系统盘一块的机器没地方可搬，这不算故障。','');
+  ).join('')||rowHtml(ico('question'),'没读到别的盘','只有系统盘一块的机器没地方可搬，这不算故障。','');
   dv.querySelectorAll('[data-drv]').forEach(el=>el.addEventListener('click',()=>{mv.drive=el.dataset.drv;paintMove();}));
   document.getElementById('mvLine').textContent='核心原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
 }
@@ -2194,22 +2192,22 @@ async function runMoveOne(x){
   const target=targetRoot+'\\'+name;
   const r=await window.steward.invoke('core:moveRun',{path:x.path,to:target});
   if(r&&r.ok&&r.data&&r.data.ok){
-    toast('✅','「'+name+'」搬成了：原位置已变成指向新家的链接，原件备份已清');
+    toast(ico('check'),'「'+name+'」搬成了：原位置已变成指向新家的链接，原件备份已清');
     return true;
   }
   const d=r&&r.data;
-  if(d&&d.rolledBack){toast('⚠️','「'+name+'」没搬成，已自动还原（原件原位没丢）：'+String(d.error||'').slice(0,100));}
-  else if(d){toast('⚠️','「'+name+'」没搬成：'+String(d.error||'核心没给原因').slice(0,120));}
-  else{toast('⚠️','「'+name+'」没搬成：'+((r&&r.error)||'核心答不上来'));}
+  if(d&&d.rolledBack){toast(ico('warn'),'「'+name+'」没搬成，已自动还原（原件原位没丢）：'+String(d.error||'').slice(0,100));}
+  else if(d){toast(ico('warn'),'「'+name+'」没搬成：'+String(d.error||'核心没给原因').slice(0,120));}
+  else{toast(ico('warn'),'「'+name+'」没搬成：'+((r&&r.error)||'核心答不上来'));}
   return false;
 }
 function bindMoveGo(){
   const btn=document.getElementById('mvGo');
   if(!btn)return;
   btn.onclick=()=>{
-    if(!mv.data)return toast('ℹ️','先等盘点回来再搬');
+    if(!mv.data)return toast(ico('info'),'先等盘点回来再搬');
     const cands=(mv.data.candidates||[]).filter(x=>x.path===mv.sel);
-    if(!cands.length)return toast('ℹ️','先在上面勾一家要搬的');
+    if(!cands.length)return toast(ico('info'),'先在上面勾一家要搬的');
     const x=cands[0];
     const gb=x.measured?humanSize(x.bytes||0):'体积没量完';
     askConfirm('把「'+x.path.split('\\').pop().split('/').pop()+'」搬到 '+mv.drive+': 盘？',
@@ -2220,7 +2218,7 @@ function bindMoveGo(){
           /* 长任务任务条：搬家本机口径可到 1 小时级——进度+已用时+心跳+取消（取消会杀核心搬家子进程） */
           await runLongTask('move','搬家：'+x.path.split('\\').pop().split('/').pop(),()=>runMoveOne(x),
             ['复制到目标盘…','回读验数…','原位置建链接…']);
-        }catch(e){toast('⚠️','没搬成：'+String((e&&e.message)||e).slice(0,120));}
+        }catch(e){toast(ico('warn'),'没搬成：'+String((e&&e.message)||e).slice(0,120));}
         finally{btn.disabled=false;}
         loadMove();
       });
@@ -2285,14 +2283,14 @@ async function hydrateHome(){
     if(pr&&pr.ok){
       const apps=(pr.data&&pr.data.apps)||[];const ps=(pr.data&&pr.data.procs)||[];
       const top=[...apps].sort((a,b)=>b.cpuPct-a.cpuPct)[0];
-      if(pv){pv.textContent=ps.length||'—';pv.style.color='var(--ink)'}
+      if(pv){pv.textContent=ps.length||'—';pv.style.color='var(--ink)';rollNum(pv,ps.length||'—')}
       if(pn)pn.textContent=top?('最忙 '+top.name+' '+top.cpuPct.toFixed(1)+'%'):'这一趟没有应用读数';
     }else if(pv){pv.textContent='读不到';pv.style.color='var(--faint)';if(pn)pn.textContent='这一趟读不到进程表'}
     // 3) 顶栏一句 + 小昱一句：只复述核心判词
     const heroTitle=document.getElementById('heroTitle');
     if(heroTitle&&ck&&ck.ok){
       const d=ck.data||{};
-      heroTitle.textContent=need?('这台电脑有 '+need+' 件事要你看一眼'):'这台电脑这一趟没挑出要动手的事 👍';
+      heroTitle.textContent=need?('这台电脑有 '+need+' 件事要你看一眼'):'这台电脑这一趟没挑出要动手的事';
     }else if(heroTitle){heroTitle.textContent='这台电脑的体检没读到'}
     const chip=document.getElementById('ckChip');
     if(chip){
@@ -2324,9 +2322,9 @@ async function sceneDemo(){
   askConfirm(on?'关掉屏幕常亮？':'屏幕常亮？',body,on?'关掉':'打开',false,async()=>{
     try{
       const r=await window.steward.invoke('core:keepawake',{on:!on});
-      if(r&&r.ok){toast('✅',on?'已撤掉屏幕常亮':'屏幕已保持常亮，演示完点同一处关掉');hydrateStats();}
-      else toast('⚠️','没办成：'+String((r&&r.error)||'核心答不上来').slice(0,60));
-    }catch(e){toast('⚠️','没办成：'+String(e&&e.message||e).slice(0,60))}
+      if(r&&r.ok){toast(ico('check'),on?'已撤掉屏幕常亮':'屏幕已保持常亮，演示完点同一处关掉');hydrateStats();}
+      else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,60));
+    }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   });
 }
 
@@ -2335,9 +2333,9 @@ function sceneHang(){
   askConfirm('挂机 4 小时？','合上盖子任务照跑，4 小时后自动还原。开的时候会弹一次系统授权，授权后由常驻核心执行。','挂机',false,async()=>{
     try{
       const r=await window.steward.invoke('core:lid',{on:true,minutes:240});
-      if(r&&r.ok){toast('✅','已挂机 4 小时，到点自动还原');hydrateStats();}
-      else toast('⚠️','没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
-    }catch(e){toast('⚠️','没办成：'+String(e&&e.message||e).slice(0,60))}
+      if(r&&r.ok){toast(ico('check'),'已挂机 4 小时，到点自动还原');hydrateStats();}
+      else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
+    }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   });
 }
 
@@ -2350,14 +2348,14 @@ async function loadKeepLog(){
     const r=await window.steward.invoke('core:actions');
     const box=document.getElementById('keepLog'),tag=document.getElementById('keepLogTag');
     if(!box)return;
-    if(!r||!r.ok){box.innerHTML=rowHtml('⚠️','读不到台账',readFailLine(r&&r.error),'');if(tag)tag.textContent='读不到';return}
+    if(!r||!r.ok){box.innerHTML=rowHtml(ico('warn'),'读不到台账',readFailLine(r&&r.error),'');if(tag)tag.textContent='读不到';return}
     const recs=((r.data&&r.data.records)||[]).slice().reverse();
     if(tag)tag.textContent=recs.length?('共 '+recs.length+' 笔'):'还没有记录';
-    if(!recs.length){box.innerHTML=rowHtml('📜','还没有动作记录','这台机器上管家还没动过系统项。',''); return}
+    if(!recs.length){box.innerHTML=rowHtml(ico('scroll'),'还没有动作记录','这台机器上管家还没动过系统项。',''); return}
     box.innerHTML=recs.slice(0,12).map(x=>{
       const when=String(x.at||x.ts||'').slice(5,16).replace('T',' ');
       const ok=x.verified===false?'warn':'ok';
-      return rowHtml('🛡️',esc(x.capability||'动作')+' <span class="badge '+ok+'">'+(x.verified===false?'没验成':'已记录')+'</span>',
+      return rowHtml(ico('shield'),esc(x.capability||'动作')+' <span class="badge '+ok+'">'+(x.verified===false?'没验成':'已记录')+'</span>',
         esc((x.intent||'').slice(0,120))+(when?(' · '+esc(when)):''),'','');
     }).join('');
   }finally{logBusy=false}
@@ -2392,9 +2390,9 @@ async function toggleAgent(sw){
   sw.dataset.busy='1';
   try{
     const r=await window.steward.invoke('core:agent',{on:on});
-    if(r&&r.ok){sw.classList.toggle('on',on);toast('✅',on?'已装成登录即起的常驻核心':'已卸载常驻核心，登录不会再起')}
-    else toast('⚠️','没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
-  }catch(e){toast('⚠️','没办成：'+String(e&&e.message||e).slice(0,60))}
+    if(r&&r.ok){sw.classList.toggle('on',on);toast(ico('check'),on?'已装成登录即起的常驻核心':'已卸载常驻核心，登录不会再起')}
+    else toast(ico('warn'),'没办成：'+String((r&&r.error)||'核心答不上来').slice(0,80));
+  }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
   finally{delete sw.dataset.busy}
 }
 function askAxFromSettings(){menuAllowAx()}
@@ -2416,7 +2414,7 @@ async function remoteInit(){
     const sw=document.getElementById('rmSw'),box=document.getElementById('rmBox');
     if(sw)sw.classList.toggle('on',!!(r&&r.running));
     // 开关画什么样以核心回读为准：上一轮还在跑、这一轮没了（连错 5 次自动停服/进程退了），当场说明，不留假开关
-    if(rmWasRunning===true&&r&&!r.running)toast('⚠️','远程服务已经停了'+(r&&r.reason?('（核心原话：'+r.reason+'）'):'（连错 5 次配对码会自动停服）')+'，开关按实际状态收回，手机要再连得重新打开');
+    if(rmWasRunning===true&&r&&!r.running)toast(ico('warn'),'远程服务已经停了'+(r&&r.reason?('（核心原话：'+r.reason+'）'):'（连错 5 次配对码会自动停服）')+'，开关按实际状态收回，手机要再连得重新打开');
     rmWasRunning=!!(r&&r.running);
     if(!r||(r.ok===false)){
       if(box)box.innerHTML=errBox('nodata','远程服务状态读不到',(r&&r.reason)?('核心答不上来：'+esc(r.reason)+'。开关没动，下一轮轮询再试。'):'主进程答不上来。开关没动，下一轮轮询再试。','');
@@ -2478,9 +2476,9 @@ async function toggleRemote(sw){
     try{
       const r=await window.steward.invoke(on?'remote:start':'remote:stop');
       // 判词只来自核心回读：start/stop 都回 §1.2 的状态 JSON，成没成以 running 是否到位为准
-      if(r&&r.running===on){sw.classList.toggle('on',on);toast('✅',on?'核心把局域网服务起好了，手机按上面的地址连':'已关掉，所有手机立刻断开');}
-      else toast('⚠️','没办成：'+String((r&&r.reason)||'核心答不上来').slice(0,80));
-    }catch(e){toast('⚠️','没办成：'+String(e&&e.message||e).slice(0,60))}
+      if(r&&r.running===on){sw.classList.toggle('on',on);toast(ico('check'),on?'核心把局域网服务起好了，手机按上面的地址连':'已关掉，所有手机立刻断开');}
+      else toast(ico('warn'),'没办成：'+String((r&&r.reason)||'核心答不上来').slice(0,80));
+    }catch(e){toast(ico('warn'),'没办成：'+String(e&&e.message||e).slice(0,60))}
     finally{delete sw.dataset.busy;remoteInit()}
   };
   if(on){
@@ -2491,13 +2489,13 @@ document.getElementById('rmFix')&&(document.getElementById('rmFix').onclick=asyn
   // 换码不是无感动作：服务没在跑时不许顺手把服务开起来（开服必须走开关那道确认）；
   // 在跑时换码会断开所有手机，也要先说清再动手。
   let st=null;
-  try{st=await window.steward.invoke('remote:state')}catch(e){toast('⚠️','主进程答不上来，没换码');return}
-  if(!st||!st.running){toast('ℹ️','服务现在是关的，没有配对码可换。要开服务请用上面的开关（有确认）。');return}
+  try{st=await window.steward.invoke('remote:state')}catch(e){toast(ico('warn'),'主进程答不上来，没换码');return}
+  if(!st||!st.running){toast(ico('info'),'服务现在是关的，没有配对码可换。要开服务请用上面的开关（有确认）。');return}
   askConfirm('换配对码？','会先把局域网服务关掉再重新开：所有已连上的手机立刻断开，要用屏幕上显示的新码重新连。','换码',false,async()=>{
     try{
       await window.steward.invoke('remote:stop');await window.steward.invoke('remote:start');
-      remoteInit();toast('🔑','配对码已换新，手机上要重新连一次');
-    }catch(e){toast('⚠️','没换成：'+String(e&&e.message||e).slice(0,80));remoteInit()}
+      remoteInit();toast(ico('key'),'配对码已换新，手机上要重新连一次');
+    }catch(e){toast(ico('warn'),'没换成：'+String(e&&e.message||e).slice(0,80));remoteInit()}
   });
 });
 
@@ -2516,7 +2514,7 @@ async function loadWindows(){
   try{
     const r=await window.steward.invoke('core:windows');
     if(!r||!r.ok){
-      document.getElementById('winList').innerHTML=rowHtml('⚠️','读不到窗口盘点',readFailLine(r&&r.error),'');
+      document.getElementById('winList').innerHTML=rowHtml(ico('warn'),'读不到窗口盘点',readFailLine(r&&r.error),'');
       ['winOff','winGhost','winDisp'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='读不到';el.style.color='var(--faint)'}});
       document.getElementById('winTag').className='badge alarm';
       document.getElementById('winTag').textContent='核心答不上来';
@@ -2524,10 +2522,10 @@ async function loadWindows(){
     }
     winSt.data=r.data;winSt.loaded=true;paintWindows();
   }catch(e){
-    document.getElementById('winList').innerHTML=rowHtml('⚠️','读不到窗口盘点',readFailLine(e&&e.message),'');
+    document.getElementById('winList').innerHTML=rowHtml(ico('warn'),'读不到窗口盘点',readFailLine(e&&e.message),'');
   }finally{
     winSt.busy=false;
-    if(btn){btn.disabled=false;btn.textContent='🔄 重读一遍'}
+    if(btn){btn.disabled=false;btn.innerHTML=ico('refresh')+' 重读一遍'}
   }
 }
 function paintWindows(){
@@ -2569,7 +2567,7 @@ function paintWindows(){
   /* 截断必须留数：不再静默 slice(0,10) */
   document.getElementById('winApps').innerHTML=appsRows.map(a=>{
     const tail=(a.offscreen>0||a.ghost>0)?('，屏外 '+a.offscreen+' 扇 / 画不出 '+a.ghost+' 扇'):'';
-    return rowHtml('🪟',esc(a.owner)+' <span class="badge mute">'+a.windows+' 扇</span>',
+    return rowHtml(ico('window'),esc(a.owner)+' <span class="badge mute">'+a.windows+' 扇</span>',
       '进程 '+a.pids.join(', ')+tail,'','');
   }).join('')||'<p class="desc">这一趟没读到按家分组（窗口清单没读到时分组也起不来）。</p>'
     +(appsRows.length>12?('<div class="trunc">共 '+appsRows.length+' 家，全量渲染如上（按窗数排）· 出处 <span class="mono">CGWindowListCopyWindowInfo</span></div>'):'');
@@ -2581,10 +2579,10 @@ function paintWindows(){
     // 给的是可执行的下一步：把窗拖回主屏 / 检查是不是副屏拔掉后遗留。
     const next=w.offscreen?'下一步：把这扇窗拖回主屏即可（拖一次就记住了）；如果它是副屏拔掉后遗落的，到「显示器」子页看屏的清单。'
       :'下一步：这扇窗画不出东西多半是应用自己卡了，先切过去让它前台化一次；还不出就重启那个应用。';
-    return rowInsp(rowHtml('⚠️',esc(w.owner)+' <span class="badge warn">'+why+'</span>',
+    return rowInsp(rowHtml(ico('warn'),esc(w.owner)+' <span class="badge warn">'+why+'</span>',
       esc(w.title||'(没标题)')+' · 位置 '+w.bounds.x+','+w.bounds.y+' · 大小 '+w.bounds.w+'×'+w.bounds.h
       +(w.titleRedacted?' · 标题里的凭证已在读取层换掉':'')+'<br>'+next,'',''),
-      {icon:'⚠️',title:w.owner||'(没名字)',badge:why,tone:'warn',rows:[
+      {icon:ico('warn'),title:w.owner||'(没名字)',badge:why,tone:'warn',rows:[
         {k:'判定',v:why},
         {k:'窗口标题',v:esc(w.title||'(没标题)')+(w.titleRedacted?'（凭证已换掉）':''),wide:1},
         {k:'位置',v:w.bounds.x+', '+w.bounds.y},
@@ -2653,6 +2651,9 @@ async function paintStatusBar(){
         const items=(c.data&&c.data.items)||[];
         const n=items.filter(i=>i.status==='warn'||i.status==='alarm').length;
         todo.innerHTML='<span class="mini-dot" style="background:var(--'+(n?'warn':'ok')+')"></span>'+n+' 件待办';
+        /* 采样池：每轮体检回读的真实「要处理」计数进点列（供今日瓦片 sparkline） */
+        SAMP.ck.push({t:Date.now(),v:n});if(SAMP.ck.length>SAMP.MAX)SAMP.ck.shift();
+        paintHomeSparks();
       }else{todo.innerHTML='<span class="mini-dot" style="background:var(--faint)"></span>体检读不到'}
     }
   }catch(_){}
@@ -2685,22 +2686,26 @@ let __inspRow=null;
 function openInspector(d){
   const ins=document.getElementById('inspector');
   if(!ins)return;
-  document.getElementById('inspIc').textContent=d.icon||'📦';
+  document.getElementById('inspIc').innerHTML=d.icon||ico('box');
   document.getElementById('inspTitle').textContent=d.title||'';
   const bd=document.getElementById('inspBadge');
   bd.textContent=d.badge||'';
   bd.className='insp-badge '+(d.tone||'mute');
   bd.style.display=d.badge?'inline-block':'none';
-  document.getElementById('inspBody').innerHTML=(d.rows||[]).map(r=>
-    '<div class="insp-kv'+(r.wide?' wide':'')+'"><span class="ik">'+r.k+'</span><span class="iv">'+(r.v||'—')+'</span></div>'
-  ).join('')+(d.note?'<div class="insp-note">'+d.note+'</div>':'');
+  document.getElementById('inspBody').innerHTML=(d.rows||[]).map(r=>{
+    /* 宽行（路径/出处/命令）带复制钮：复制的是去标签后的纯文本，点了就 toast 回执 */
+    const plain=String(r.v==null?'':r.v).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').trim();
+    const cp=(r.wide&&plain&&plain!=='—')?'<span class="icopy" data-cp="'+esc(plain)+'" title="复制">'+ico('copy')+'</span>':'';
+    const body=cp?'<div class="cpwrap"><span class="cpt">'+(r.v||'—')+'</span>'+cp+'</div>':(r.v||'—');
+    return '<div class="insp-kv'+(r.wide?' wide':'')+'"><span class="ik">'+r.k+'</span><span class="iv">'+body+'</span></div>';
+  }).join('')+(d.note?'<div class="insp-note">'+d.note+'</div>':'');
   const acts=document.getElementById('inspActs');
   const list=(d.actions||[]).filter(a=>a&&INSPECTOR_ACTS[a.act]);
   acts.style.display=list.length?'flex':'none';
   acts.innerHTML=list.map((a,i)=>'<button class="btn '+(a.cls||'btn-ghost')+'" data-iact="'+i+'">'+esc(a.label)+'</button>').join('');
   acts.querySelectorAll('[data-iact]').forEach(b=>b.onclick=()=>{
     const a=list[+b.dataset.iact];
-    try{INSPECTOR_ACTS[a.act](a.arg||{})}catch(e){toast('⚠️','这个动作没接上：'+String(e&&e.message||e).slice(0,60))}
+    try{INSPECTOR_ACTS[a.act](a.arg||{})}catch(e){toast(ico('warn'),'这个动作没接上：'+String(e&&e.message||e).slice(0,60))}
   });
   ins.classList.add('open');
   document.getElementById('inspOv').classList.add('on');
@@ -2740,9 +2745,9 @@ const INSPECTOR_ACTS={
       '移到废纸篓',true,async()=>{
         try{
           const r=await window.steward.invoke('core:appsUninstall',[a.path]);
-          if(r&&r.ok){toast('✅','已移到废纸篓（回读验成）· 台账已记录');loadApps();}
-          else toast('⚠️','没动成：'+((r&&r.error)||'核心拒绝'));
-        }catch(e){toast('⚠️','没动成：'+String(e&&e.message||e))}
+          if(r&&r.ok){toast(ico('check'),'已移到废纸篓（回读验成）· 台账已记录');loadApps();}
+          else toast(ico('warn'),'没动成：'+((r&&r.error)||'核心拒绝'));
+        }catch(e){toast(ico('warn'),'没动成：'+String(e&&e.message||e))}
       });
   },
   'procs.kill':(a)=>{hideInspector();killProc(a.pid,a.name,'grace');},
@@ -2750,8 +2755,8 @@ const INSPECTOR_ACTS={
   'procs.reclaim':(a)=>{hideInspector();killProc(a.pid,a.name,'reclaim');},
   'ext.open':(a)=>{hideInspector();(async()=>{try{
       const r=await window.steward.invoke('shell:open',a.url);
-      toast(r&&r.ok?'🧩':'⚠️',r&&r.ok?('已打开 '+a.url):('没打开：'+((r&&r.error)||'主进程拒绝')));
-    }catch(e){toast('⚠️','没打开：'+String(e&&e.message||e).slice(0,80))}})();},
+      toast(r&&r.ok?ico('puzzle'):ico('warn'),r&&r.ok?('已打开 '+a.url):('没打开：'+((r&&r.error)||'主进程拒绝')));
+    }catch(e){toast(ico('warn'),'没打开：'+String(e&&e.message||e).slice(0,80))}})();},
   'checkup.goto':(a)=>{hideInspector();go('checkup','fix','fix'+a.i);},
   'clean.goto':(a)=>{hideInspector();go('storage','map');},
   'store.install':(a)=>{hideInspector();storeInstall(a.name,a.kind);},
@@ -2784,7 +2789,7 @@ const RESCAN={
 };
 function rescanCurrent(){
   const f=RESCAN[S.group]||RESCAN.today;
-  if(f){f();toast('🔄','正在重读这一组（数字以核心下一趟回读为准）…');}
+  if(f){f();toast(ico('refresh'),'正在重读这一组（数字以核心下一趟回读为准）…');}
 }
 
 /* ============================================================
@@ -2794,7 +2799,7 @@ function rescanCurrent(){
  * ============================================================ */
 /* 三口径统一错误态：nodata 读不到（缺什么+去哪补）/ blocked 被掐（单路塌不带走整趟）/ empty 空（不印 0） */
 function errBox(kind,title,text,actHtml){
-  const ic={nodata:'🔭',blocked:'🚧',empty:'🌤'}[kind]||'🔭';
+  const ic={nodata:ico('eyeoff'),blocked:ico('warn'),empty:ico('sun')}[kind]||ico('eyeoff');
   return '<div class="err '+kind+'"><div class="eic">'+ic+'</div><div><b>'+title+'</b><p>'+text+'</p></div>'+(actHtml||'')+'</div>';
 }
 /* 带单位数值排序键：「1.4 GB」>「412 MB」，解析成数值再比；解析不了原样返回 */
@@ -2844,7 +2849,7 @@ function renderLedger(recs,box,tag,limit){
     return '<div class="lrow"><span class="lt">'+esc(when||'—')+'</span>'+
       '<span class="lw">'+esc(x.capability||'动作')+' · '+esc((x.intent||'').slice(0,110))+'</span>'+
       '<span class="lsrc">'+esc(x.capability||'')+'</span>'+
-      '<span class="lundo">'+(x.verified===false?'⚠ 没验成':'↩ 台账可查')+'</span></div>';
+      '<span class="lundo">'+(x.verified===false?ico('warn')+' 没验成':ico('undo')+' 台账可查')+'</span></div>';
   }).join('')+'</div>';
 }
 async function loadHomeLedger(){
@@ -2869,7 +2874,7 @@ function runLongTask(kind,name,fn,hb){
   if(task)return Promise.reject(new Error('已有一个长任务在跑'));
   const bar=document.getElementById('taskbar');
   document.getElementById('tbName').textContent=name;
-  document.getElementById('tbHb').textContent='♥ '+(hb&&hb[0]||HB_POOL[0]);
+  document.getElementById('tbHb').textContent=(hb&&hb[0]||HB_POOL[0]);
   document.getElementById('tbTime').textContent='已用时 0s';
   bar.classList.add('on');
   task={kind,t0:Date.now(),hi:0,hb:hb&&hb.length?hb:HB_POOL};
@@ -2877,21 +2882,21 @@ function runLongTask(kind,name,fn,hb){
     const el=(Date.now()-task.t0)/1000;
     document.getElementById('tbTime').textContent='已用时 '+el.toFixed(0)+'s';
     const hi=Math.min(Math.floor(el/3),task.hb.length-1);
-    if(hi!==task.hi){task.hi=hi;document.getElementById('tbHb').textContent='♥ '+task.hb[hi];}
+    if(hi!==task.hi){task.hi=hi;document.getElementById('tbHb').textContent=task.hb[hi];}
   },250);
   const finish=(msg,ic)=>{
     clearInterval(task.iv);bar.classList.remove('on');task=null;
-    if(msg)toast(ic||'✅',msg);
+    if(msg)toast(ic||ico('check'),msg);
     markFresh();
   };
   document.getElementById('tbCancel').onclick=async()=>{
     try{await window.steward.invoke('core:cancel',kind)}catch(_){/* 杀不掉也让 promise 自己收场 */}
-    finish('已取消——没动任何数据，台账不会记未发生的动作','🚫');
+    finish('已取消——没动任何数据，台账不会记未发生的动作',ico('ban'));
   };
   return Promise.resolve().then(fn).then(r=>{
     finish(null);return r;
   }).catch(e=>{
-    if(task)finish('任务中断：'+String((e&&e.message)||e).slice(0,90),'⚠️');
+    if(task)finish('任务中断：'+String((e&&e.message)||e).slice(0,90),ico('warn'));
     throw e;
   });
 }
@@ -2899,7 +2904,7 @@ function runLongTask(kind,name,fn,hb){
 function confirmElder(title,line,fateHtml,okText,detail,onOk){
   const box=document.getElementById('modalBox');
   box.classList.add('elder');
-  document.getElementById('mIc').textContent='🧹';
+  document.getElementById('mIc').innerHTML=ico('clean');
   document.getElementById('mIc').style.background='var(--ok-soft)';
   document.getElementById('mStep').style.display='none';
   document.getElementById('mTitle').textContent=title;
@@ -2930,7 +2935,7 @@ function renderWechat(d){
     tag.className='badge '+(d.hasScan?(hits.length?'ok':'mute'):'warn');
   }
   if(!d.hasScan){
-    box.innerHTML=errBox('nodata','编目还没扫','先到「空间地图」按一次「重新扫描」，核心量完这里才有数——没量过就报数是假的。','');
+    box.innerHTML=errBox('nodata','编目还没扫','先到「空间地图」按一次「重新扫描」，核心量完这里才有数——没量过就报数是假的。','<button class="btn btn-gan btn-sm" onclick="go(\'storage\',\'map\')">去空间地图</button>');
     return;
   }
   if(!hits.length){
@@ -2939,11 +2944,11 @@ function renderWechat(d){
   }
   box.innerHTML=hits.map(e=>{
     const risk=DISK_RISK[e.reclaim]||['mute','只报数'];
-    return rowInsp('<div class="approw"><div class="apic">💬</div><div style="min-width:0"><b>'+esc(e.name)+'</b>'+
+    return rowInsp('<div class="approw"><div class="apic">'+ico('message')+'</div><div style="min-width:0"><b>'+esc(e.name)+'</b>'+
       '<p>'+esc(e.why||'')+(e.note?('（'+esc(e.note)+'）'):'')+'</p></div>'+
       '<span class="sz" style="color:'+(e.measured?'':'var(--faint)')+'">'+(e.measured?humanSize(e.bytes):'读不到')+'</span>'+
       '<span class="risk '+risk[0]+'">'+risk[1]+'</span></div>',
-      {icon:'💬',title:e.name,badge:risk[1],tone:risk[0]==='safe'?'ok':risk[0]==='danger'?'alarm':'mute',
+      {icon:ico('message'),title:e.name,badge:risk[1],tone:risk[0]==='safe'?'ok':risk[0]==='danger'?'alarm':'mute',
         rows:[{k:'处置',v:risk[1]},{k:'体积',v:e.measured?humanSize(e.bytes):'读不到'},
           {k:'说明',v:esc(e.why||'—'),wide:1},
           {k:'实际位置',v:(e.paths||[]).map(p=>esc(p)).join('<br>')||'（核心没给路径）',wide:1}],
@@ -2951,3 +2956,329 @@ function renderWechat(d){
   }).join('')
   +'<div class="trunc">出处 <span class="mono">du（白名单编目，按路径归出微信/QQ 相关条）</span> · 共 '+hits.length+' 条 · 聊天记录数据库不在任何清理范围内</div>';
 }
+
+/* ============================================================
+ * v2.0 界面高级化：图标助手 / 可视化 / 数字滚动 / 采样池 /
+ * ⌘K 命令面板 / 行右键菜单 / 出处复制反馈。
+ * 铁律不变：图与线只吃逐次实测的真实读数；点不够或读不到就不画，
+ * 绝不拿插值或假数据撑图面。出处一律标注「每 15s 一采的界面采样」。
+ * ============================================================ */
+
+/* —— 图标助手：ico(name) → 内联 sprite 引用（stroke 1.6 / currentColor） —— */
+function ico(n,style){
+  return '<svg class="isvg"'+(style?' style="'+style+'"':'')+'><use href="#i-'+n+'"/></svg>';
+}
+
+/* —— 数字滚动：真实值变化时 500ms ease-out 滚过去；读不到/「—」不参与 —— */
+const __roll=new WeakMap();
+function rollNum(el,to){
+  if(!el)return;
+  if(typeof to!=='number'||window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    el.textContent=String(to);__roll.set(el,null);return;
+  }
+  const from=__roll.get(el);
+  __roll.set(el,to);
+  if(from==null||from===to||isNaN(from)){el.textContent=String(to);return}
+  const t0=performance.now(),D=500;
+  const step=t=>{
+    const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);
+    el.textContent=String(Math.round(from+(to-from)*e));
+    if(k<1)requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* —— 可视化基元（纯函数，输出 svg 字符串） —— */
+const VIZ_COLORS=['var(--xi)','var(--ok)','var(--gan)','var(--warn)','var(--alarm)','var(--faint)'];
+function seriesPath(pts,W,H,PAD,mx,mn){
+  const span=(mx-mn)||1;
+  const X=i=>pts.length===1?W/2:PAD+i*(W-2*PAD)/(pts.length-1);
+  const Y=v=>pts.length===1?H/2:H-PAD-((v-mn)/span)*(H-2*PAD);
+  return pts.map((p,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ');
+}
+/* sparkline：单线+淡填充+末点。<2 点只画末点，不画假线 */
+function sparkSVG(pts,o){
+  o=o||{};
+  const W=o.w||120,H=o.h||24,PAD=2;
+  if(!pts||!pts.length)return '';
+  const vs=pts.map(p=>p.v);
+  const mx=o.max!=null?o.max:Math.max(...vs),mn=o.min!=null?o.min:Math.min(...vs);
+  const col=o.color||'var(--xi)';
+  const line=pts.length>1?seriesPath(pts,W,H,PAD,mx,mn):'';
+  const last=pts[pts.length-1];
+  const X=i=>pts.length===1?W/2:PAD+i*(W-2*PAD)/(pts.length-1);
+  const span=(mx-mn)||1;
+  const Y=v=>H-PAD-((v-mn)/span)*(H-2*PAD);
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'
+    +(line?'<path d="'+line+' L'+X(pts.length-1).toFixed(1)+' '+H+' L'+X(0).toFixed(1)+' '+H+' Z" fill="'+col+'" opacity=".10"/>':'')
+    +(line?'<path d="'+line+'" fill="none" stroke="'+col+'" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>':'')
+    +'<circle cx="'+X(pts.length-1).toFixed(1)+'" cy="'+Y(last.v).toFixed(1)+'" r="2.2" fill="'+col+'"/></svg>';
+}
+/* 双线迷你图（CPU/内存）：第二根只描线不填充 */
+function spark2SVG(a,b,o){
+  o=o||{};
+  const W=o.w||120,H=o.h||24,PAD=2;
+  const A=a||[],B=b||[];
+  if(!A.length&&!B.length)return '';
+  const all=[].concat(A,B).map(p=>p.v);
+  const mx=Math.max(...all),mn=Math.min(...all);
+  const da=A.length>1?seriesPath(A,W,H,PAD,mx,mn):'';
+  const db=B.length>1?seriesPath(B,W,H,PAD,mx,mn):'';
+  const dot=(pts,col)=>{if(!pts.length)return '';const p=pts[pts.length-1];
+    const span=(mx-mn)||1;
+    const X=i=>pts.length===1?W/2:PAD+i*(W-2*PAD)/(pts.length-1);
+    const Y=v=>H-PAD-((v-mn)/span)*(H-2*PAD);
+    return '<circle cx="'+X(pts.length-1).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="2.2" fill="'+col+'"/>';};
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">'
+    +(da?'<path d="'+da+'" fill="none" stroke="var(--xi)" stroke-width="1.5" stroke-linecap="round"/>':'')
+    +(db?'<path d="'+db+'" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 3"/>':'')
+    +dot(A,'var(--xi)')+dot(B,'var(--muted)')+'</svg>';
+}
+/* 环形图：真实编目条目占比；value<=0 不进图 */
+function donutSVG(items,o){
+  o=o||{};
+  const segs=(items||[]).filter(x=>x.value>0);
+  if(!segs.length)return null;
+  const total=segs.reduce((s,x)=>s+x.value,0);
+  const R=o.r||34,SW=o.sw||13,C=R+SW+2,S=2*C;
+  let off=0;
+  const arc=segs.map((x,i)=>{
+    const dash=x.value/total*100;
+    const el='<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="'+(x.color||VIZ_COLORS[i%VIZ_COLORS.length])
+      +'" stroke-width="'+SW+'" pathLength="100" stroke-dasharray="'+dash.toFixed(2)+' '+(100-dash).toFixed(2)
+      +'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+C+' '+C+')"><title>'+esc(x.label||'')+'</title></circle>';
+    off+=dash;return el;
+  }).join('');
+  return '<svg viewBox="0 0 '+S+' '+S+'" style="width:'+(2*R+16)+'px;height:'+(2*R+16)+'px">'+arc+'</svg>';
+}
+/* 存储环形图：core:disk 编目实测条目，unmeasured 不计入并如实旁注 */
+function paintDiskDonut(d){
+  const box=document.getElementById('stgViz');if(!box)return;
+  const entries=(d.entries||[]).filter(e=>e.measured&&e.bytes>0).sort((a,b)=>b.bytes-a.bytes);
+  const all=(d.entries||[]).length;
+  if(!entries.length||all<2){box.style.display='none';return}
+  const top=entries.slice(0,7);
+  const rest=entries.slice(7).reduce((s,e)=>s+e.bytes,0);
+  const items=top.map(e=>({label:e.name,value:e.bytes}));
+  if(rest>0)items.push({label:'其余 '+(entries.length-top.length)+' 条',value:rest});
+  const svg=donutSVG(items,{});
+  if(!svg){box.style.display='none';return}
+  const total=items.reduce((s,x)=>s+x.value,0);
+  const legend=items.map((x,i)=>'<div class="dl"><i style="background:'+VIZ_COLORS[i%VIZ_COLORS.length]+'"></i><span>'+esc(x.label)+'</span><b>'+Math.round(x.value/total*100)+'% · '+humanSize(x.value)+'</b></div>').join('');
+  const unmeasured=all-entries.length;
+  box.style.display='block';
+  box.innerHTML='<div class="vizwrap"><div class="viz" style="flex:0 0 auto">'+svg+'</div><div class="donut-legend">'+legend+
+    '<div class="vnote">编目实测 '+entries.length+' 条'+(unmeasured>0?(' · 另有 '+unmeasured+' 条读不到，不进图'):'')+' · 出处：核心 du 白名单编目</div></div></div>';
+}
+/* 体检环形分卡：大环=能判条目的正常占比（rAF 扫入动画），外圈每条判据一盏灯 */
+function ringScore(items){
+  const box=document.getElementById('ckRing');if(!box)return;
+  const c={ok:0,warn:0,alarm:0,unread:0};
+  (items||[]).forEach(x=>{if(c[x.status]!=null)c[x.status]++;else c.unread++});
+  const judged=c.ok+c.warn+c.alarm;
+  if(!judged&&!c.unread){box.style.display='none';return}
+  box.style.display='block';
+  const pct=judged?c.ok/judged*100:0;
+  const C=42,R=30,SW=9;
+  const col=pct>=80?'var(--ok)':pct>=50?'var(--warn)':'var(--alarm)';
+  const lamps=(items||[]).map(x=>'<div class="lamp"><i class="'+(x.status||'unread')+'"></i><span>'+esc(x.title||'')+'</span></div>').join('');
+  const note='能判的 '+judged+' 条里 '+c.ok+' 条正常'+(c.warn?(' · '+c.warn+' 条要处理'):'')+(c.alarm?(' · '+c.alarm+' 条要紧'):'')+(c.unread?(' · '+c.unread+' 条读不到'):'')+' · 判词只来自核心';
+  const draw=p=>{
+    const dash=(pct*p);
+    box.innerHTML='<div class="ringwrap"><svg viewBox="0 0 '+2*C+' '+2*C+'" style="width:84px;height:84px;flex:0 0 84px">'
+      +'<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="var(--line)" stroke-width="'+SW+'"/>'
+      +'<circle cx="'+C+'" cy="'+C+'" r="'+R+'" fill="none" stroke="'+col+'" stroke-width="'+SW+'" pathLength="100"'
+      +' stroke-dasharray="'+dash.toFixed(1)+' '+(100-dash).toFixed(1)+'" stroke-linecap="round" transform="rotate(-90 '+C+' '+C+')"/>'
+      +'<text x="'+C+'" y="'+(C+7)+'" text-anchor="middle" font-size="21" font-weight="700" fill="var(--ink)" font-family="var(--num)">'+Math.round(pct*p)+'</text></svg>'
+      +'<div class="rlamps">'+lamps+'</div><div class="vnote" style="flex-basis:100%">'+note+'</div></div>';
+  };
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){draw(1);return}
+  const t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/600);draw(1-Math.pow(1-k,3));if(k<1)requestAnimationFrame(step)};
+  requestAnimationFrame(step);
+}
+/* 网络实时折线：core:stats 的 rxPerSec/txPerSec（核心差值量的真实速率）逐点连线 */
+function paintNetFlowLine(){
+  const box=document.getElementById('netFlowLine');if(!box)return;
+  const rx=SAMP.rx,tx=SAMP.tx;
+  if(rx.length+tx.length===0){box.style.display='none';return}
+  box.style.display='block';
+  const W=560,H=110,PAD=6;
+  const all=[].concat(rx,tx).map(p=>p.v);
+  const mx=Math.max(...all,1);
+  const path=pts=>pts.length<2?'':seriesPath(pts,W,H,PAD,mx,0);
+  const fmt=v=>v>=1048576?(v/1048576).toFixed(1)+' MB/s':v>=1024?(v/1024).toFixed(1)+' KB/s':Math.round(v)+' B/s';
+  const last=arr=>arr.length?fmt(arr[arr.length-1].v):'—';
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="width:100%;height:110px;display:block">'
+    +(path(tx)?'<path d="'+path(tx)+'" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"/>':'')
+    +(path(rx)?'<path d="'+path(rx)+'" fill="none" stroke="var(--xi)" stroke-width="2" stroke-linejoin="round"/>':'')
+    +'</svg><div class="lnote"><b style="color:var(--xi)">下行 '+last(rx)+'</b><b style="color:var(--muted)">上行 '+last(tx)+'</b>'
+    +'<span>核心差值量速率 · 界面每 15s 一采 · '+Math.max(rx.length,tx.length)+' 点 · 只画采到的</span></div>';
+}
+
+/* —— 采样池：界面每 15 秒问一次核心，攒「逐次实测」点列（会话内，不落盘） —— */
+const SAMP={cpu:[],mem:[],disk:[],proc:[],ck:[],rx:[],tx:[],MAX:120};
+let sampBusy=false;
+async function sampTick(){
+  if(sampBusy||document.hidden||!window.steward||!window.steward.invoke)return;
+  sampBusy=true;
+  const t=Date.now();
+  const push=(arr,v)=>{if(v!=null&&isFinite(v)){arr.push({t,v});if(arr.length>SAMP.MAX)arr.shift()}};
+  try{
+    const r=await window.steward.invoke('core:stats').catch(()=>null);
+    if(r&&r.ok&&r.data){
+      const d=r.data;
+      push(SAMP.cpu,(d.cpu&&typeof d.cpu.busyPct==='number')?Math.round(d.cpu.busyPct):null);
+      const mt=(d.mem&&d.mem.total)||0,mu=(d.mem&&d.mem.used)||0;
+      push(SAMP.mem,mt?Math.round(mu/mt*100):null);
+      if(d.net&&typeof d.net.rxPerSec==='number'){push(SAMP.rx,d.net.rxPerSec);push(SAMP.tx,d.net.txPerSec)}
+      paintHomeSparks();paintNetFlowLine();
+    }
+  }catch(_){}
+  try{
+    const s=await window.steward.invoke('sys:stat').catch(()=>null);
+    if(s&&s.freeDisk&&!s.freeDisk.error&&typeof s.freeDisk.freePct==='number'){
+      push(SAMP.disk,s.freeDisk.freePct);paintHomeSparks();
+    }
+  }catch(_){}
+  try{
+    const p=await window.steward.invoke('core:procs').catch(()=>null);
+    if(p&&p.ok&&p.data&&Array.isArray(p.data.procs)){
+      push(SAMP.proc,p.data.procs.length);paintHomeSparks();
+    }
+  }catch(_){}
+  sampBusy=false;
+}
+/* 今日四瓦片的迷你线：每张只画自己采到的；点不够就单点，绝不画假线 */
+function paintHomeSparks(){
+  const set=(id,html,note)=>{const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=html;if(note)el.title=note;else el.removeAttribute('title');};
+  const N=Math.max(SAMP.cpu.length,SAMP.mem.length);
+  set('sp-guard',spark2SVG(SAMP.cpu,SAMP.mem),
+    N?('CPU（金）/ 内存（灰）· '+N+' 次逐点实测 · 每 15s 一采'):'');
+  set('sp-disk',sparkSVG(SAMP.disk,{color:'var(--gan)'}),
+    SAMP.disk.length?('磁盘剩余 % · '+SAMP.disk.length+' 次逐点实测'):'');
+  set('sp-ck',sparkSVG(SAMP.ck,{color:'var(--ok)',min:0}),
+    SAMP.ck.length?('体检要处理件数 · '+SAMP.ck.length+' 轮实测'):'');
+  set('sp-proc',sparkSVG(SAMP.proc,{color:'var(--muted)',min:0}),
+    SAMP.proc.length?('进程总数 · '+SAMP.proc.length+' 次逐点实测'):'');
+}
+sampTick();setInterval(sampTick,15000);
+
+/* —— ⌘K 命令面板：页面 / 进程 / 应用 三类；↑↓ ⏎ Esc，全键盘可达 —— */
+const pal={open:false,items:[],cur:0};
+function palOpen(){
+  const ov=document.getElementById('palOv');if(!ov)return;
+  pal.open=true;ov.classList.add('on');
+  const q=document.getElementById('palQ');q.value='';palBuild('');
+  try{q.focus()}catch(_){}
+}
+function palClose(){
+  if(!pal.open)return;
+  pal.open=false;
+  const ov=document.getElementById('palOv');if(ov)ov.classList.remove('on');
+}
+function palBuild(q){
+  q=String(q||'').trim().toLowerCase();
+  const items=[];
+  GROUPS.forEach(g=>g.pages.forEach(p=>{
+    if(document.getElementById('p-'+p.pg))
+      items.push({t:g.n+' · '+p.n,ic:g.ic||'home',sec:g.kbd?('⌘'+g.kbd):'页面',run:()=>goG(g.id,p.id)});
+  }));
+  if(prc.data&&prc.data.apps&&prc.data.apps.length)
+    prc.data.apps.forEach(a=>{if(!a.name)return;
+      items.push({t:a.name,ic:'chip',sec:a.count+' 个进程',run:()=>{prc.q=a.name;go('procs');paintProcs();}});});
+  if(apps.rows&&apps.rows.length)
+    apps.rows.forEach(x=>{if(!x.name)return;
+      items.push({t:x.name,ic:'box',sec:x.measured?humanSize(x.bytes||0):'应用',run:()=>{
+        apps.q=x.name;const inp=document.getElementById('appsQ');if(inp)inp.value=x.name;go('apps');paintApps();}});});
+  pal.items=(q?items.filter(x=>qMatch(q,[x.t])):items.slice(0,40)).slice(0,40);
+  pal.cur=0;palPaint();
+}
+function palPaint(){
+  const list=document.getElementById('palList');if(!list)return;
+  if(!pal.items.length){
+    list.innerHTML='<div class="pal-empty">没有匹配的页面、进程或应用——进程和应用要等对应组读过一次才进搜索。</div>';
+    return;
+  }
+  list.innerHTML=pal.items.map((x,i)=>'<div class="pitem'+(i===pal.cur?' cur':'')+'" data-pi="'+i+'">'+ico(x.ic)
+    +'<span>'+esc(x.t)+'</span><span class="psec">'+esc(x.sec||'')+'</span></div>').join('');
+}
+document.getElementById('palQ').addEventListener('input',e=>palBuild(e.target.value));
+document.getElementById('palList').addEventListener('click',e=>{
+  const it=e.target.closest('[data-pi]');if(!it)return;
+  const item=pal.items[+it.dataset.pi];
+  if(item){palClose();item.run()}
+});
+document.getElementById('palOv').addEventListener('click',e=>{if(e.target.id==='palOv')palClose()});
+document.getElementById('palBtn').addEventListener('click',palOpen);
+
+/* —— 右键菜单：任意带检查器数据的行 = 检查器同款动作 + 查看详情 —— */
+function showCtxItems(x,y,items){
+  const c=document.getElementById('ctxMenu');
+  c.innerHTML=items.map((it,i)=>'<div data-ci="'+i+'">'+(it.ic?ico(it.ic):'')+esc(it.label)+'</div>').join('')
+    +'<div class="sep"></div><div data-ci="-1">'+ico('close')+'取消</div>';
+  c.style.display='block';
+  c.style.left=Math.min(x,window.innerWidth-190)+'px';
+  c.style.top=Math.min(y,window.innerHeight-36-items.length*32)+'px';
+  c.querySelectorAll('[data-ci]').forEach(el=>el.addEventListener('click',()=>{
+    hideCtx();
+    const it=items[+el.dataset.ci];
+    if(it&&it.run)try{it.run()}catch(_){/* 动作自己兜错 */}
+  }));
+}
+/* 首页瓦片的右键（固定/收起）沿用原语义，改走统一菜单构造 */
+document.querySelectorAll('#homeTiles .tile').forEach(t=>{
+  t.addEventListener('contextmenu',e=>{e.preventDefault();
+    showCtxItems(e.clientX,e.clientY,[
+      {label:'固定到最前',ic:'pin',run:()=>{t.parentElement.prepend(t);toast(ico('pin'),'已固定到最前（只在这次打开里有效，这版还不记忆顺序）');}},
+      {label:'从首页收起',ic:'eyeoff',run:()=>{toast(ico('eyeoff'),'已从首页收起（只在这次打开里有效，下次打开管家会重新出现）');t.style.display='none';}}
+    ]);
+  });
+});
+document.addEventListener('contextmenu',e=>{
+  if(e.target.closest('#homeTiles .tile'))return; /* 瓦片走上面那条 */
+  const row=e.target.closest('[data-insp]');
+  if(!row)return;
+  let d;try{d=JSON.parse(row.dataset.insp)}catch(_){return}
+  e.preventDefault();
+  const items=[{label:'查看详情',ic:'eye',run:()=>{__inspRow=row;row.classList.add('selrow');openInspector(d);}}];
+  (d.actions||[]).forEach(a=>{if(a&&INSPECTOR_ACTS[a.act])items.push({label:a.label,ic:'zap',run:()=>INSPECTOR_ACTS[a.act](a.arg||{})})});
+  showCtxItems(e.clientX,e.clientY,items);
+});
+/* 旧 tile more 按钮也走统一菜单 */
+document.querySelectorAll('#homeTiles .tile .more').forEach(m=>{
+  m.addEventListener('click',e=>{e.stopPropagation();
+    const t=m.closest('.tile');
+    const r=t.getBoundingClientRect();
+    showCtxItems(r.right-170,r.bottom+4,[
+      {label:'固定到最前',ic:'pin',run:()=>{t.parentElement.prepend(t);toast(ico('pin'),'已固定到最前（只在这次打开里有效，这版还不记忆顺序）');}},
+      {label:'从首页收起',ic:'eyeoff',run:()=>{toast(ico('eyeoff'),'已从首页收起（只在这次打开里有效，下次打开管家会重新出现）');t.style.display='none';}}
+    ]);
+  });
+});
+document.addEventListener('click',hideCtx);
+
+/* —— 出处复制反馈：检查器宽行加复制钮，点击落剪贴板并 toast —— */
+function copyText(s,btn){
+  const done=()=>toast(ico('copy'),'已复制到剪贴板');
+  const fallback=()=>{
+    const ta=document.createElement('textarea');ta.value=s;
+    ta.style.cssText='position:fixed;opacity:0;left:-999px';
+    document.body.appendChild(ta);ta.select();
+    let ok=false;
+    try{ok=document.execCommand('copy')}catch(_){ok=false}
+    ta.remove();
+    toast(ok?ico('copy'):ico('warn'),ok?'已复制到剪贴板':'复制没成功——请选中文字手动 ⌘C');
+  };
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(s).then(done,fallback);return;
+    }
+  }catch(_){}
+  fallback();
+}
+document.getElementById('inspBody').addEventListener('click',e=>{
+  const cp=e.target.closest('[data-cp]');
+  if(cp)copyText(cp.dataset.cp);
+});
