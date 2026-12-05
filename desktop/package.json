@@ -1,7 +1,7 @@
 {
   "name": "yuhong-steward",
   "productName": "昱弘管家",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "昱弘管家 · 新手友好的跨平台设备管理助手（Electron 桌面端）",
   "author": "辽宁昱弘智能科技有限公司",
   "main": "src/main/main.js",
