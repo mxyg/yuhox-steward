@@ -19,7 +19,7 @@ import (
 // 界面将来若把体检做成周期刷新，等于让守护进程持续替一次全树扫描付钱
 // （与 B/C/D 那一批同一口径：贵的读只在人主动要时跑）。
 // 这句话必须印在报告里，不能只写在我们心里 —— Scope 就是它。
-const Scope = "这一趟只跑便宜的判据（内存、交换、磁盘余量、常驻启动项、残留、热告警、泄漏趋势）；" +
+const Scope = "这一趟只跑便宜的判据（内存、交换、磁盘余量、常驻启动项、残留、热告警、泄漏趋势、高负载归因）；" +
 	"磁盘垃圾编目（本机实测 62 秒）与应用重复（15 秒）不在这一趟，去 C 组、D 组各按一次"
 
 // Deps 是一趟体检要的外部依赖。全部允许为空：少一个依赖只让少一条规则出声，
@@ -54,7 +54,7 @@ func Audit(ctx context.Context, r execx.Runner, d Deps) Report {
 	if d.Window <= 0 {
 		d.Window = 24 * time.Hour
 	}
-	items := make([]Item, 0, 7)
+	items := make([]Item, 0, 8)
 	errs := make([]string, 0, 2)
 
 	st, stErr := stats.New(r).SampleWithin(ctx, statsWindow)
@@ -85,6 +85,9 @@ func Audit(ctx context.Context, r execx.Runner, d Deps) Report {
 
 	hist, histErr := leakEvidence(d)
 	items = append(items, LeakRule(hist, histErr))
+
+	agg, aggErr := loadEvidence(d)
+	items = append(items, HighLoadRule(agg, aggErr))
 
 	return Report{
 		GeneratedAt: d.Now().Format(time.RFC3339),
@@ -146,6 +149,19 @@ func leakEvidence(d Deps) ([]stats.Stats, string) {
 		return nil, fmt.Sprintf("%s 里的历史读不出：%v", d.Samples.Dir, err)
 	}
 	return hist, ""
+}
+
+// loadEvidence 把高负载归因要的窗口聚合读回来。窗口与泄漏趋势不共用 Deps.Window：
+// 高负载看的是 3 小时（highLoadWindow），写成参数会在将来被当成可调项动歪。
+func loadEvidence(d Deps) (*stats.WindowLoad, string) {
+	if d.Samples == nil {
+		return nil, "这台机器上还没有采样历史目录（没装常驻服务就没有历史）"
+	}
+	agg, err := stats.LoadWindow(d.Samples, d.Now(), highLoadWindow)
+	if err != nil {
+		return nil, fmt.Sprintf("%s 里的历史读不出：%v", d.Samples.Dir, err)
+	}
+	return agg, ""
 }
 
 func errText(err error) string {

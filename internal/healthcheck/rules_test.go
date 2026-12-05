@@ -303,3 +303,95 @@ func TestLineOf(t *testing.T) {
 		t.Errorf("全读不到时要显形：%s", line)
 	}
 }
+
+// 高负载归因的四档考卷：正常 / 高负载 / 数据不足 / 采样覆盖不到窗口（分片缺失
+// 与机器新装在规则眼里是同一种「覆盖不足」）。每档钉一个读数与灯色。
+// 聚合层（stats.LoadWindow）的四档在 stats 那边钉，这里钉判定。
+
+func loadAgg(cpu, high int, ratio, coverage float64, seg *stats.LoadSegment, gaps int) *stats.WindowLoad {
+	w := &stats.WindowLoad{
+		Window:     highLoadWindow,
+		From:       time.Now().Add(-highLoadWindow),
+		To:         time.Now(),
+		Points:     cpu,
+		CPUPoints:  cpu,
+		HighPoints: high,
+		HighRatio:  ratio,
+		Coverage:   coverage,
+		Longest:    seg,
+	}
+	for i := 0; i < gaps; i++ {
+		w.Gaps = append(w.Gaps, stats.LoadGap{Duration: 40 * time.Minute})
+	}
+	return w
+}
+
+func pressSeg() *stats.LoadSegment {
+	start := time.Date(2026, 12, 4, 12, 5, 0, 0, time.Local)
+	return &stats.LoadSegment{
+		Start:  start,
+		End:    start.Add(2*time.Hour + 13*time.Minute),
+		Points: 41,
+		Apps: []stats.AppLoad{
+			{Name: "compileall", Points: 41, MaxCPUPct: 190, MeanCPUPct: 120},
+			{Name: "Google Chrome", Points: 30, MaxCPUPct: 40},
+		},
+	}
+}
+
+func TestHighLoadRule(t *testing.T) {
+	cases := []struct {
+		name         string
+		agg          *stats.WindowLoad
+		err          string
+		wantStatus   string
+		wantContains []string
+	}{
+		{"正常（偶发不算长压）", loadAgg(300, 9, 3, 100, pressSeg(), 0), "", StatusOK,
+			[]string{"3%", "9 拍高负载", "300 拍", "25%"}},
+		{"高负载（三成时间被按住）", loadAgg(300, 100, 33.3, 100, pressSeg(), 0), "", StatusWarn,
+			[]string{"33%", "2 小时 13 分", "12:05", "41 拍", "compileall", "在榜 41 拍", "峰值 190%"}},
+		{"数据不足（机器新装）", loadAgg(5, 5, 100, 2, nil, 0), "", StatusUnread,
+			[]string{"5 拍", "12 拍", "刚装上"}},
+		{"覆盖不足（分片缺失）", loadAgg(60, 60, 100, 11, nil, 1), "", StatusUnread,
+			[]string{"11%", "25%"}},
+		{"没装常驻服务", nil, "这台机器上还没有采样历史目录", StatusUnread,
+			[]string{"读不到", "采样历史目录"}},
+		{"高负载但段内榜全缺", loadAgg(300, 100, 33.3, 100, &stats.LoadSegment{Points: 41,
+			Start: time.Date(2026, 12, 4, 12, 5, 0, 0, time.Local),
+			End:   time.Date(2026, 12, 4, 14, 18, 0, 0, time.Local)}, 0), "", StatusWarn,
+			[]string{"没抓到进程榜"}},
+		{"占比线上要紧并给缺口", loadAgg(300, 75, 25, 100, pressSeg(), 2), "", StatusWarn,
+			[]string{"25%", "2 处采样缺口", "40 分"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			it := HighLoadRule(tc.agg, tc.err)
+			if it.Status != tc.wantStatus {
+				t.Fatalf("判成 %s（要 %s）：%s", it.Status, tc.wantStatus, it.Value)
+			}
+			for _, want := range tc.wantContains {
+				if !strings.Contains(it.Value, want) {
+					t.Errorf("文案里没有 %q：%s", want, it.Value)
+				}
+			}
+			if it.Source == "" {
+				t.Error("来源空着：用户没法核这个数是从哪来的")
+			}
+			if tc.wantStatus == StatusWarn && (it.Fix == "" || it.Group != "B") {
+				t.Errorf("判紧要要带去 B 组，得 fix=%q group=%q", it.Fix, it.Group)
+			}
+			if tc.wantStatus != StatusWarn && it.Fix != "" {
+				t.Errorf("没判出病不许开药方：%s", it.Fix)
+			}
+		})
+	}
+}
+
+// 排行第一的那家必须进文案：归因这条的价值全在「是谁」，只报占比不给名字是半句真话。
+func TestHighLoadRuleNamesTheCulprit(t *testing.T) {
+	it := HighLoadRule(loadAgg(300, 100, 33.3, 100, pressSeg(), 0), "")
+	if !strings.Contains(it.Value, "compileall") {
+		t.Errorf("要点出是谁在压：%s", it.Value)
+	}
+}

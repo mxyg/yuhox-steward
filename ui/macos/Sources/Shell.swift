@@ -39,7 +39,7 @@ final class Model: ObservableObject {
     /// 只在人按「现在查一次」时跑；跑的时候台上必须挂着"这一趟还在跑"。
     @Published var hwRead: Read<HWReport> = .none
     @Published var hwRunning = ""
-    /// F 组那一趟（七条判据，本机实测 2 秒）。跟着进页取，但**不**跟着 3 秒的 ticker 跑：
+    /// F 组那一趟（八条判据，本机实测 2 秒）。跟着进页取，但**不**跟着 3 秒的 ticker 跑：
     /// 它两秒一趟，挂在 ticker 上等于让软件自己一直在体检，还把常驻启动项那些读反复问系统要。
     @Published var checkRead: Read<CheckReport> = .none
     @Published var checkRunning = ""
@@ -312,7 +312,7 @@ final class Model: ObservableObject {
                 if let t = then { self.checkWaiters.append(t) }
                 return
             }
-            self.checkRunning = "正在体检（七条判据，本机实测约 2 秒）"
+            self.checkRunning = "正在体检（八条判据，本机实测约 2 秒）"
         }
         DispatchQueue.global(qos: .userInitiated).async {
             let cr = Core.check()

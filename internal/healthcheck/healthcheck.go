@@ -46,7 +46,7 @@ type Report struct {
 	Total  int      `json:"total"`
 	Errors []string `json:"errors"`
 	Line   string   `json:"line"`
-	// Scope 说清"这一趟故意没查什么"。不写出来，用户会把七条读不到
+	// Scope 说清"这一趟故意没查什么"。不写出来，用户会把八条读不到
 	// 理解成"这台机器能查的就只有这些"，而真相是我们挑了便宜的先查。
 	Scope string `json:"scope"`
 }
@@ -54,7 +54,7 @@ type Report struct {
 // LineOf 把条目数成人话的一句总述。
 //
 // 「判了几条 / 几条要紧 / 几条读不到」必须分开说：一台没装常驻服务的机器上
-// 七条只能判五条，界面若只印"体检完成，2 项异常"，用户就不知道剩下两条是没查还是查过了。
+// 八条只能判六条，界面若只印"体检完成，2 项异常"，用户就不知道剩下两条是没查还是查过了。
 func LineOf(items []Item) string {
 	var warn, unread int
 	for _, it := range items {

@@ -27,7 +27,22 @@ const (
 	leakMinSpan      = 4 * time.Hour
 	leakGrowthPct    = 25  // 相对涨幅（%）
 	leakGrowthAbsPct = 3.0 // 绝对涨幅（内存百分点）：0.2%→1.2% 那种不算
+
+	// 高负载归因那条线的口径，三个数都要印到文案里：
+	//   - 一拍算「高负载」的线是 CPU 总利用率 ≥ 90%（与 stats.LoadCPUWarnPct 同源）；
+	//   - 最近 3 小时里 ≥25% 的拍在 90% 以上判要紧 —— 偶尔一拍 100% 是谁都有的，
+	//     "把机器按住"指的是成片的时间；
+	//   - 依据要有底线：有效拍不足 12、或首尾采样覆盖不到窗口的 25%，判读不到。
+	//     覆盖率那条专抓"机器新装/守护刚起"：占空比再吓人，也代表不了最近三小时。
+	loadCPUPctWarn  = stats.LoadCPUWarnPct
+	loadRatioWarn   = 25
+	loadMinPoints   = 12
+	loadMinCoverage = 25.0
 )
+
+// highLoadWindow 是高负载归因往外看的窗口。泄漏趋势看 24 小时（慢变量），
+// 高负载看 3 小时（"卡了三小时"这种投诉的量级）——两条判据各看各的量级，不共窗口。
+const highLoadWindow = 3 * time.Hour
 
 // 来源。每一格都要印到界面上：客户有权知道"8.6%"是 statfs 给的还是我们算的。
 const (
@@ -38,6 +53,7 @@ const (
 	srcThermal = "pmset -g therm"
 	srcResid   = "ps 全表 + 我们自己的进程台账"
 	srcLeak    = "~/Library/Application Support/com.yuhox.steward/samples（常驻服务的采样历史）"
+	srcLoad    = "samples 日分片（常驻服务约 30 秒一条的采样历史，最近 3 小时窗口聚合）"
 )
 
 func gib(n uint64) string { return fmt.Sprintf("%.1f GiB", float64(n)/float64(1<<30)) }
@@ -332,6 +348,92 @@ func LeakRule(samples []stats.Stats, errText string) Item {
 	it.Group = "B"
 	return it
 }
+
+// HighLoadRule 判高负载归因：最近 3 小时里有多大比例的时间 CPU 被压在 90% 以上，
+// 最长那段是谁压的。这一条答的是 F 组还欠的那半句 —— "是谁把这机器按住 90% 三小时"。
+//
+// 判过的两种下场都把数与线一起印：占比、分母（有效拍数）、段起止与段内排行。
+// 读不到的三种理由分开说：没有采样历史（没装常驻服务）、有效拍太少、
+// 采样覆盖不到窗口（机器新装/守护中断）——三种原因用户要能分清，界面只搬原话。
+// 缺口只补一句"有几处读不到"，绝不为缺口编一个低的占比。
+func HighLoadRule(agg *stats.WindowLoad, errText string) Item {
+	it := Item{Key: "high_load", Title: "高负载归因", Source: srcLoad}
+	if errText != "" {
+		return unreadOf(it, errText)
+	}
+	if agg.CPUPoints < loadMinPoints {
+		return unreadOf(it, fmt.Sprintf("最近 %s 的采样里只有 %d 拍带 CPU 读数（要 ≥%d 拍才判）——采样历史太少，多半是刚装上",
+			durCN(agg.Window), agg.CPUPoints, loadMinPoints))
+	}
+	if agg.Coverage < loadMinCoverage {
+		return unreadOf(it, fmt.Sprintf("采样只覆盖了最近 %s 的 %.0f%%（线：≥%.0f%% 才判）——守护没跑满这一窗，读数代表不了整段时间",
+			durCN(agg.Window), agg.Coverage, loadMinCoverage))
+	}
+	ratio := fmt.Sprintf("%.0f%%", agg.HighRatio)
+	it.Value = fmt.Sprintf("最近 %s 里 %s 的时间 CPU≥%.0f%%（%d 拍高负载 / %d 拍有效读数；线：≥%d%% 判要紧）",
+		durCN(agg.Window), ratio, loadCPUPctWarn, agg.HighPoints, agg.CPUPoints, loadRatioWarn)
+	if agg.Longest != nil {
+		seg := agg.Longest
+		it.Value += fmt.Sprintf("；最长一段 %s（%s 起、%s 止、%d 拍），段内排行：",
+			durCN(segDur(seg)), clockOf(seg.Start), clockOf(seg.End), seg.Points)
+		it.Value += rankLine(seg.Apps, 3)
+	}
+	if len(agg.Gaps) > 0 {
+		it.Value += fmt.Sprintf("；另有 %d 处采样缺口（最长 %s），缺口不补数、不计入占比", len(agg.Gaps), durCN(longestGap(agg.Gaps)))
+	}
+	if agg.HighRatio >= float64(loadRatioWarn) {
+		it.Status = StatusWarn
+		it.Fix = "去 B 组按 CPU 排：段内排行第一的那家就是先把机器按住的那个，退掉它再看占比掉不掉"
+		it.Group = "B"
+		return it
+	}
+	it.Status = StatusOK
+	return it
+}
+
+// rankLine 把段内排行前 n 名念成一句话：「X（在榜 41 拍、峰值 118%）、Y…」。
+// 排行空着不算错：高负载段里一张榜都没抓到（榜单那路全挂）也要说出口，
+// 不能一句排行悄悄不印。
+func rankLine(apps []stats.AppLoad, n int) string {
+	if len(apps) == 0 {
+		return "没抓到进程榜（那一路的读数在这一段全缺）"
+	}
+	parts := make([]string, 0, n)
+	for i, a := range apps {
+		if i >= n {
+			break
+		}
+		parts = append(parts, fmt.Sprintf("%s（在榜 %d 拍、峰值 %.0f%%）", a.Name, a.Points, a.MaxCPUPct))
+	}
+	return strings.Join(parts, "、")
+}
+
+func longestGap(gaps []stats.LoadGap) time.Duration {
+	var max time.Duration
+	for _, g := range gaps {
+		if g.Duration > max {
+			max = g.Duration
+		}
+	}
+	return max
+}
+
+func segDur(s *stats.LoadSegment) time.Duration { return s.End.Sub(s.Start) }
+
+// durCN 时长念成人话："2 小时 13 分"、"40 分"、"55 秒"。对外口径只到分钟。
+func durCN(d time.Duration) string {
+	switch {
+	case d >= time.Hour:
+		return fmt.Sprintf("%d 小时 %d 分", int(d.Hours()), int(d.Minutes())%60)
+	case d >= time.Minute:
+		return fmt.Sprintf("%d 分", int(d.Minutes()))
+	default:
+		return fmt.Sprintf("%d 秒", int(d.Seconds()))
+	}
+}
+
+// clockOf 只到分钟：段起止给人看的是"15:02"，不是纳秒级时间戳。
+func clockOf(t time.Time) string { return t.Format("15:04") }
 
 func mean(v []float64) float64 {
 	var sum float64

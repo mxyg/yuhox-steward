@@ -13,6 +13,11 @@
 // 全包没有一处写系统状态、没有一处 unmount/repair，也不调用 pmset 的设置形式。
 package hardware
 
+import (
+	"fmt"
+	"strings"
+)
+
 // Fact 是一条硬件事实。Key 给程序看（稳定、点分层），Label 和 Value 给客户看。
 //
 // Source 必填：客户有权知道"64 GB"是从 sysctl 来的还是从 system_profiler 来的——
@@ -77,4 +82,40 @@ func measuredFact(key, label, value, source string) Fact {
 		f.Note = unreadNote("这一项命令跑完了但值是空的，按读不到处理")
 	}
 	return f
+}
+
+// withNote 给一条已经读到的 Fact 补一句说明（不动 Measured/Value）。
+// 原先长在 audit_darwin.go：Windows 侧（audit_windows.go）也要用，挪进共用文件。
+func (f Fact) withNote(note string) Fact {
+	f.Note = note
+	return f
+}
+
+// lineOf 生成界面直接印的那一句中文：读到几项、哪几项读不到。
+// 原先长在 audit_darwin.go：两块平台共用这一句，挪进共用文件。
+func lineOf(rep Report) string {
+	var ok, bad int
+	var badLabels []string
+	for _, s := range [][]Fact{rep.System, rep.Power, rep.Disks, rep.Wakes, rep.Periphs} {
+		for _, f := range s {
+			if f.Measured {
+				ok++
+				continue
+			}
+			bad++
+			badLabels = append(badLabels, f.Label)
+		}
+	}
+	if len(badLabels) > 6 {
+		badLabels = append(append([]string{}, badLabels[:6]...), "…")
+	}
+	tail := ""
+	if len(rep.Errors) > 0 {
+		tail = fmt.Sprintf("；另有 %d 处整段来源没跑成（逐条列在下面）", len(rep.Errors))
+	}
+	if bad == 0 {
+		return fmt.Sprintf("硬件与外设：%d 项全部读到，0 项读不到%s。", ok, tail)
+	}
+	return fmt.Sprintf("硬件与外设：%d 项读到、%d 项读不到（读不到：%s）%s。",
+		ok, bad, strings.Join(badLabels, "、"), tail)
 }

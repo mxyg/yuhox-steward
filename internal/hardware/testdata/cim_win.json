@@ -1,0 +1,86 @@
+{
+  "os": {
+    "Caption": "Microsoft Windows 11 专业版",
+    "Version": "10.0.26100",
+    "BuildNumber": "26100",
+    "CSDVersion": null,
+    "OSArchitecture": "64-bit"
+  },
+  "cs": {
+    "Manufacturer": "LENOVO",
+    "Model": "ThinkPad E14 Gen 5",
+    "SystemFamily": "ThinkPad E14",
+    "NumberOfLogicalProcessors": 16
+  },
+  "cpu": [
+    {
+      "Manufacturer": "GenuineIntel",
+      "Name": "13th Gen Intel(R) Core(TM) i5-1340P",
+      "NumberOfCores": 12,
+      "NumberOfLogicalProcessors": 16,
+      "MaxClockSpeed": 2600
+    }
+  ],
+  "mem": [
+    {
+      "Manufacturer": "Samsung",
+      "Capacity": 8589934592,
+      "Speed": 3200,
+      "ConfiguredClockSpeed": 3200,
+      "PartNumber": "M471A1K43EB1-CWM ",
+      "DeviceLocator": "ChannelA-DIMM0"
+    },
+    {
+      "Manufacturer": "Samsung",
+      "Capacity": 8589934592,
+      "Speed": 3200,
+      "ConfiguredClockSpeed": 3200,
+      "PartNumber": "M471A1K43EB1-CWM",
+      "DeviceLocator": "ChannelB-DIMM0"
+    }
+  ],
+  "disks": [
+    {
+      "Index": 0,
+      "Model": "SAMSUNG MZVL21T0HCLR-00B",
+      "Size": 1024209543168,
+      "InterfaceType": "NVMe",
+      "MediaType": "Fixed hard disk media",
+      "SerialNumber": "S6ZANE0R123456"
+    },
+    {
+      "Index": 1,
+      "Model": "Generic USB Flash Disk",
+      "Size": 30752000000,
+      "InterfaceType": "USB",
+      "MediaType": "Removable media",
+      "SerialNumber": null
+    }
+  ],
+  "batt": [
+    {
+      "Name": "11.55V 57Wh",
+      "EstimatedChargeRemaining": 86,
+      "BatteryStatus": 2,
+      "EstimatedRunTime": 71582788
+    }
+  ],
+  "gpu": [
+    {
+      "Name": "Intel(R) Iris(R) Xe Graphics",
+      "AdapterRAM": 1073741824,
+      "DriverVersion": "31.0.101.5333",
+      "Status": "OK",
+      "CurrentHorizontalResolution": 1920,
+      "CurrentVerticalResolution": 1080
+    },
+    {
+      "Name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AdapterRAM": 4293918720,
+      "DriverVersion": "32.0.15.6109",
+      "Status": "OK",
+      "CurrentHorizontalResolution": null,
+      "CurrentVerticalResolution": null
+    }
+  ]
+}

@@ -30,7 +30,7 @@ func DarwinGroups() []Group {
 		{Code: "E", Name: "网络", Key: "net", Level: LevelBuilt,
 			Note: "连接表、监听口、DNS 与代理、谁在走流量（只读）"},
 		{Code: "F", Name: "体检", Key: "check", Level: LevelBuilt,
-			Note: "七条便宜判据，只判不修"},
+			Note: "八条便宜判据，只判不修"},
 		{Code: "G", Name: "界面与悬浮球", Level: LevelBuilt,
 			Note: "开机常驻、悬浮球、深浅色；这些是 macOS 壳自己的能力，别的壳各是各的"},
 		{Code: "H", Name: "桌面与窗口", Key: "windows/tray", Level: LevelBuilt,

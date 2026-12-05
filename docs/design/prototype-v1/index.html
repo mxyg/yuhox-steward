@@ -852,7 +852,7 @@ P.checkup_fix = ()=>`
   <div class="desc" style="padding:0 18px">每条修复都写明：会动什么、不动什么、怎么反悔。动手前必弹确认。</div>
   <div class="setrow" style="padding:13px 18px"><div><b>停用 3 个建议停用的启动项</b><p>EaseUS、搜狗、Adobe 的开机常驻 · 原值已备好，可一键启回</p></div>
     <div class="right"><button class="btn btn-gan btn-sm" data-act="modal" data-m="m-agents">逐条确认去修 →</button></div></div>
-  <div class="setrow" style="padding:13px 18px;border-bottom:none"><div><b>清理微信旧缓存（2.6 GB）</b><p>聊天记录不在范围 · 先进废纸篓</p></div>
+  <div class="setrow" style="padding:13px 18px;border-bottom:none"><div><b>清理微信缓存（3.8 GB：副本 2.6 + 旧文件 1.2）</b><p>聊天记录不在范围 · 先进废纸篓</p></div>
     <div class="right"><button class="btn btn-gan btn-sm" data-act="goto" data-g="storage" data-t="wechat" data-anchor="0">去微信专项 →</button></div></div></div>`;
 
 P.desktop_win = ()=>`
@@ -886,6 +886,9 @@ P.guard_lines = ()=>`
    .map(([n,v,c,s])=>`<div class="setrow" style="padding:12px 18px"><div><b>${n}</b>
      <p class="mono" style="font-size:10.5px">${c}</p></div><div class="right"><span class="risk ${s}">${v}</span></div></div>`).join("")}
   <div class="hint" style="margin:0 18px 16px">${fresh(96)} · FileVault 提示「未开启」只陈述事实，并附「为什么建议开」的展开说明，不恐吓。</div></div>
+  <div class="card">${fx()}<h3 style="padding:14px 18px 0">🔔 谁在弹窗（来源归因）</h3>
+  <div class="desc" style="padding:0 18px">被流氓伤过的人第一问：「这个弹窗是谁弹的」。识别能力排期在 M2 后段，先给入口——按「未做零控件」纪律，占位期不给按钮。</div>
+  ${placeholder("归因条目","识别「哪个进程、在屏幕哪个位置弹的窗」的能力在 M2 后段上线；上线前这里不摆假数据。","M2 后段")}</div>
   <div class="card">${fx()}<h3>🚫 为什么没有杀毒？</h3>
   <div class="desc">查杀引擎半吊子比没有更毁口碑：误报吓人、漏报误事。我们做的是<b>摊开事实 + 特征识别（排期）</b>，不做实时拦截。这页永远不会有「已查杀 12 个病毒」这种数字。</div></div>`;
 
@@ -914,7 +917,7 @@ P.remote_pair = ()=>`
     <span class="paircode">483 921</span>
     <div style="font-size:12px;color:var(--muted);line-height:1.8">手机浏览器打开<br><span class="mono">http://192.168.1.5:6161</span><br>输入上方配对码</div></div>`:""}
   ${S.remoteStopped?`<div style="margin-top:12px">${errBox("blocked","服务已自动停止","10 分钟前连错 5 次，触发了保护停服。开关已弹回，配对码已失效——不是你手机的问题。",{l:"重新开启服务",act:"sw-remote",m:""})}</div>`:""}
-  <div class="hint">演示：点上方「${S.remoteOn?"先开服务，再点这里体验停服态":"开关"}」→ 确认弹窗 → 开服；连错 5 次的场景点 <b data-act="demo-stop" style="cursor:pointer;color:var(--warn)">「模拟连错 5 次」</b> 看开关怎么弹回。</div></div>
+  <div class="hint">演示：点上方「${S.remoteOn?"先开服务，再点这里体验停服态":"开关"}」→ 确认弹窗 → 开服；连错 5 次的场景点 <button class="btn btn-ghost btn-sm" style="color:var(--warn)" data-act="demo-stop">模拟连错 5 次</button> 看开关怎么弹回。</div></div>
   <div class="card">${fx()}<h3>✅ 手机能做什么（白名单，只有这些）</h3>
   <div class="setrow"><div><b>看状态</b><p>CPU / 内存 / 网速 / 磁盘读数</p></div><span class="risk safe">已有</span></div>
   <div class="setrow"><div><b>一键加速</b><p>白名单残留进程优雅退出，报<b>前后实测差值</b></p></div><span class="risk safe">已有</span></div>
@@ -1038,7 +1041,7 @@ const MODALS = {
     fate:"清单先给你看，逐条对得上才执行 · 台账记原值 · 可回滚",ok:"确认清理残留",k:"danger"}),
   "m-elder-clean":()=>({elder:1,ic:"🧹",t:"要清理微信的缓存吗？",
     line:"放心：你的<b>聊天记录永远不碰</b>，只清理缓存旧文件，删了先进废纸篓，后悔随时找得回。",
-    fate:"会清理：2.6 GB 缓存副本　不会动：聊天记录、图片原图",ok:"好，帮我清",k:"xi",
+    fate:"会清理：微信缓存共 3.8 GB（缓存副本 2.6 + 旧文件 1.2）　不会动：聊天记录、图片原图",ok:"好，帮我清",k:"xi",
     detail:"术语与路径说明（给想看的人）：清理范围是 ~/Library/Containers/com.tencent.xinWeChat/Data/Library/Caches，聊天数据库 Msg 目录在代码白名单中被排除。"}),
   "m-agents":()=>({ic:"🔧",c:"ok-soft",t:"停用 3 个建议停用的启动项？",p:"EaseUS、搜狗、Adobe 的开机常驻。",
     list:[["com.easeus.elasticpathd","LaunchDaemon"],["com.sogou.cloudagent","LaunchAgent"],["com.adobe.ccxprocess","LaunchAgent"]],
@@ -1061,7 +1064,7 @@ function openModal(key){
     <h3>${m.t}</h3>${m.line?`<div class="eline">${m.line}</div>`:`<p>${m.p||""}</p>`}${list}${ck}
     <div class="fate">${m.fate||""}</div>
     ${m.elder?`<details><summary>▾ 细节与术语（想看再看，不看不影响操作）</summary><p>${m.detail||""}</p></details>`:""}
-    <div class="acts">${m.elder?"":`<button class="btn btn-ghost" data-act="modal-x">先不动</button>`}
+    <div class="acts">${m.elder?`<button class="btn btn-ghost" data-act="modal-x" style="font-size:16px;padding:12px 20px">先不动</button>`:`<button class="btn btn-ghost" data-act="modal-x">先不动</button>`}
       <button class="btn btn-${m.k||"gan"} ${m.k==="xi"?"btn-lg":""}" data-act="modal-ok" data-ok="${m.ok}" ${m.steps===3?"disabled":""}>${m.ok}</button></div>`;
   document.getElementById("modal-ov").classList.add("on");
 }
@@ -1070,8 +1073,8 @@ function closeModal(){curModalKey=null;document.getElementById("modal-ov").class
 /* ============ 长任务任务条 ============ */
 let task=null;
 function startTask(kind){
-  const conf={storage:{n:"存储重新编目",hb:["du 白名单目录…","编目到 ~/Library/Logs…","比对上次快照…"],dur:9},
-              guard:{n:"常驻账深读（第 2/15 路）",hb:["launchctl dump 全量读取…","签名校验 12/57…","比对已登记清单…"],dur:8}}[kind];
+  const conf={storage:{n:"存储重新编目",hb:["du 白名单目录…","编目到 ~/Library/Logs…","比对上次快照…","量「大型应用」目录…","汇总可回收口径…","与上次实测做差…"],dur:9},
+              guard:{n:"常驻账深读（第 2/15 路）",hb:["launchctl dump 全量读取…","签名校验 12/57…","比对已登记清单…","读 LaunchAgents 用户域…","读 cron 与定时任务…","汇总未登记项…"],dur:8}}[kind];
   task={...conf,t0:Date.now(),hi:0};clearInterval(task.iv);
   document.getElementById("tb-name").textContent=conf.n;
   document.getElementById("taskbar").classList.add("on");
@@ -1115,7 +1118,7 @@ function render(){
   document.getElementById("insp").className="insp"+(S.sel[g.id]!=null?" open":"");
   document.getElementById("insp").innerHTML=inspHTML();
   const s=document.getElementById("app-search");
-  if(s){s.focus();s.setSelectionRange(s.value.length,s.value.length);}
+  if(s&&document.activeElement===document.body){s.focus();s.setSelectionRange(s.value.length,s.value.length);}
 }
 function selRow(g,i){S.sel[g]= (S.sel[g]===i&&S.group===g)?null:i;S.group=g;render();}
 function gotoPage(g,t,anchor){
@@ -1171,7 +1174,7 @@ document.addEventListener("click",e=>{
     closeModal();
     if(S.group==="procs"&&S.sel.procs!=null&&(label==="退出"||label==="仍要强制退出")){}
     if(label==="我确认清空"){S.trash=[];toast("废纸篓已清空（台账记了一笔不可回滚动作，含原值清单）");}
-    else toast(label==="好，帮我清"?"已把微信缓存 2.6 GB 移入废纸篓——聊天记录未碰（台账已记）"
+    else toast(label==="好，帮我清"?"已把微信缓存 3.8 GB 移入废纸篓——聊天记录未碰（台账已记）"
       :md&&md.toast?md.toast:label+"：完成（原型示意，真实版此动作落台账）");
     render();}
   else if(a==="task-start"){startTask(el.dataset.task);}

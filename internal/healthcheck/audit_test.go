@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/yuhox/steward/internal/execx"
+	"github.com/yuhox/steward/internal/stats"
 )
 
 func fixture(t *testing.T, rel string) string {
@@ -21,7 +22,7 @@ func fixture(t *testing.T, rel string) string {
 }
 
 // TestAuditAllSourcesDead 是这一趟接线的反面考卷：每条命令一个字都不回时，
-// 七条规则里除磁盘（statfs 不走命令，读的是真卷）以外**必须全部落 unread**，
+// 八条规则里除磁盘（statfs 不走命令，读的是真卷）以外**必须全部落 unread**，
 // 而且一条都不许开药方。
 //
 // 这条考的是接线而不是判据：SwapRule 自己测得很严，但 Audit 里把 Disk 的数
@@ -29,8 +30,8 @@ func fixture(t *testing.T, rel string) string {
 func TestAuditAllSourcesDead(t *testing.T) {
 	r := &execx.Fake{Results: map[string]execx.Result{}}
 	rep := Audit(context.Background(), r, Deps{Home: "/nonexistent-for-test", UID: os.Getuid()})
-	if len(rep.Items) != 7 {
-		t.Fatalf("七条规则该全在，得 %d 条", len(rep.Items))
+	if len(rep.Items) != 8 {
+		t.Fatalf("八条规则该全在，得 %d 条", len(rep.Items))
 	}
 	for _, it := range rep.Items {
 		if it.Key == "disk" {
@@ -90,5 +91,63 @@ func TestAuditWiresEachSourceToItsRule(t *testing.T) {
 	}
 	if rep.GeneratedAt == "" {
 		t.Error("GeneratedAt 空：界面没法说这份报告是什么时候的")
+	}
+}
+
+// TestAuditWiresSamplesToHighLoad 走真日分片证明第八条接的是 samples/：
+// 最后 1 小时被 Foo 压满的采样历史，体检出来 high_load 这条要判紧并点名 Foo。
+// 反面那一半（Samples 为 nil 时整条落 unread、别的条不受牵连）在
+// TestAuditAllSourcesDead 里已经钉住。
+func TestAuditWiresSamplesToHighLoad(t *testing.T) {
+	dir := t.TempDir()
+	s, err := stats.OpenSamples(filepath.Join(dir, "samples"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 4, 15, 0, 0, 0, time.Local)
+	start := now.Add(-3 * time.Hour)
+	for i := 0; i < 90; i++ { // 每 2 分钟一拍铺满 3 小时
+		st := stats.Stats{WindowSec: 30}
+		if i >= 60 {
+			st.CPU = stats.CPUStat{BusyPct: 95, Cores: 10}
+			st.Procs = []stats.Proc{{PID: 100, CPUPct: 150, Comm: "/Applications/Foo.app/Contents/MacOS/Foo"}}
+		} else {
+			st.CPU = stats.CPUStat{BusyPct: 12, Cores: 10}
+		}
+		if err := s.Write(st, start.Add(time.Duration(i)*2*time.Minute)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := &execx.Fake{Results: map[string]execx.Result{
+		"/usr/bin/vm_stat":                    {Stdout: fixture(t, "stats/testdata/vm_stat.txt")},
+		"/usr/sbin/sysctl -n hw.memsize":      {Stdout: fixture(t, "stats/testdata/hw_memsize.txt")},
+		"/usr/sbin/sysctl -n vm.swapusage":    {Stdout: fixture(t, "stats/testdata/swap.txt")},
+		"/usr/sbin/netstat -ibn":              {Stdout: fixture(t, "stats/testdata/netstat_ibn.txt")},
+		"/usr/sbin/netstat -rn":               {Stdout: fixture(t, "stats/testdata/netstat_rn.txt")},
+		"/bin/ps -Aceo pid,pcpu,pmem,comm -r": {Stdout: fixture(t, "stats/testdata/ps.txt")},
+		"memory_pressure":                     {Stdout: fixture(t, "procs/testdata/memory_pressure.txt")},
+	}}
+	rep := Audit(context.Background(), r, Deps{Home: "/nonexistent-for-test", UID: os.Getuid(),
+		Samples: s, Now: func() time.Time { return now }})
+	if rep.Total != len(rep.Items) || len(rep.Items) != 8 {
+		t.Fatalf("八条契约塌了：total=%d items=%d", rep.Total, len(rep.Items))
+	}
+	var hl *Item
+	for i := range rep.Items {
+		if rep.Items[i].Key == "high_load" {
+			hl = &rep.Items[i]
+		}
+	}
+	if hl == nil {
+		t.Fatal("第八条没上报告")
+	}
+	if hl.Status != StatusWarn || !strings.Contains(hl.Value, "Foo") {
+		t.Errorf("压满一小时该判紧并点名 Foo：%s / %s", hl.Status, hl.Value)
+	}
+	if !strings.Contains(hl.Value, "33%") || !strings.Contains(hl.Value, "58 分") {
+		t.Errorf("占比与段时长没跟上聚合读数：%s", hl.Value)
+	}
+	if !strings.Contains(rep.Scope, "高负载归因") {
+		t.Errorf("Scope 没把第八条报出来：%s", rep.Scope)
 	}
 }

@@ -3,7 +3,7 @@ package procs
 import (
 	"fmt"
 	"os"
-	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -30,9 +30,11 @@ var criticalNames = map[string]bool{
 	"kernelmanagerd":  true,
 }
 
-// baseName 取路径最后一段；反斜杠不参与 —— macOS 上路径分隔只有 /。
+// baseName 取路径最后一段。分隔符 / 与 \ 都认 —— macOS 上不会出现反斜杠路径
+// （行为与旧版 path.Base 完全一致），Windows 侧 Comm 是 C:\… 全路径，
+// 按 exe 名归组必须能切开反斜杠。
 func baseName(comm string) string {
-	return path.Base(strings.TrimSpace(comm))
+	return filepath.Base(strings.TrimSpace(comm))
 }
 
 // IsCritical 白名单判定：只看代码里那张表。

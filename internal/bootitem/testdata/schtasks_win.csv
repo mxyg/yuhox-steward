@@ -1,0 +1,5 @@
+﻿"HostName","TaskName","Next Run Time","Status","Logon Mode","Last Run Time","Last Result","Author","Task To Run"
+"DESK-01","\Microsoft\Windows\Sysmain\WsappSync","2026/12/05 3:00:00","就绪","交互式/仅后台","2026/11/28 3:00:05","0","Microsoft Corporation","%windir%\system32\wsappx.exe"
+"DESK-01","\AutoUpdate","2026/12/04 22:00:00","就绪","交互式/仅后台","2026/12/03 22:00:02","0","DESK-01\liuman","C:\Program Files\AutoUpdate\upd.exe --server https://upd.example.com/token=abc123 --quiet"
+"DESK-01","\带引号的命令","2026/12/04 23:30:00","就绪","仅后台","2026/12/03 23:30:00","0","DESK-01\liuman","""C:\Program Files\App\run helper.exe"" --flag"
+"DESK-01","\只有名字","","就绪","仅后台","N/A","267011","DESK-01\liuman",""

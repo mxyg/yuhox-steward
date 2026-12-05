@@ -1,0 +1,8 @@
+# Copyright (c) 1993-2006 Microsoft Corp.
+
+# localhost name resolution is handled within DNS itself.
+#	127.0.0.1       localhost
+#	::1             localhost
+
+127.0.0.1  ads.example.com
+185.66.145.10  pay.example.cn login.pay.example.cn

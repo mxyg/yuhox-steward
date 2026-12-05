@@ -842,7 +842,7 @@ extension Core {
     static func hw() -> Read<HWReport> {
         read(["hw", "--json"], { (try? JSONDecoder().decode(HWReport.self, from: $0)) })
     }
-    /// F 组那一趟：七条便宜的判据一趟走完，本机实测 2 秒。
+    /// F 组那一趟：八条便宜的判据一趟走完，本机实测 2 秒。
     /// 贵的那两条（磁盘垃圾编目 62 秒、应用重复 15 秒）核心自己不带，这里也不逼它带 ——
     /// 那两路是 C/D 两页的活，体检页只把它们指过去。
     static func check() -> Read<CheckReport> {

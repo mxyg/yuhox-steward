@@ -1,0 +1,12 @@
+Domain Profile Settings:
+----------------------------------------------------------------------
+Operational mode                  Enabled
+InboundUserNotification           Notify
+Private Profile Settings:
+----------------------------------------------------------------------
+Operational mode                  Enabled
+InboundUserNotification           Notify
+Public Profile Settings:
+----------------------------------------------------------------------
+Operational mode                  Disabled
+InboundUserNotification           Notify

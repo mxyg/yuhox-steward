@@ -44,3 +44,6 @@ desktop/resources/core/
 /steward
 /steward.exe
 desktop/release/
+
+# Windows 测试二进制（agent 编译测试落在根目录）
+/*.test.exe

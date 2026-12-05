@@ -546,7 +546,7 @@ function hideTile(){if(ctxTile){toast('🙈','已从首页收起（只在这次�
 /* ===== 拖文件进清理区：这一版没接真删除路径，不放假控件。
  * （编目勾选→废纸篓那条路是通的；单个任意文件的安全删除排在后面版本。） ===== */
 
-/* ===== 体检：真查（核心 check，七条判据各带出处） ===== */
+/* ===== 体检：真查（核心 check，八条判据各带出处） ===== */
 /* P2#2：core:check 启动重复跑收敛——一处单飞缓存（15 秒 TTL），
  * 体检页 / 首页 hydrateHome / 底栏 paintStatusBar 全走这一处，不再各跑各的。 */
 const checkCache={p:null,data:null,at:0};
@@ -2272,7 +2272,7 @@ async function hydrateHome(){
           rows.push('<div class="todo"><span class="dot" style="background:var(--faint)"></span><div><b>'+esc(i.title)+' <span class="badge mute">读不到</span></b>'
             +'<p>'+esc(i.value||'这项这一趟没读到，不等于没问题。')+'</p></div><button class="btn btn-ghost btn-sm" onclick="go(\'checkup\',\'result\',\'ck'+idx+'\')">看原话</button></div>');
         }
-        if(!rows.length)rows.push('<div class="todo"><span class="dot" style="background:var(--ok)"></span><div><b>这一趟没挑出要动手的事</b><p>七条判据里能判的都正常；读不到的几条在体检页写了原因。</p></div><button class="btn btn-ghost btn-sm" onclick="go(\'checkup\')">看体检</button></div>');
+        if(!rows.length)rows.push('<div class="todo"><span class="dot" style="background:var(--ok)"></span><div><b>这一趟没挑出要动手的事</b><p>八条判据里能判的都正常；读不到的几条在体检页写了原因。</p></div><button class="btn btn-ghost btn-sm" onclick="go(\'checkup\')">看体检</button></div>');
         todo.innerHTML=rows.join('');
       }
     }else{
@@ -2309,7 +2309,7 @@ async function hydrateHome(){
     const buddy=document.getElementById('homeBuddy');
     if(buddy){
       buddy.innerHTML=ck&&ck.ok
-        ? '<b>小昱（你的助手）</b>：'+(need?('这一趟挑出 '+need+' 件要看一眼的事，都摆在上面的待办里。'):'这七条判据里能判的都正常。')+(unread?('还有 '+unread+' 项读不到，我照实写了原因，没把它算成正常。'):'')+'凡是要动手的，我都会先问你。'
+        ? '<b>小昱（你的助手）</b>：'+(need?('这一趟挑出 '+need+' 件要看一眼的事，都摆在上面的待办里。'):'这八条判据里能判的都正常。')+(unread?('还有 '+unread+' 项读不到，我照实写了原因，没把它算成正常。'):'')+'凡是要动手的，我都会先问你。'
         : '<b>小昱（你的助手）</b>：这一趟体检没读到（'+esc(String((ck&&ck.error)||'核心答不上来').slice(0,60))+'）。读不到我不会编。';
     }
     // 4) 最忙瓦片顺手对齐守护页

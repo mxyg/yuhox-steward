@@ -57,14 +57,18 @@ func ParseHosts(text string) ([]HostLine, error) {
 	return out, nil
 }
 
-// extraHostLines 挑出"出厂以外"的映射。
-//
-// 比的是「地址 + 第一个名字」这一对：出厂那三条的域名都只有 localhost/broadcasthost，
-// 任何别的域名都在出厂形状之外。不比对整行字符串，因为空格和制表符的数目
-// 是本机排版，不是判据。
+// extraHostLines 挑出"出厂以外"的映射（darwin 口径：出厂那三条）。
 func extraHostLines(lines []HostLine) []HostLine {
+	return extraHostLinesWith(lines, appleDefaultHosts)
+}
+
+// extraHostLinesWith 按「地址 + 第一个名字」这一对比出厂基线挑出多出来的映射。
+// 比对口径与 darwin 侧相同：不比对整行字符串，因为空格和制表符的数目
+// 是本机排版，不是判据。Windows 侧的出厂基线在 defense_win.go（出厂全是注释、
+// 活动映射 0 条，基线就是空表）。
+func extraHostLinesWith(lines []HostLine, defaults []HostLine) []HostLine {
 	def := map[string]bool{}
-	for _, d := range appleDefaultHosts {
+	for _, d := range defaults {
 		def[d.Addr+"|"+d.Names[0]] = true
 	}
 	var extra []HostLine
