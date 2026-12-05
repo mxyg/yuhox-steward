@@ -38,6 +38,63 @@ const TB_META={
   remote:['远程','同一 WiFi 下的手机助手；不上云不穿透'],
   settings:['设置','常用设置与权限中心']
 };
+/* ===== 管家风格铺满（2026-12-05 第二批）=====
+ * 模块主色制：每页页头强调与主按钮吃本模块主色（与首页宫格 fg-* 同族，
+ * 用户从宫格点进哪页，哪页就是那个颜色）；主按钮全部接既有真动作（零新 IPC）；
+ * 页头一句摘要只复述已画出的实测，没读到写「还没读到」。 */
+const ACC={today:'gold',run:'gold',procs:'indigo',storage:'teal',apps:'blue',net:'cyan',
+  checkup:'gold',desktop:'purple',hw:'slate',guard:'green',remote:'orange',settings:'neutral'};
+const TB_MAIN={
+  run:['zap','一键加速',()=>dockBoost()],
+  procs:['zap','一键加速',()=>dockBoost()],
+  storage:['clean','扫描可清理',()=>{go('storage','map');const b=document.getElementById('cleanRescan');if(b)b.click();}],
+  apps:['box','扫描已装',()=>loadApps()],
+  net:['globe','开始体检',()=>loadNet()],
+  checkup:['pulse','开始体检',()=>runCheck()],
+  desktop:['window','读一遍',()=>rescanCurrent()],
+  hw:['server','重读一遍',()=>loadHw()],
+  guard:['shield','重新盘一遍',()=>loadSecurity(false)],
+  remote:['phone','生成配对码',()=>remotePairMain()],
+  settings:['gear','检查一遍',()=>agentInit()]
+};
+let tbMainFn=null;
+function paintTbMain(gid){
+  const b=document.getElementById('tbMain');if(!b)return;
+  const def=TB_MAIN[gid];
+  if(!def){b.style.display='none';tbMainFn=null;return}
+  b.style.display='';b.innerHTML=ico(def[0])+'<b>'+def[1]+'</b>';tbMainFn=def[2];
+}
+document.getElementById('tbMain').addEventListener('click',()=>{if(tbMainFn)tbMainFn()});
+/* 页头一句实测摘要：读 KPI 瓦片与状态对象里已画出的数字；「—」=还没读到，绝不印 0 */
+const TB_TILES={
+  run:[['kTilesBusy','状态'],['kTilesGuard','守护']],
+  procs:[['prcN','进程'],['prcMem','内存']],
+  net:[['netConns','连接'],['netPorts','监听']],
+  desktop:[['winOff','屏外窗'],['winDisp','屏幕']],
+  hw:[['hwChip','芯片'],['hwBat','电池']],
+  guard:[['secAlarm','要紧'],['secTotal','判了']]
+};
+function paintTbStatus(){
+  const el=document.getElementById('tbSub');if(!el)return;
+  const g=S.group;let line='';
+  if(g==='storage'){line=(disk.loaded&&disk.data&&disk.data.hasScan)?('可清理约 '+gbText(disk.data.reclaimBytes)+' GB'):'还没扫过';}
+  else if(g==='apps'){line=(apps.loaded&&apps.data)?('已装 '+((apps.data.apps)||[]).length+' 个'):'还没扫过';}
+  else if(g==='checkup'){
+    const cd=checkCache.data&&checkCache.data.ok?checkCache.data.data:null;
+    if(cd){const items=cd.items||[];const bad=items.filter(i=>i.status==='warn'||i.status==='alarm').length;
+      line=bad?(bad+' 件要处理'):'都正常';}
+    else line='还没体检';}
+  else if(g==='remote'){line=RM_LAST===true?'手机可以连':RM_LAST===false?'没开':'还没读';}
+  else{const spec=TB_TILES[g];
+    if(spec){line=spec.map(t=>{const v=document.getElementById(t[0]);if(!v)return'';
+      const s=String(v.textContent).trim();
+      if(!s||s==='—')return'';
+      if(s==='读不到')return t[1]+'读不到';
+      return t[1]+' '+s;}).filter(Boolean).join(' · ')||'还没读到';}
+    else line=(TB_META[g]||['',''])[1];}
+  el.textContent=line.slice(0,48)||(TB_META[g]||['',''])[1];
+}
+setInterval(()=>{if(!document.hidden)paintTbStatus()},5000);
 /* P2#1：业务判定收敛——体检 group→页面路由、CPU/内存阈值，渲染层只留这一处映射表 */
 const CK_ROUTE={B:{g:'procs',t:'agents',n:'去进程 · 启动项'},C:{g:'storage',t:'map',n:'去存储 · 空间地图'}};
 const THRESH={cpuQuiet:30,cpuBusy:70,memEasy:60,memTight:85};
@@ -99,6 +156,11 @@ function goG(groupId,tabId,anchor){
   document.querySelectorAll('.nitem').forEach(e=>e.classList.toggle('on',e.dataset.g===g.id));
   renderTabs();
   applySub(def.sub);
+  /* 模块主色切换：C 盘搬家 tab 用红（宫格同族），其余按组吃模块色 */
+  const mainEl=document.querySelector('.main');
+  if(mainEl)mainEl.dataset.acc=(g.id==='storage'&&def.id==='move')?'red':(ACC[g.id]||'gold');
+  paintTbMain(g.id);
+  paintTbStatus();
   const mt=TB_META[g.id];
   if(mt){const tn=document.getElementById('tbName'),ts=document.getElementById('tbSub');
     if(tn)tn.textContent=mt[0];if(ts)ts.textContent=mt[1];}
@@ -259,7 +321,7 @@ function renderDiskError(msg){
   const tag=document.getElementById('cleanTag');
   tag.className='badge alarm';tag.textContent='没有查到';
   document.getElementById('cleanSub').textContent='没读成：'+(msg||'未知原因')+'。这一格空着，不拿假数字填。';
-  document.getElementById('cleanLine').textContent='助手原话：'+(msg||'');
+  document.getElementById('cleanLine').textContent=''+(msg||'');
   const list=document.getElementById('cleanList');
   const viz=document.getElementById('stgViz');
   if(viz)viz.style.display='none';
@@ -293,7 +355,7 @@ function renderDisk(d){
   tag.textContent=d.hasScan?(d.fromCache?'上一趟实测 · '+d.scanAge:'刚扫完'):'没扫过';
 
   const lineEl=document.getElementById('cleanLine');
-  lineEl.textContent='助手原话：'+(d.line||'（没拿到总结句）');
+  lineEl.textContent=''+(d.line||'（这次没给结论，再读一次就有）');
 
   disk.rows=entries.map(e=>{
     const [cls,label]=DISK_RISK[e.reclaim]||['ask','只报数'];
@@ -632,7 +694,7 @@ function renderCheck(d){
       '<div><b><span class="risk '+(x.status==='ok'?'safe':x.status==='warn'?'ask':x.status==='alarm'?'danger':'mute')+'">'+label+'</span>'+esc(x.title)+'</b>'+
       '<p>'+esc(x.value)+'</p>'+fix+src+'</div>'+op+'</div>';
   }).join('');
-  document.getElementById('ckLine').textContent='助手原话：'+(d.line||'')+'（'+(d.scope||'本机')+'，用时 '+(d.tookMs||0)+' ms）';
+  document.getElementById('ckLine').textContent=''+(d.line||'')+'（'+(d.scope||'本机')+'，用时 '+(d.tookMs||0)+' ms）';
   // 磁盘/内存那两格如果助手判了 warn，hydrateReal 的概览保持不动——两处口径必须都是真的
   document.getElementById('ck-progress').querySelector('.desc').textContent='这一趟实测用时 '+(d.tookMs||0)+' ms。';
   ringScore(items);
@@ -731,6 +793,7 @@ function renderAppsError(msg){
   const tag=document.getElementById('appsTag');
   tag.className='badge alarm';tag.textContent='没有查到';
   document.getElementById('appsLine').textContent='没扫成：'+(msg||'未知原因')+'。不拿假清单填。';
+  ['appsCnt','appsSize','appsUnsigned'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='读不到';el.style.color='var(--faint)'}});
   document.getElementById('appsList').innerHTML='<div class="approw"><div class="apic">'+ico('warn')+'</div><div><b>没读到装机清单</b><p>'+esc(msg||'')+'</p></div><span class="sz">读不到</span></div>';
 }
 function appFilter(x){
@@ -749,6 +812,13 @@ function renderApps(d){
   tag.className='badge ok';tag.textContent=list.length+' 个应用（实测）';
   document.getElementById('appsLine').textContent=d.line||'';
   apps.rows=list;
+  /* 模块数字卡（装机清单实测）：只复述这一趟扫出来的，量不到的写读不到 */
+  const aCnt=document.getElementById('appsCnt'),aSz=document.getElementById('appsSize'),aUn=document.getElementById('appsUnsigned');
+  if(aCnt){aCnt.textContent=list.length;aCnt.style.color='var(--ink)'}
+  if(aSz){const ms=list.filter(x=>x.measured);
+    aSz.textContent=ms.length?humanSize(ms.reduce((s,x)=>s+(x.bytes||0),0)):'读不到';
+    aSz.style.color=ms.length?'var(--ink)':'var(--faint)'}
+  if(aUn){aUn.textContent=list.filter(x=>!/签名可读|App Store/.test(x.signed||'')).length;aUn.style.color='var(--ink)'}
   paintApps();
 }
 function paintApps(){
@@ -849,7 +919,7 @@ async function queryResidue(){
       return;
     }
     if(!present.length){
-      box.innerHTML=rowHtml(ico('check'),'真存在的残留：0 处','助手原话：'+esc(d.line||'清理清单推出来的位置这台机器上都没有。'),'');
+      box.innerHTML=rowHtml(ico('check'),'真存在的残留：0 处',''+esc(d.line||'清理清单推出来的位置这台机器上都没有。'),'');
       return;
     }
     box.innerHTML=list.map(x=>{
@@ -869,7 +939,7 @@ async function queryResidue(){
         +'<div style="min-width:0"><b>'+esc(x.path)+'</b><p>'+why+note+'</p></div>'
         +'<span class="sz" style="color:'+(x.exists&&x.measured?'':'var(--faint)')+'">'+size+'</span>'+st+'</div>';
     }).join('')
-    +'<div class="hint" style="margin-top:8px">助手原话：'+esc(d.line||'')+'</div>';
+    +'<div class="hint" style="margin-top:8px">'+esc(d.line||'')+'</div>';
   }catch(e){
     document.getElementById('resList').innerHTML=rowHtml(ico('warn'),'残留读不到',readFailLine(e&&e.message),'');
   }finally{
@@ -1521,7 +1591,7 @@ function paintBootResident(d){
   const tag=document.getElementById('residentTag');
   if(tag){tag.textContent='共 '+items.length+' 条（用户域可管理，系统域只报数）'}
   if(!items.length){
-    box.innerHTML=rowHtml(ico('check'),'这一趟没扫到常驻项','助手原话见下面那行。','');
+    box.innerHTML=rowHtml(ico('check'),'这一趟没扫到常驻项','助手的结论见下面那行。','');
     return;
   }
   const cut=40;
@@ -1625,7 +1695,7 @@ async function loadProcs(force){
       ['prcN','prcMem','prcHot'].forEach(id=>{const el=document.getElementById(id);if(el){el.textContent='读不到';el.style.color='var(--faint)'}});
       document.getElementById('prcNN').textContent='这一趟没读到';document.getElementById('prcMemN').textContent='这一趟没读到';document.getElementById('prcHotN').textContent='这一趟没读到';
       document.getElementById('prcList').innerHTML=rowHtml(ico('warn'),'读不到进程表',readFailLine(why),'');
-      document.getElementById('prcLine').textContent='助手原话：'+String(why).slice(0,200);
+      document.getElementById('prcLine').textContent=''+String(why).slice(0,200);
       return;
     }
     prc.data=r.data;prc.loaded=true;paintProcs();
@@ -1707,7 +1777,7 @@ function paintProcs(){
     }).join('');
     box.querySelectorAll('[data-recl]').forEach(b=>b.onclick=()=>killProc(+b.dataset.recl,b.dataset.name,'reclaim'));
   }
-  document.getElementById('prcLine').textContent='助手原话：'+(d.countLine||d.pressureNote||'（这一趟没给总结句）');
+  document.getElementById('prcLine').textContent=''+(d.countLine||d.pressureNote||'（这次没给结论，再读一次就有）');
 }
 async function killProc(pid,name,mode){
   const m=mode==='force'?'force':mode==='reclaim'?'reclaim':'grace';
@@ -1777,8 +1847,8 @@ function paintNet(){
     return rowHtml(ico('plug'),'口 '+l.port+' <span class="badge '+(l.conflict?'warn':'mute')+'">'+esc(l.proto)+'</span>',
       esc(who)+' · 绑在 '+esc(bind),'', '');
   }).join('')||rowHtml('—','没有在听的端口','这一路读到 0 个 TCP 监听口。','');
-  document.getElementById('netDnsLine').textContent='助手原话：'+(dns.line||'（DNS 这一路没给总结句）');
-  document.getElementById('netLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('netDnsLine').textContent=''+(dns.line||'（DNS 这一路这次没给结论，再读一次就有）');
+  document.getElementById('netLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）');
   renderNetConns(d);
   renderNetDns(d);
   markFresh();
@@ -1802,7 +1872,7 @@ function renderNetConns(d){
     return;
   }
   if(!conns.length){
-    box.innerHTML=errBox('empty','这一趟没有连接条目','助手原话：'+esc((d.conns&&d.conns.line)||'（没给总结句）'),'');
+    box.innerHTML=errBox('empty','这一趟没有连接条目',''+esc((d.conns&&d.conns.line)||'（这次没给结论，再读一次就有）'),'');
     return;
   }
   const q=String((document.getElementById('connQ')||{}).value||'').trim().toLowerCase();
@@ -1901,7 +1971,7 @@ function paintHw(){
       +'</div>';
   }).join('');
   document.getElementById('hwCards').innerHTML=html;
-  document.getElementById('hwLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('hwLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）');
 }
 document.getElementById('hwRescan')&&(document.getElementById('hwRescan').onclick=loadHw);
 
@@ -1990,7 +2060,7 @@ function paintStorage(){
   }
   const de=document.getElementById('dupeExport');
   if(de)de.addEventListener('click',()=>copyText(dupeExportText(d.dupes||[])));
-  document.getElementById('stgLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('stgLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）');
 }
 document.getElementById('stgRescan')&&(document.getElementById('stgRescan').onclick=()=>{
   runLongTask('disk','存储重新扫描（du 安全清单目录）',()=>loadStorage(true),
@@ -2102,7 +2172,7 @@ function paintSecurity(){
       '<button class="btn btn-gan btn-sm" onclick="go(\'procs\',\'agents\')">去启动项核对 →</button>';
     box.prepend(guide);
   }
-  document.getElementById('secLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）');
+  document.getElementById('secLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）');
   markFresh();
   paintHomeGrid();
 }
@@ -2213,7 +2283,7 @@ function paintExt(){
       toast(r&&r.ok?ico('puzzle'):ico('warn'),r&&r.ok?('已打开 '+b.dataset.exturl):('没打开：'+((r&&r.error)||'主进程拒绝')));
     }catch(e){toast(ico('warn'),'没打开：'+String(e&&e.message||e).slice(0,80))}
   });
-  document.getElementById('extLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
+  document.getElementById('extLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）')+' '+(d.scope||'');
 }
 document.getElementById('extRescan')&&(document.getElementById('extRescan').onclick=()=>loadExt());
 
@@ -2293,7 +2363,7 @@ function paintMove(){
     +'<span class="cap2">剩 '+x.freeGB+' GB</span></div>'
   ).join('')||rowHtml(ico('question'),'没读到别的盘','只有系统盘一块的机器没地方可搬，这不算故障。','');
   dv.querySelectorAll('[data-drv]').forEach(el=>el.addEventListener('click',()=>{mv.drive=el.dataset.drv;paintMove();}));
-  document.getElementById('mvLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
+  document.getElementById('mvLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）')+' '+(d.scope||'');
 }
 async function runMoveOne(x){
   const targetRoot=mv.drive+':\\昱弘管家搬家';
@@ -2549,7 +2619,7 @@ async function sceneClean(){
   const keys=disk.rows.filter(r=>r.canPick).map(r=>r.e.key);
   if(!keys.length){
     go('storage','map');
-    toast(ico('info'),'这一趟清理清单里没有可清项，去页里看助手原话');
+    toast(ico('info'),'这一趟清理清单里没有可清项，去页里看助手的结论');
     return;
   }
   disk.picked=new Set(keys);
@@ -2652,12 +2722,12 @@ async function remoteInit(){
     const sw=document.getElementById('rmSw'),box=document.getElementById('rmBox');
     if(sw)sw.classList.toggle('on',!!(r&&r.running));
     // 开关画什么样以助手核对结果为准：上一轮还在跑、这一轮没了（连错 5 次自动停服/进程退了），当场说明，不留假开关
-    if(rmWasRunning===true&&r&&!r.running)toast(ico('warn'),'远程服务已经停了'+(r&&r.reason?('（助手原话：'+r.reason+'）'):'（连错 5 次配对码会自动停服）')+'，开关按实际状态收回，手机要再连得重新打开');
+    if(rmWasRunning===true&&r&&!r.running)toast(ico('warn'),'远程服务已经停了'+(r&&r.reason?('（'+r.reason+'）'):'（连错 5 次配对码会自动停服）')+'，开关按实际状态收回，手机要再连得重新打开');
     rmWasRunning=!!(r&&r.running);
     if(!r||(r.ok===false)){
       if(box)box.innerHTML=errBox('nodata','远程服务状态读不到',(r&&r.reason)?('没有查到：'+esc(r.reason)+'。开关没动，下一轮轮询再试。'):'主进程答不上来。开关没动，下一轮轮询再试。','');
     }else if(!r.running){
-      if(box)box.innerHTML='<div class="hint">现在是关着的'+(r.reason?('（助手原话：'+esc(r.reason)+'）'):'')+'。打开上面的开关，这里就会显示手机该输的地址和配对码。</div>';
+      if(box)box.innerHTML='<div class="hint">现在是关着的'+(r.reason?('（'+esc(r.reason)+'）'):'')+'。打开上面的开关，这里就会显示手机该输的地址和配对码。</div>';
     }else{
       const st=r.state||{};
       const addrs=(r.addrs&&r.addrs.length)?r.addrs:[];
@@ -2723,6 +2793,15 @@ async function toggleRemote(sw){
   if(on){
     askConfirm('开放局域网连接？','只会在这台电脑所在的局域网里开一个小服务，手机必须拿到屏幕上的 6 位配对码才能进；连错 5 次自动停服。关掉开关立刻断开。','打开',false,run);
   }else run();
+}
+/* 主按钮「生成配对码」：服务开着=直接到配对页亮码；没开=走开关同一条确认流（零新 IPC） */
+function remotePairMain(){
+  if(RM_LAST!==true){
+    const sw=document.getElementById('rmSw');
+    if(sw&&!sw.classList.contains('on')){toggleRemote(sw);return;}
+  }
+  go('remote','pair');
+  if(remoteInit)remoteInit();
 }
 document.getElementById('rmFix')&&(document.getElementById('rmFix').onclick=async()=>{
   // 换码不是无感动作：服务没在跑时不许顺手把服务开起来（开服必须走开关那道确认）；
@@ -2842,7 +2921,7 @@ function paintWindows(){
       dl.innerHTML=errBox('nodata','显示器清单读不到','助手没读到显示器列表（无头跑或远程会话会这样）'+(d.displayErr?('：'+esc(d.displayErr)):''),'');
     }
   }
-  document.getElementById('winLine').textContent='助手原话：'+(d.line||'（这一趟没给总结句）')+' '+(d.scope||'');
+  document.getElementById('winLine').textContent=''+(d.line||'（这次没给结论，再读一次就有）')+' '+(d.scope||'');
   markFresh();
   paintHomeGrid();
 }
@@ -2927,6 +3006,7 @@ function paintHomeGrid(){
     const n=(mv.data.candidates||[]).filter(x=>x.movable==='可以'&&x.measured).length;
     set('fgMove',n?('可搬 '+n+' 项'):'没有可搬的大头');
   }else set('fgMove','还没盘过');
+  paintTbStatus(); /* 页头摘要与宫格摘要同源同步 */
 }
 /* 大圆钮 / 一键加速 / dock 的接线（动作全部走既有确认流与真实 IPC） */
 (function(){

@@ -122,6 +122,8 @@
         <div class="tb-title"><b id="tbName">今日</b><span id="tbSub">这台机器现在怎么样、有哪几件事要你处理</span></div>
         <div class="seg" id="tabsbar"></div>
         <div class="tb-acts">
+          <!-- 模块主按钮：每页一颗，吃本模块主色，接既有真动作（首页自带大圆钮，这颗在首页藏起来） -->
+          <button class="tb-main" id="tbMain" style="display:none" title="这一页的主动作"></button>
           <button class="tb-btn" id="palBtn" title="全局搜索页面 / 进程 / 应用"><svg class="isvg"><use href="#i-search"/></svg>搜索<span class="kk">⌘K</span></button>
         </div>
       </div>
@@ -227,7 +229,7 @@
           <div class="tile" style="cursor:default"><div class="k">内存压力</div><div class="v" id="prcMem">—</div><div class="n" id="prcMemN">正在读取…</div></div>
           <div class="tile" style="cursor:default"><div class="k">最吃内存</div><div class="v" id="prcHot" style="color:var(--faint)">—</div><div class="n" id="prcHotN">正在读取…</div></div>
         </div>
-        <div class="hint" id="prcLine">助手的总结句（原话）等核对后落在这里；读不到时落助手原话，不落界面自己的话。</div>
+        <div class="hint" id="prcLine">还没读到——点上面的按钮读一次就有。</div>
         <div class="card" data-sub="active,all,orphan">
           <h3 id="prcTitle">按应用</h3>
           <p class="desc" id="prcDesc">同一家应用的主进程和助手进程归成一行；「退出」只发优雅退出请求，系统关键进程由助手安全清单拦着。</p>
@@ -243,7 +245,7 @@
           <p class="desc">开机陪跑的全在这里（含系统域只报数）；能停能启的在「启动项」子页，两边同一份助手数据。</p>
           <div id="residentList"><div class="approw"><div class="apic"><svg class="isvg"><use href="#i-hourglass"/></svg></div><div><b>等启动项那一趟回来</b><p>同一份 boot 审计数据，这里连系统域一起摊开。</p></div><span class="sz">—</span></div></div>
         </div>
-        <div class="hint" data-sub="agents,resident" id="bootLine">助手原话：还没读。</div>
+        <div class="hint" data-sub="agents,resident" id="bootLine">还没读。</div>
       </div>
 
       <!-- ===== 存储：空间地图（清理清单）/ 大文件 / 微信专项 / 重复文件 / 快照与废纸篓 ===== -->
@@ -268,7 +270,7 @@
           <button class="morebtn" id="cleanMore" style="display:none"></button>
           <div class="hint" style="margin-top:14px">把单个文件拖进来删的入口这一版还没做，所以不摆假的拖拽框——批量清理请用上面的清理清单勾选（先进废纸篓，可反悔）；个别文件在访达里拖进废纸篓即可。</div>
         </div>
-        <div class="hint" id="cleanLine">助手原话：还没读。</div>
+        <div class="hint" id="cleanLine">还没读。</div>
       </div>
 
       <div class="page" id="p-storage">
@@ -291,12 +293,17 @@
           <div id="wxList"><div class="approw"><div class="apic"><svg class="isvg"><use href="#i-hourglass"/></svg></div><div><b>正在读取…</b><p>清理清单读完就按路径归出微信/QQ 相关条目；没有就明说没有。</p></div><span class="sz">—</span></div></div>
           <div class="hint" style="margin-top:8px">定心丸：清理动作的执行范围是清理清单里「可清」的安全清单路径，聊天数据库目录被助手<b>排除</b>而非被包含；动手前先问你，删了先进废纸篓。</div>
         </div>
-        <div class="hint" id="stgLine">助手原话：还没读。</div>
+        <div class="hint" id="stgLine">还没读。</div>
       </div>
 
       <!-- ===== 应用：已装 / 卸载与残留 / 软件商店 / 扩展中心 ===== -->
       <div class="page" id="p-apps">
         <div class="pg-acts"><button class="btn btn-ghost" id="appsRescan"><svg class="isvg"><use href="#i-refresh"/></svg> 重扫一遍</button></div>
+        <div class="tiles c3" data-sub="installed">
+          <div class="tile" style="cursor:default"><div class="k">已装</div><div class="v" id="appsCnt" style="color:var(--faint)">—</div><div class="n">实扫一遍出来的清单</div></div>
+          <div class="tile" style="cursor:default"><div class="k">量到的体积</div><div class="v" id="appsSize" style="color:var(--faint)">—</div><div class="n">只合计量到体积的那些</div></div>
+          <div class="tile" style="cursor:default"><div class="k">签名存疑</div><div class="v" id="appsUnsigned" style="color:var(--faint)">—</div><div class="n">签名没查或读不到的家数</div></div>
+        </div>
         <div class="chipbar" id="appsBar" data-sub="installed">
           <button class="fchipbtn on" data-f="all">全部</button><button class="fchipbtn" data-f="running">在运行</button><button class="fchipbtn" data-f="big">大块头</button><button class="fchipbtn" data-f="unsigned">签名读不到</button><button class="fchipbtn" data-f="system">系统自带</button>
           <input id="appsQ" class="search" placeholder="搜应用名…" oninput="apps.q=this.value;paintApps()">
@@ -350,9 +357,9 @@
           <h3>DNS 与代理</h3>
           <p class="desc">只摊开不动手：DNS 用的谁、系统代理配没配、hosts 有没有被动过，全部亮出来。要改去「安全」页。</p>
           <div id="netDnsBox"><div class="hint">正在读取…</div></div>
-          <div class="hint" id="netDnsLine" style="margin-top:12px">助手原话：还没读。</div>
+          <div class="hint" id="netDnsLine" style="margin-top:12px">还没读。</div>
         </div>
-        <div class="hint" id="netLine">助手原话：还没读。</div>
+        <div class="hint" id="netLine">还没读。</div>
       </div>
 
       <!-- ===== 硬件 ===== -->
@@ -364,7 +371,7 @@
           <div class="tile" style="cursor:default"><div class="k">电池健康</div><div class="v" id="hwBat" style="color:var(--faint)">—</div><div class="n" id="hwBatN">正在读取…</div></div>
         </div>
         <div id="hwCards"></div>
-        <div class="hint" id="hwLine">助手原话：还没读。</div>
+        <div class="hint" id="hwLine">还没读。</div>
       </div>
 
       <!-- ===== 体检：结论 / 判据明细 / 修复引导 ===== -->
@@ -383,7 +390,7 @@
             <div class="res"><div class="st" style="background:var(--unreach-soft);color:var(--faint)"><svg class="isvg"><use href="#i-hourglass"/></svg></div>
               <div><b>正在读取</b><p>读的是内存、交换、磁盘、启动项、残留、热告警、泄漏趋势这七条。</p></div></div>
           </div>
-          <div class="hint" id="ckLine" style="margin-top:10px">助手原话：还没读。</div>
+          <div class="hint" id="ckLine" style="margin-top:10px">还没读。</div>
         </div>
         <div class="card" data-sub="detail">
           <h3>判据明细（结论只来自实测）</h3>
@@ -424,7 +431,7 @@
           <p class="desc">几块屏、各多大、哪块是主屏。屏外窗多半是副屏拔掉后遗落的。</p>
           <div id="winDispList"><div class="hint">等一趟窗口/显示器盘点。</div></div>
         </div>
-        <div class="hint" id="winLine">助手原话：还没读。</div>
+        <div class="hint" id="winLine">还没读。</div>
       </div>
 
       <!-- ===== 菜单栏图标 ===== -->
@@ -457,7 +464,7 @@
           <p class="desc" id="secDesc">五道防线（SIP、磁盘加密、Gatekeeper、防火墙、对外监听口）＋苹果那本常驻账＋hosts＋各家浏览器主页。管家只报告，改不改由你。</p>
           <div id="secList"><div class="approw"><div class="apic"><svg class="isvg"><use href="#i-hourglass"/></svg></div><div><b>正在读取…</b><p>这一趟读系统防线，约一两秒。</p></div><span class="sz">—</span></div></div>
         </div>
-        <div class="hint" id="secLine">助手原话：还没读。</div>
+        <div class="hint" id="secLine">还没读。</div>
       </div>
 
       <!-- ===== 远程：配对 / 设备 / 占位 ×4 / 审计 ===== -->
@@ -565,7 +572,7 @@
           <button class="btn btn-xi" id="mvGo"><svg class="isvg"><use href="#i-truck"/></svg> 开始搬家</button>
           <span style="font-size:12.5px;color:var(--muted)">一次搬一家；搬之前会先问你，全程有操作记录可回溯</span>
         </div>
-        <div class="hint" id="mvLine">助手原话：还没读。</div>
+        <div class="hint" id="mvLine">还没读。</div>
       </div>
 
       </div><!-- /pagescroll -->
